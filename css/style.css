@@ -699,21 +699,20 @@ table.sheet :is(th, td).sticky-right-2 { right: 0; width: var(--r2-w); min-width
 .check-row.ok { color: var(--success); }
 .check-row.warn { color: var(--danger); }
 
-/* ---------- Dynamic Island (แบบ F "Notch Tab"): ลิ้นต่อขึ้นจากขอบบนของเมนูล่าง — พัก = วัน·เวลา | ไอคอน ชื่อหน้า · ใช้งาน = แจ้งเตือน/บันทึก/เลิกทำ/ความคืบหน้า ----------
-   ไม่ลอยกลางบนจออีกแล้ว (ชนเกาะจริงของ iPhone) · มือถือ: ฐานลิ้นแนบขอบบน .tabbar (--island-dock) · จอใหญ่ (ไม่มีเมนูล่าง): แนบขอบล่างจอ
+/* ---------- Dynamic Island (ขวาบน ตาม UI ใหม่): แคปซูลสี่เหลี่ยมมนติดมุมขวาบนของจอ (ซ้ายมือของไอคอนอากาศในหน้าหลัก) — พัก = วัน·เวลา | ไอคอน ชื่อหน้า · ใช้งาน = แจ้งเตือน/บันทึก/เลิกทำ/ความคืบหน้า ----------
+   ยึดขอบขวา (--ir) แล้วขยายไปทางซ้าย · js/island.js ตั้ง --ir ให้เว้นที่ไอคอนอากาศ (.hero-wx) เมื่อมี · ไม่ชนเกาะจริงของ iPhone (อยู่ใต้ safe-area) และไม่บังเมนูล่างบนมือถือ
    พื้นทึบสีกลับด้านกับธีม (--island-bg / --island-fg) · ตอนมีแจ้งเตือนย้อมสีตามชนิด (เขียว=สำเร็จ แดง=ลบ/ผิดพลาด เหลือง=เตือน/ออฟไลน์) ใช้ token ธีม จึงตามธีมมืดเอง
-   ความสูงคงที่เสมอ (--island-h) — เปลี่ยนสถานะ/แจ้งเตือน = เปลี่ยนข้อความ ถ้ายาวก็ขยายออกด้านข้างเท่านั้น (ไม่สูงขึ้น ไม่ขึ้นบรรทัดใหม่)
+   ความสูงคงที่เสมอ (--island-h = เท่าไอคอนอากาศ 46px) — เปลี่ยนสถานะ/แจ้งเตือน = เปลี่ยนข้อความ ถ้ายาวก็ขยายออกด้านข้างเท่านั้น (ไม่สูงขึ้น ไม่ขึ้นบรรทัดใหม่)
    ความกว้างตอนพัก (--iw) ตอนขยาย (--ow) และช่องชื่อหน้า (--pw) js/island.js วัดจากเนื้อหาจริงแล้วใส่ให้ · วันที่แสดงตลอด (หน้าหลัก/ชิปจับเวลา/ชิปคาบ/ออฟไลน์) */
 .island {
-  --island-h: 30px; --island-t: .55s cubic-bezier(.3, 1.4, .5, 1);
-  --island-dock: 0px; /* ระยะจากขอบล่างจอถึงฐานลิ้น: จอใหญ่ = 0 · มือถือ (ล็อกอินแล้ว) = ลอยเหนือ .tabbar ตั้งในบล็อก @media (max-width: 860px) ข้างล่าง */
-  --island-shift: 0px; /* ระยะที่ขยับจากกลางจอไปกลางเนื้อหา = ครึ่งหนึ่งของความกว้างเมนูข้าง (ตั้งค่าด้านล่างเฉพาะจอ desktop) */
-  position: fixed; bottom: var(--island-dock); left: calc(50% + var(--island-shift)); z-index: 80;
+  --island-h: 46px; --island-t: .55s cubic-bezier(.3, 1.4, .5, 1);
+  --ir: 16px; /* ระยะจากขอบขวาจอถึงแคปซูล (js/island.js ปรับให้พ้นไอคอนอากาศ) */
+  position: fixed; top: calc(env(safe-area-inset-top, 0px) + 10px); right: var(--ir); z-index: 80;
   display: flex; align-items: center; justify-content: center; overflow: hidden;
-  width: var(--iw, 132px); max-width: calc(100vw - 2 * var(--island-shift) - 24px); height: var(--island-h); border-radius: calc(var(--island-h) / 2) calc(var(--island-h) / 2) 0 0; transform: translateX(-50%);
+  width: var(--iw, 132px); max-width: calc(100vw - var(--ir) - 16px); height: var(--island-h); border-radius: var(--radius-ui);
   background: var(--island-bg); color: var(--island-fg); pointer-events: none;
-  box-shadow: 0 -6px 20px var(--island-shadow);
-  transition: width var(--island-t), left .2s ease, background-color .2s ease, opacity .2s ease; /* left ตามจังหวะเดียวกับเมนูข้างที่ย่อ/ขยาย (.sidebar: width .2s ease) */
+  box-shadow: 0 8px 20px var(--island-shadow);
+  transition: width var(--island-t), right .2s ease, background-color .2s ease, opacity .2s ease;
 }
 .island.open { width: var(--ow, 240px); }
 .island.open[data-kind="success"] { background: var(--success-tint); color: var(--ink); }
@@ -779,7 +778,7 @@ table.sheet :is(th, td).sticky-right-2 { right: 0; width: var(--r2-w); min-width
 /* ตอนขยาย: บรรทัดเดียว สูงเท่าตอนพัก ยาวเกินจะขยายด้านข้าง (สุดจอแล้วตัดด้วย …) */
 .island-body {
   flex: none; box-sizing: border-box; display: flex; align-items: center; gap: 8px;
-  width: max-content; max-width: min(calc(100vw - 24px), 520px); height: 100%; padding: 0 16px;
+  width: max-content; max-width: min(100%, 520px); height: 100%; padding: 0 16px;
   font-family: var(--font-head); font-size: 13.5px; font-weight: 600; line-height: 1; white-space: nowrap;
   opacity: 0; transition: opacity .15s ease;
 }
@@ -819,14 +818,6 @@ table.sheet :is(th, td).sticky-right-2 { right: 0; width: var(--r2-w); min-width
 @keyframes island-countdown { to { transform: scaleX(0); } }
 @keyframes island-slide { from { transform: translateX(-100%); } to { transform: translateX(263%); } }
 @media print { .island { display: none; } }
-
-/* ลิ้นอยู่กึ่งกลาง "เนื้อหา" (.main) ไม่ใช่กึ่งกลางจอ: บน desktop เมนูข้างกินพื้นที่ซ้าย ทำให้กลางเนื้อหา = กลางจอ + ครึ่งความกว้างเมนู
-   (.main จัดกึ่งกลางในพื้นที่ที่เหลือด้วย margin auto → จุดกึ่งกลางเท่ากันทุกความกว้างจอ ทั้งกรณี max-width 1060px และจอกลาง 861–1100px)
-   มือถือ (≤860px) เมนูเป็นลิ้นชักลอย เนื้อหาเต็มจอ → ใช้ค่าเริ่มต้น 0 = กลางจอ · ยังไม่ล็อกอิน (#app ซ่อนอยู่) = กลางจอเช่นกัน */
-@media (min-width: 861px) {
-  body:has(#app:not(.hidden)) .island { --island-shift: calc((var(--sidebar-w) + 8px) / 2); }
-  body:has(#app:not(.hidden).sidebar-collapsed) .island { --island-shift: calc((var(--sidebar-w-collapsed) + 8px) / 2); }
-}
 
 /* ==========================================================================
    Responsive: mobile — off-canvas sidebar with hamburger
@@ -1557,8 +1548,7 @@ button.brand:hover .mark { transform: rotate(-6deg) scale(1.04); }
 .tabbar, .more-scrim, .more-sheet { display: none; }
 @media (max-width: 860px) {
   .hamburger-btn { display: none; }
-  /* ลิ้นของ Dynamic Island แนบขอบบน .tabbar: 8px (ระยะลอย) + 64px (สูงแถบเมนู = padding 4+4 + .tab-item 56) + safe-area · ยังไม่ล็อกอิน (ไม่มีเมนูล่าง) = 0 · เปิดแผง "เพิ่มเติม" แล้วซ่อน ไม่ให้ทับรายการ */
-  body:has(#app:not(.hidden)) .island { --island-dock: calc(72px + env(safe-area-inset-bottom, 0px)); }
+  .island { max-width: calc(100vw - var(--ir) - 64px); } /* เว้นปุ่มเมนูมุมซ้ายบน */
   body:has(#app.more-open) .island { opacity: 0; }
 
   .tabbar {

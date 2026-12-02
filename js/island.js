@@ -1,5 +1,5 @@
 // ==========================================================================
-// Dynamic Island (แบบ F "Notch Tab") — ลิ้นต่อขึ้นจากขอบบนเมนูล่าง (มือถือ) / แนบขอบล่างจอ (จอใหญ่) ไม่ลอยกลางบนจอ จึงไม่ชนเกาะจริงของ iPhone
+// Dynamic Island (ขวาบน ตาม UI ใหม่) — แคปซูลมุมขวาบนของจอ ขยายไปทางซ้าย · อยู่ใต้ safe-area จึงไม่ชนเกาะจริงของ iPhone
 //   ตอนพัก     : แสดงวัน · เวลา (มือถือแสดงเฉพาะวัน เพราะแถบสถานะของเครื่องมีเวลาอยู่แล้ว) | ไอคอน ชื่อหน้าที่เปิดอยู่ เช่น "จ. 6 ต.ค. · 14:30 | ✎ บันทึกคะแนน"
 //                แสดงตลอด ไม่ต้องชี้เมาส์ · เปลี่ยนหน้า = ไอคอน/ชื่อเก่าเลื่อนขึ้นจางหาย อันใหม่เลื่อนขึ้นมาแทน พร้อมแคปซูลยืด/หดลื่นๆ (หน้าหลักไม่แสดงไอคอน/ชื่อ)
 //   ตอนใช้งาน : เปลี่ยนเป็นแจ้งเตือน / สถานะบันทึกอัตโนมัติ / เลิกทำ / แถบความคืบหน้า / ออนไลน์-ออฟไลน์
@@ -22,6 +22,7 @@
 //   islandOnMinute(now => …)   เรียกทุกครั้งที่ขึ้นนาทีใหม่ (และตอนกลับมาเปิดแท็บ) — ใช้ตัวนับเดียวกับนาฬิกาบนแคปซูล ไม่ต้องตั้ง setInterval เอง
 //
 //   ลำดับความสำคัญ: ข้อความที่สำคัญกว่าจะไม่ถูกข้อความที่เบากว่าทับ (key เดียวกันทับกันเองได้เสมอ)
+//   ตำแหน่ง: ขวาบนของจอ (ซ้ายของไอคอนอากาศในหน้าหลัก · dock() ตั้ง --ir)
 //   สไตล์อยู่ที่บล็อก .island ใน css/style.css · มาร์กอัปอยู่ใน index.html
 // ==========================================================================
 
@@ -103,7 +104,17 @@ const IslandUI = (() => {
     if (!was) setPhase(toPage ? 'page' : 'class');   // เพิ่งเริ่มสลับ: ชิปก่อน (เว้นแต่เพิ่งเปลี่ยนหน้า)
     else if (toPage) setPhase('page');
   }
-  const availW = () => Math.max(0, (window.innerWidth || 0) - 24); // ตรงกับ max-width ของ .island บนจอแคบ (--island-shift = 0)
+  // ที่ว่างให้แคปซูลบนจอแคบ = กว้างจอ − ระยะขอบขวา (--ir) − 64px เว้นปุ่มเมนูมุมซ้าย (ตรงกับ max-width ของ .island ใน style.css)
+  const irNow = () => parseFloat(el.style.getPropertyValue('--ir')) || 16;
+  const availW = () => Math.max(0, (window.innerWidth || 0) - irNow() - 64);
+  // ขวาบน: เว้นที่ไอคอนอากาศ (.hero-wx) ในหน้าหลัก — วัดจากตำแหน่งจริง ไม่มีไอคอน = ชิดขอบ 16px
+  function dock() {
+    const wx = document.querySelector('.hero-wx');
+    const r = wx && wx.getBoundingClientRect();
+    const ir = r && r.width ? Math.max(16, Math.round((window.innerWidth || 0) - r.left + 10)) : 16;
+    if (ir !== irNow()) { el.style.setProperty('--ir', ir + 'px'); return true; }
+    return false;
+  }
   // ความกว้างจริงแบบทศนิยม: offsetWidth ปัดเป็นจำนวนเต็ม ค่าที่ล็อกไว้จึงอาจต่ำกว่าข้อความจริงไม่ถึง 1px → แคปซูลขยับ 1px ตอนข้อความสั้นลง · jsdom ไม่มี layout (rect = 0) จึงถอยไปใช้ offsetWidth
   const fw = n => Math.max(n.offsetWidth, n.getBoundingClientRect().width);
   const slotEl = () => (pageKey ? layers[activeLayer].querySelector('.pg-name') : null);   // ช่องข้อความของชั้นที่แสดงอยู่
@@ -122,6 +133,7 @@ const IslandUI = (() => {
     swapPending = false;
   }
   function sizeIdle(toPage) {
+    dock();
     renderClass();
     syncAlt(toPage === true);   // rAF/promise ส่งอาร์กิวเมนต์อื่นมาด้วย → นับเฉพาะ true จริงจาก setPage
     const alt = el.classList.contains('alt'), narrow = !!(narrowMq && narrowMq.matches), vw = window.innerWidth || 0;
@@ -186,6 +198,7 @@ const IslandUI = (() => {
     prev.classList.remove('on'); prev.classList.add('out');   // ของเก่าเลื่อนขึ้นแล้วจาง
     if (info) next.classList.add('on');                       // ของใหม่เลื่อนขึ้นมาแทน
     sizeIdle(!!info);                                         // แคปซูล + ช่องชื่อหน้ายืด/หดพร้อมกัน · เปลี่ยนหน้า (บนมือถือที่ชิปสลับอยู่) = โชว์ชื่อหน้าก่อน
+    setTimeout(dock, 350); setTimeout(dock, 1500);   // หน้าหลักวาดไอคอนอากาศทีหลัง → วัดตำแหน่ง --ir ซ้ำ
     if (instant) requestAnimationFrame(() => requestAnimationFrame(() => el.classList.remove('island-instant')));
   }
   function tick() {

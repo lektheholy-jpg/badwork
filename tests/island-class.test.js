@@ -125,6 +125,7 @@ const run = (ctx, code) => vm.runInContext(code, ctx);
   // jsdom ไม่มี layout → จำลองความกว้างตามกติกา CSS ที่เกี่ยวข้อง (ตัวอักษรละ 8px)
   //   .pg-name = ข้อความ แต่ไม่ต่ำกว่า --sw และไม่เกิน --sm · .pg = (ขีด + ไอคอน + ระยะห่าง = 40) + .pg-name
   //   .island-idle-class-text = ข้อความ แต่ไม่ต่ำกว่า --cw · .island-idle-main (วันที่ · ป้ายออฟไลน์ · ชิปจับเวลา) = st.mainW
+  const GUTTER = 16 + 64;   // ระยะขอบขวา (--ir เริ่มต้น) + ที่เว้นปุ่มเมนูมุมซ้าย = ตรงกับ availW() ใน js/island.js
   const CH = 8, PREFIX = 40, tw = s => s.length * CH, px = n => n + 'px';
   function mockLayout(x, st) {
     const v = n => { const r = parseFloat(x.document.getElementById('island').style.getPropertyValue(n)); return Number.isFinite(r) ? r : null; };
@@ -228,7 +229,7 @@ const run = (ctx, code) => vm.runInContext(code, ctx);
       }
       st.now = end;
     };
-    Object.defineProperty(x, 'innerWidth', { configurable: true, writable: true, value: opts.innerWidth || 390 });
+    Object.defineProperty(x, 'innerWidth', { configurable: true, writable: true, value: opts.innerWidth || 430 });
     mockLayout(x, st);
     x.console.error = () => {};
     x.eval(R('js/island.js') + '\nwindow.__ui = IslandUI;');
@@ -284,7 +285,7 @@ const run = (ctx, code) => vm.runInContext(code, ctx);
   resize(m);
   ok(m.css('--sw') === px(tw(LONGER)), 'ย่อ/ขยายจอแต่ความกว้างเท่าเดิม (เช่น แถบเบราว์เซอร์) → ไม่ล็อกใหม่', m.css('--sw'));
   m.x.islandClass(L(5), S(5));
-  m.x.innerWidth = 360; resize(m);
+  m.x.innerWidth = 400; resize(m);
   ok(m.css('--sw') === px(Math.max(tw(PA), tw(S(5)))), 'ความกว้างจอเปลี่ยน (หมุนจอ) → ล็อกใหม่จากข้อความปัจจุบัน', m.css('--sw'));
 
   m = makeIsland(); m.x.__ui.setPage(pageA);
@@ -342,7 +343,7 @@ const run = (ctx, code) => vm.runInContext(code, ctx);
   // จอกว้าง: ไม่สลับ ไม่ใช้ข้อความย่อ · ย่อจอ → เปลี่ยนเอง
   m = makeIsland({ narrow: false }); m.x.__ui.setPage(pageA); m.x.islandClass(L(12), S(12));
   ok(m.chip() === L(12) && !m.e.classList.contains('alt') && !m.phase() && m.slot() === PA && m.css('--pw') === px(PREFIX + tw(PA)), 'จอกว้าง (>640px): ข้อความเต็ม · ไม่สลับ · ชื่อหน้าเต็มอยู่ร่วมกับชิป', [m.chip(), m.css('--pw')]);
-  m.st.narrow = true; m.x.innerWidth = 390; resize(m);
+  m.st.narrow = true; m.x.innerWidth = 430; resize(m);
   ok(m.chip() === S(12) && m.e.classList.contains('alt') && m.phase() === 'class', 'ย่อหน้าต่างเป็นจอแคบ → ข้อความย่อ + เริ่มสลับ', [m.chip(), m.phase()]);
   m.st.narrow = false; resize(m);
   ok(m.chip() === L(12) && !m.e.classList.contains('alt') && !m.phase() && m.slot() === PA, 'ขยายกลับเป็นจอกว้าง → ข้อความเต็ม + เลิกสลับ ชื่อหน้ากลับมา', [m.chip(), m.phase(), m.slot()]);
@@ -356,16 +357,16 @@ const run = (ctx, code) => vm.runInContext(code, ctx);
   ok(m.chip() === S(11) && m.phase() === 'page' && m.slot() === PA, 'ข้อความเปลี่ยน (ขึ้นนาทีใหม่) → วาดใหม่ แต่จังหวะเดินต่อ ไม่รีเซ็ต', [m.chip(), m.phase()]);
 
   console.log('E. ไม่พอที่ → ตัดข้อความด้วย … (วันที่ไม่หาย)');
-  m = makeIsland({ innerWidth: 320, mainW: 150 }); m.x.__ui.setPage(pageA); m.x.islandClass(L(12), S(12));
-  const ROOM = 320 - 24 - 150 - PREFIX - 30;
+  m = makeIsland({ innerWidth: 380, mainW: 150 }); m.x.__ui.setPage(pageA); m.x.islandClass(L(12), S(12));
+  const ROOM = 380 - GUTTER - 150 - PREFIX - 30;
   ok(m.e.classList.contains('alt') && m.e.classList.contains('slot-cut') && m.css('--sm') === px(ROOM) && m.css('--sw') === px(ROOM), 'กว้างเกินจอ → .slot-cut + เพดาน --sm = ที่เหลือหลังหักวันที่/ขีด/ไอคอน', [m.e.className, m.css('--sm'), m.css('--sw')]);
-  ok(m.css('--iw') === px(320 - 24) && !m.e.classList.contains('tight'), 'แคปซูลพอดีจอ (ไม่ล้น) และไม่มีโหมด .tight ซ่อนวันที่อีกแล้ว', [m.css('--iw'), m.e.className]);
+  ok(m.css('--iw') === px(380 - GUTTER) && !m.e.classList.contains('tight'), 'แคปซูลพอดีจอ (ไม่ล้น) และไม่มีโหมด .tight ซ่อนวันที่อีกแล้ว', [m.css('--iw'), m.e.className]);
   m.st.mainW = 60; m.st.advance(8000);
   ok(!m.e.classList.contains('slot-cut') && m.css('--sm') === '' && m.css('--sw') === px(BOX), 'มีที่พอ (กลุ่มวันที่เล็กลง) → เลิกตัด ช่องกลับเป็นความกว้างเต็ม', [m.e.className, m.css('--sm'), m.css('--sw')]);
-  m = makeIsland({ innerWidth: 390, mainW: 100 }); m.x.__ui.setPage(pageA); m.x.islandClass(L(12), S(12));
-  ok(!m.e.classList.contains('slot-cut') && m.css('--sm') === '', 'พอที่ → ไม่ตัด (100+40+152+30 ≤ 366)');
-  m = makeIsland({ innerWidth: 320, mainW: 200 }); m.x.__ui.setPage(pageA); m.x.islandTimer('12:30');
-  ok(m.e.classList.contains('slot-cut') && m.css('--sm') === px(320 - 24 - 200 - PREFIX - 30) && !m.e.classList.contains('alt'), 'ชิปจับเวลา + ชื่อหน้ายาวบนจอเล็ก (ไม่สลับ) → ตัดชื่อหน้าด้วย … แทนซ่อนวันที่', [m.e.className, m.css('--sm')]);
+  m = makeIsland({ innerWidth: 430, mainW: 100 }); m.x.__ui.setPage(pageA); m.x.islandClass(L(12), S(12));
+  ok(!m.e.classList.contains('slot-cut') && m.css('--sm') === '', 'พอที่ → ไม่ตัด (100+40+152+30 ≤ 430 − GUTTER)');
+  m = makeIsland({ innerWidth: 380, mainW: 200 }); m.x.__ui.setPage(pageA); m.x.islandTimer('12:30');
+  ok(m.e.classList.contains('slot-cut') && m.css('--sm') === px(380 - GUTTER - 200 - PREFIX - 30) && !m.e.classList.contains('alt'), 'ชิปจับเวลา + ชื่อหน้ายาวบนจอเล็ก (ไม่สลับ) → ตัดชื่อหน้าด้วย … แทนซ่อนวันที่', [m.e.className, m.css('--sm')]);
 
   console.log('F. วันที่แสดงตลอด');
   const dateOf = m => m.e.querySelector('.island-idle-date').textContent;
