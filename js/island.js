@@ -68,6 +68,8 @@ const IslandUI = (() => {
   const classIco = el.querySelector('.island-idle-class-ico');
   if (classIco) classIco.innerHTML = ISLAND_ICONS.classroom;
   const narrowMq = typeof window.matchMedia === 'function' ? window.matchMedia('(max-width: 640px)') : null;
+  const dotEl = el.querySelector('.island-dot');           // ตอนพักเฉยๆ (ไม่มีชิป/แจ้งเตือน/ออฟไลน์) = วงกลม 46px แสดงไอคอนหน้าที่เปิดอยู่
+  let pageIcon = '';
   const pageSlot = el.querySelector('.island-idle-page');   // ช่องชื่อหน้า: กว้างตาม --pw
   const layers = pageSlot.querySelectorAll('.pg');          // 2 ชั้นสลับกัน (ชั้นเก่าออก ชั้นใหม่เข้า)
 
@@ -107,23 +109,16 @@ const IslandUI = (() => {
   // ที่ว่างให้แคปซูลบนจอแคบ = กว้างจอ − ระยะขอบขวา (--ir) − 64px เว้นปุ่มเมนูมุมซ้าย (ตรงกับ max-width ของ .island ใน style.css)
   const irNow = () => parseFloat(el.style.getPropertyValue('--ir')) || 16;
   const availW = () => Math.max(0, (window.innerWidth || 0) - irNow() - 64);
-  // ขวาบน: จัดแนวเดียวกับไอคอนอากาศ (.hero-wx) ในหน้าหลัก — ซ้ายมือของไอคอน (--ir) และบนเท่าไอคอน (--it · ไอคอนค้างตามการเลื่อน จึงวัดซ้ำตอนเลื่อน)
-  // ไม่มีไอคอน (หน้าอื่น) = ชิดขอบขวา 16px · บน 10px ใต้ safe-area (ค่าเริ่มต้นใน CSS)
+  // ขวาบน: เว้นที่ไอคอนอากาศ (.hero-wx) ในหน้าหลัก — วัดแค่แนวนอน (--ir) · แนวตั้งตรงกับไอคอนด้วย CSS (--main-pt + 13px) จึงไม่ขยับตอนเลื่อนหน้า
+  // ไม่มีไอคอน (หน้าอื่น) = ชิดขอบขวา 16px
   function dock() {
     const wx = document.querySelector('.hero-wx');
     const r = wx && wx.getBoundingClientRect();
-    const has = !!(r && r.width);
-    const ir = has ? Math.max(16, Math.round((window.innerWidth || 0) - r.left + 10)) : 16;
-    const it = has ? Math.max(0, Math.round(r.top)) : null;
-    let ch = false;
-    if (ir !== irNow()) { el.style.setProperty('--ir', ir + 'px'); ch = true; }
-    if (it === null) { if (el.style.getPropertyValue('--it')) { el.style.removeProperty('--it'); ch = true; } }
-    else if (el.style.getPropertyValue('--it') !== it + 'px') { el.style.setProperty('--it', it + 'px'); ch = true; }
-    return ch;
+    const ir = r && r.width ? Math.max(16, Math.round((window.innerWidth || 0) - r.left + 10)) : 16;
+    if (ir === irNow()) return false;
+    el.style.setProperty('--ir', ir + 'px');
+    return true;
   }
-  let dockRaf = 0;
-  const dockSoon = () => { if (!dockRaf && typeof requestAnimationFrame === 'function') dockRaf = requestAnimationFrame(() => { dockRaf = 0; dock(); }); };
-  window.addEventListener('scroll', dockSoon, { passive: true, capture: true });
   // ความกว้างจริงแบบทศนิยม: offsetWidth ปัดเป็นจำนวนเต็ม ค่าที่ล็อกไว้จึงอาจต่ำกว่าข้อความจริงไม่ถึง 1px → แคปซูลขยับ 1px ตอนข้อความสั้นลง · jsdom ไม่มี layout (rect = 0) จึงถอยไปใช้ offsetWidth
   const fw = n => Math.max(n.offsetWidth, n.getBoundingClientRect().width);
   const slotEl = () => (pageKey ? layers[activeLayer].querySelector('.pg-name') : null);   // ช่องข้อความของชั้นที่แสดงอยู่
@@ -181,6 +176,7 @@ const IslandUI = (() => {
     pageW = !pageKey ? 0 : Math.ceil(fw(lay));
     el.style.setProperty('--pw', pageW + 'px');
     el.style.setProperty('--iw', (base + pageW + 30) + 'px'); // 30 = ขอบซ้าย-ขวาด้านละ 15
+    syncDot();
   }
   // info = { icon: '<svg…>', label: 'บันทึกคะแนน' } หรือ null (หน้าหลัก)
   function setPage(info) {
@@ -203,7 +199,7 @@ const IslandUI = (() => {
     next.classList.remove('no-t');
 
     if (instant) el.classList.add('island-instant');
-    pageKey = key; activeLayer = 1 - activeLayer;
+    pageKey = key; pageIcon = info ? (info.icon || '') : ''; activeLayer = 1 - activeLayer;
     prev.classList.remove('on'); prev.classList.add('out');   // ของเก่าเลื่อนขึ้นแล้วจาง
     if (info) next.classList.add('on');                       // ของใหม่เลื่อนขึ้นมาแทน
     sizeIdle(!!info);                                         // แคปซูล + ช่องชื่อหน้ายืด/หดพร้อมกัน · เปลี่ยนหน้า (บนมือถือที่ชิปสลับอยู่) = โชว์ชื่อหน้าก่อน
@@ -273,11 +269,25 @@ const IslandUI = (() => {
     }
   }
 
+  // วงกลม (.is-dot): พักเฉยๆ ไม่มีอะไรต้องอ่าน · มีชิป/แจ้งเตือน/ออฟไลน์ → ยืดเป็นแคปซูลเหมือนเดิม · ชี้เมาส์ดูวัน·เวลา·ชื่อหน้าได้จากทูลทิป
+  function syncDot() {
+    if (!dotEl) return;
+    const c = el.classList;
+    const dot = !c.contains('open') && !c.contains('has-timer') && !c.contains('has-class') && !c.contains('is-offline');
+    c.toggle('is-dot', dot);
+    if (dot) {
+      const ic = pageIcon || ISLAND_ICONS.classroom;
+      if (dotEl.dataset.ic !== ic) { dotEl.dataset.ic = ic; dotEl.innerHTML = ic; }
+      el.title = idleDate.textContent + ' · ' + idleTime.textContent + (pageKey ? ' · ' + pageKey : '');
+    } else el.removeAttribute('title');
+  }
+
   function end() {
     clearTimeout(timer);
     cur = null; actionFn = null;
     actionEl.hidden = true;
     el.classList.remove('open');
+    syncDot();
     body.classList.remove('pop');
     el.dataset.bar = ''; el.dataset.mode = '';
   }
@@ -302,6 +312,7 @@ const IslandUI = (() => {
     el.style.setProperty('--ow', Math.ceil(body.offsetWidth) + 'px');
     if (!quiet) { body.classList.remove('pop'); void body.offsetWidth; body.classList.add('pop'); }
     el.classList.add('open');
+    syncDot();
 
     clearTimeout(timer);
     timer = setTimeout(end, o.ms || 60000); // ไม่ระบุเวลา = กันค้างไว้ 60 วินาที
