@@ -175,7 +175,7 @@ async function loadCoursesWithGrades({ force = false } = {}) {
 }
 
 // ==========================================================================
-// หน้าแรก (ดีไซน์ใหม่): หัวทักทาย + ท้องฟ้าฟองห้อง + ห้องของฉัน + โน้ต
+// หน้าแรก (ดีไซน์ใหม่): หัวทักทาย + ท้องฟ้าฟองห้อง + ความคืบหน้า + โน้ต
 //   ฟองห้อง = ห้องที่ยังบันทึกคะแนนไม่ครบมากสุด (สูงสุด 5 ห้อง) · สีตามความคืบหน้า
 // ==========================================================================
 const HERO_ICON_PLUS = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>';
@@ -191,6 +191,18 @@ function roomTone(r) {
 }
 function roomLabel(r) {
   return r.room ? String(r.room) : (r.courseName || '');
+}
+// ป้ายห้องแบบ ระดับ/ห้อง เช่น ม.2 ห้อง 1 → "2/1" (ไม่มีระดับชั้นใช้เลขห้องอย่างเดียว)
+function roomRingLabel(r) {
+  const lv = (String(r.level || '').match(/\d+/) || [''])[0];
+  return lv && r.room ? `${lv}/${r.room}` : roomLabel(r);
+}
+// สีประจำวิชา: วิชาต่างกันได้สีต่างกัน (วนตามลำดับวิชา) ทุกห้องของวิชาเดียวกันใช้สีเดียวกัน
+const SUBJECT_COLORS = ['var(--viz-blue)', 'var(--viz-orange)', 'var(--viz-green)', 'var(--viz-pink)', 'var(--viz-purple)', 'var(--viz-amber)', 'var(--viz-teal)', 'var(--viz-red)', 'var(--viz-sky)', 'var(--viz-indigo)'];
+function subjectColorMap(sectionCards) {
+  const m = new Map();
+  sectionCards.forEach(r => { if (!m.has(r.courseId)) m.set(r.courseId, SUBJECT_COLORS[m.size % SUBJECT_COLORS.length]); });
+  return m;
 }
 // แถบที่ค้างบนหน้าจอเวลาเลื่อน: รูปโปรไฟล์ (ซ้าย) — วางนอก .dash เพื่อให้ค้างตลอดหน้า · ไอคอนอากาศย้ายไปเป็นปุ่มลอยทั้งแอปใน index.html (.hero-wx) เพื่อให้เห็นทุกหน้า
 // รูปดึงจากชิปผู้ใช้ในเมนูข้าง (auth.js ตั้งไว้แล้วผ่าน safePhotoUrl) · ไม่มีรูปใช้ตัวอักษรแรกของชื่อ
@@ -233,14 +245,15 @@ function buildHeroHtml(sectionCards) {
 }
 function buildRoomsHtml(sectionCards) {
   if (!sectionCards.length) return '';
+  const colors = subjectColorMap(sectionCards);
   return `
-    <section class="rooms" aria-label="ห้องของฉัน">
+    <section class="rooms" aria-label="ความคืบหน้า">
       <div class="rooms-head">
-        <h2 class="section-title">ห้องของฉัน (${sectionCards.length})</h2>
+        <h2 class="section-title">ความคืบหน้า</h2>
         <button type="button" class="btn btn-ghost btn-sm" data-go="courses">ดูทั้งหมด</button>
       </div>
       <div class="rooms-grid">
-        ${sectionCards.map(r => `<button type="button" class="room-ring ${roomTone(r).cls}" style="--p:${r.progress}" data-course-id="${r.courseId}" data-section-id="${r.sectionId}" title="${escapeHtml(r.courseName)}"><span class="rr-dial"><span class="rr-in">${escapeHtml(roomLabel(r))}</span></span><small>${r.progress}%</small></button>`).join('')}
+        ${sectionCards.map(r => `<button type="button" class="room-ring" style="--p:${r.progress}; --c:${colors.get(r.courseId)}" data-course-id="${r.courseId}" data-section-id="${r.sectionId}" title="${escapeHtml(r.courseName)} · ห้อง ${escapeHtml(r.room)}"><span class="rr-dial"><span class="rr-in">${escapeHtml(roomRingLabel(r))}</span></span><small>${r.progress}%</small></button>`).join('')}
       </div>
     </section>`;
 }
@@ -283,8 +296,6 @@ async function renderDashboard() {
     </section>
     ${renderRoomCompare(courses)}
 
-    ${renderLatestProgress(courses, sectionCards)}
-
     <!-- หน้าในเล่ม -->
     <section class="book-inside">
     ${courses.length > 0 ? `
@@ -313,7 +324,7 @@ async function renderDashboard() {
     </div>
   `;
 
-  view.querySelectorAll('.prog-row, .hero-bb, .room-ring').forEach(el => el.addEventListener('click', () => openCourseSection(el.dataset.courseId, el.dataset.sectionId)));
+  view.querySelectorAll('.hero-bb, .room-ring').forEach(el => el.addEventListener('click', () => openCourseSection(el.dataset.courseId, el.dataset.sectionId)));
   view.querySelectorAll('[data-go]').forEach(el => el.addEventListener('click', () => navigate(el.dataset.go)));
   wireRoomCompare(courses);
   initWeather();
@@ -496,34 +507,6 @@ function openCourseSection(courseId, sectionId) {
   setActiveNav(null);
   markViewPending();
   renderCourseShell();
-}
-
-// ความคืบหน้าล่าสุด: 1 แถวต่อ 1 ห้อง (วิชา · ห้อง → รายการที่กำลังบันทึก/ถัดไป → แถบความคืบหน้า)
-function renderLatestProgress(courses, sectionCards) {
-  const rows = [];
-  courses.forEach(c => sectionCards.filter(r => r.courseId === c.id).forEach(r => rows.push({ c, r })));
-  if (!rows.length) return '';
-  const item = (r) => {
-    if (r.state === 'nostudents') return 'ยังไม่มีนักเรียน';
-    if (r.state === 'nostructure') return 'ยังไม่ตั้งโครงสร้างคะแนน';
-    if (r.state === 'complete') return 'บันทึกครบทุกรายการ';
-    if (r.state === 'notstarted') return `เริ่มที่ ${r.nextItem.name}`;
-    return `ถัดไป ${r.nextItem.name} (${r.nextItem.filled}/${r.studentCount})`;
-  };
-  return `
-    <section class="prog-section">
-      <h2 class="section-title">ความคืบหน้าล่าสุด</h2>
-      <div class="prog-list">
-        ${rows.map(({ c, r }) => `
-          <button class="prog-row" style="--w:${courseColor(c) || 'var(--primary)'}" data-course-id="${r.courseId}" data-section-id="${r.sectionId}">
-            <span class="prog-dot" style="--c:${courseColor(c) || 'var(--primary)'}"></span>
-            <span class="prog-title">${escapeHtml(c.name)} · ห้อง ${escapeHtml(r.room)}</span>
-            <span class="prog-item">${escapeHtml(item(r))}</span>
-            <span class="progress-bar"><span class="fill" style="--p:${r.progress}%; --c:${courseColor(c) || 'var(--primary)'}"></span></span>
-            <span class="prog-pct">${r.progress}%</span>
-          </button>`).join('')}
-      </div>
-    </section>`;
 }
 
 // ==========================================================================
