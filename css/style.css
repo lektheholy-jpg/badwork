@@ -1809,23 +1809,38 @@ button.brand:hover .mark { transform: rotate(-6deg) scale(1.04); }
   .hero-wx { right: calc(clamp(16px, 2vw, 40px) + var(--wx-gap)); }  /* ขวาของเนื้อหา + --wx-gap = ห่างขอบแถบหัวหน้าแรกเท่ากับด้านบน */
 }
 @media (min-width: 1360px) {
-  /* แถว 1: ซ้าย = วิดเจ็ตเวลา+อากาศ · ขวา = แบนเนอร์แมว (ขยายใหญ่ ความสูงเท่ากัน)
-     แถว 2: ซ้าย = วิดเจ็ตตารางสอน (ใต้สภาพอากาศ) · ขวา = ความคืบหน้า (กินสองแถว)
-     แถว 3: ซ้าย = กราฟรายห้อง */
-  .dash { --hero-h: clamp(200px, 14.5vw, 380px); display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: auto auto auto auto auto auto; column-gap: clamp(24px, 2vw, 44px); align-items: start; }
-  .dash > .hero { grid-column: 1 / -1; grid-row: 1; margin-bottom: clamp(12px, 1.2vw, 22px); }
-  .dash > .tt-widget { grid-column: 1; grid-row: 2; align-self: stretch; margin-bottom: clamp(12px, 1.2vw, 22px); }
-  .dash > .rc-card { grid-column: 1; grid-row: 3; margin-bottom: 0; padding: clamp(20px, 1.6vw, 34px) clamp(22px, 1.9vw, 40px) 14px; display: flex; flex-direction: column; align-self: stretch; }
-  .dash > .book-inside { grid-column: 1 / -1; grid-row: 4; }
-  .dash > .rooms { grid-column: 2; grid-row: 2 / span 2; align-self: start; margin: 0; }  /* ความคืบหน้า: คอลัมน์ขวา ข้างตารางสอน+กราฟ */
-  .dash > .notes { grid-column: 1 / -1; grid-row: 6; }
-  /* แถวล่าง (ความคืบหน้า/สัดส่วนนักเรียน): แบ่ง 2 คอลัมน์เท่ากัน ช่องว่างเท่ากับกริดหลัก — ขอบตรงกับคอลัมน์ด้านบน (เดิม 1.3fr 1fr ทำให้เหลื่อม) */
-  .chart-row { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: clamp(24px, 2vw, 44px); row-gap: clamp(14px, 1.4vw, 28px); }
+  /* จอกว้าง: จัดด้วย grid-template-areas — ซ้าย/ขวาเท่ากัน ไม่ทิ้งช่องว่างเมื่อบางส่วนไม่มีข้อมูล
+     แถว 1: แบนเนอร์เต็มแถว
+     แถว 2: ตารางสอน (ซ้าย) | กราฟรายห้อง (ขวา) — สูงเท่ากัน คาบน้อยก็ขยายรายการให้เต็มการ์ด
+     แถว 3: ความคืบหน้ารายห้อง (วงกลม) เต็มแถว — ไม่มีห้อง = แถวนี้หายไปเอง (ไม่เว้นช่องว่าง)
+     แถว 4: กราฟความคืบหน้า | สัดส่วนนักเรียน (2 คอลัมน์เท่ากัน)
+     แถว 5: โน้ตและงาน */
+  .dash {
+    --hero-h: clamp(200px, 14.5vw, 380px); --dash-gap: clamp(14px, 1.4vw, 28px);
+    display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-areas: "hero hero" "tt rc" "rooms rooms" "book book" "notes notes";
+    column-gap: clamp(24px, 2vw, 44px); align-items: stretch;
+  }
+  .dash > .hero { grid-area: hero; margin-bottom: var(--dash-gap); }
+  .dash > .tt-widget { grid-area: tt; display: flex; flex-direction: column; margin-bottom: var(--dash-gap); padding: clamp(20px, 1.6vw, 34px) clamp(22px, 1.9vw, 40px); }
+  .dash > .rc-card { grid-area: rc; margin-bottom: var(--dash-gap); padding: clamp(20px, 1.6vw, 34px) clamp(22px, 1.9vw, 40px) 14px; display: flex; flex-direction: column; }
+  .dash > .rooms { grid-area: rooms; margin: 0 0 var(--dash-gap); }
+  .dash > .rooms .rooms-grid { grid-template-columns: repeat(auto-fill, minmax(clamp(88px, 6vw, 130px), 1fr)); }  /* วงกลมห้องกระจายเต็มความกว้าง ไม่กองชิดซ้าย */
+  .dash > .book-inside { grid-area: book; }
+  .dash > .notes { grid-area: notes; }
+  /* แถวล่าง (ความคืบหน้า/สัดส่วนนักเรียน): 2 คอลัมน์เท่ากัน ช่องว่างเท่ากับกริดหลัก — ขอบตรงกับคอลัมน์ด้านบน */
+  .chart-row { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: clamp(24px, 2vw, 44px); row-gap: var(--dash-gap); }
 
+  /* ตารางสอน: รายการยืดเต็มความสูงการ์ด (วันที่คาบน้อยก็ไม่โล่ง) · ตัวหนังสือโตตามจอ */
+  .dash > .tt-widget .ttw-list { flex: 1 1 auto; }
+  .dash > .tt-widget .ttw-item { flex: 1 1 auto; max-height: clamp(64px, 5.2vw, 120px); padding-inline: clamp(14px, 1.2vw, 26px); }
+  .dash > .tt-widget .ttw-empty { flex: 1 1 auto; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+  .dash > .tt-widget .ttw-title { font-size: clamp(14px, .95vw, 19px); }
+  .dash > .tt-widget .ttw-time b { font-size: clamp(13.5px, .9vw, 18px); }
+  .dash > .tt-widget .ttw-meta, .dash > .tt-widget .ttw-time span { font-size: clamp(12.5px, .8vw, 16px); }
 
   /* กราฟรายห้อง: การ์ดยืดเต็มความสูงแถว และกราฟขยายตามพื้นที่จริง */
   .dash > .rc-card #rc-body { flex: 1 1 auto; display: flex; flex-direction: column; min-height: 0; }
-  .dash > .rc-card .rc-plot { flex: 1 1 auto; min-height: 240px; }
+  .dash > .rc-card .rc-plot { flex: 1 1 auto; min-height: clamp(200px, 13vw, 400px); }
   .dash > .rc-card .rc-plot svg { position: absolute; inset: 0; width: 100%; height: 100%; }
 }
 
