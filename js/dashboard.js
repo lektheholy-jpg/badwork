@@ -174,6 +174,87 @@ async function loadCoursesWithGrades({ force = false } = {}) {
   return p;
 }
 
+// ==========================================================================
+// หน้าแรก (ดีไซน์ใหม่): หัวทักทาย + ท้องฟ้าฟองห้อง + ห้องของฉัน + โน้ต
+//   ฟองห้อง = ห้องที่ยังบันทึกคะแนนไม่ครบมากสุด (สูงสุด 5 ห้อง) · สีตามความคืบหน้า
+// ==========================================================================
+const HERO_ICON_PLUS = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>';
+const HERO_ICON_CAL = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16v14H4zM4 10h16M8 3v4M16 3v4"/></svg>';
+
+function heroGreeting() {
+  const h = new Date().getHours();
+  return 'สวัสดีตอน' + (h < 12 ? 'เช้า' : h < 17 ? 'บ่าย' : h < 19 ? 'เย็น' : 'ค่ำ');
+}
+function roomTone(r) {
+  if (r.state === 'complete') return { cls: '', label: 'ครบแล้ว' };
+  return r.progress >= 50 ? { cls: 'is-warn', label: 'ใกล้ครบ' } : { cls: 'is-bad', label: 'ค้างอยู่' };
+}
+function roomLabel(r) {
+  return r.room ? String(r.room) : (r.courseName || '');
+}
+function buildHeroHtml(sectionCards) {
+  const active = sectionCards.filter(r => r.studentCount > 0 && r.state !== 'nostructure');
+  const picks = active.slice().sort((a, b) => a.progress - b.progress).slice(0, 5);
+  const late = active.filter(r => r.state !== 'complete').length;
+  const say = !active.length ? 'ยังไม่มีห้องให้บันทึกคะแนน เริ่มจากสร้างรายวิชาได้เลย'
+    : late ? `ยังบันทึกคะแนนไม่ครบ ${late} ห้อง` : 'บันทึกคะแนนครบทุกห้องแล้ว';
+  const date = new Date().toLocaleDateString('th-TH', { weekday: 'long', day: 'numeric', month: 'long' });
+  const bubbles = picks.map((r, i) => {
+    const t = roomTone(r);
+    return `<button type="button" class="hero-bb p${i + 1} ${t.cls}" style="--p:${r.progress}" data-course-id="${r.courseId}" data-section-id="${r.sectionId}" title="${escapeHtml(r.courseName)}"><em>${t.label}</em><b>${r.progress}%</b><small>${escapeHtml(roomLabel(r))}</small></button>`;
+  }).join('');
+  return `
+    <section class="hero" aria-label="ภาพรวมรายวิชา">
+      <header class="hero-top">
+        <div class="hero-hi">
+          <h1>${heroGreeting()}</h1>
+          <span class="hero-chip">${HERO_ICON_CAL}<span>${escapeHtml(date)}</span></span>
+        </div>
+        <div class="hero-wx cw-weather" data-sky="clear-day" role="img" aria-label="สภาพอากาศ">
+          <span class="hero-wx-ico" id="cw-wx-ico" aria-hidden="true">…</span>
+          <b id="cw-temp">--°</b>
+          <span class="hero-wx-desc" id="cw-wx-desc">กำลังโหลด</span>
+          <span id="cw-wx-meta" hidden></span>
+        </div>
+      </header>
+      <div class="hero-sky">
+        <button type="button" class="hero-go" data-go="scores-page">${HERO_ICON_PLUS}จดคะแนน</button>
+        <div class="hero-cl c1"></div><div class="hero-cl c2"></div><div class="hero-cl c3"></div>
+        <div class="hero-say">${escapeHtml(say)}</div>
+        ${bubbles}
+        <div class="hero-cat"><img src="assets/icons/logo-monk.svg" alt="พระยิ้ม มาสคอตของระบบ" width="97" height="97"></div>
+      </div>
+    </section>`;
+}
+function buildRoomsHtml(sectionCards) {
+  if (!sectionCards.length) return '';
+  return `
+    <section class="rooms" aria-label="ห้องของฉัน">
+      <div class="rooms-head">
+        <h2 class="section-title">ห้องของฉัน (${sectionCards.length})</h2>
+        <button type="button" class="btn btn-ghost btn-sm" data-go="courses">ดูทั้งหมด</button>
+      </div>
+      <div class="rooms-grid">
+        ${sectionCards.map(r => `<button type="button" class="room-ring ${roomTone(r).cls}" style="--p:${r.progress}" data-course-id="${r.courseId}" data-section-id="${r.sectionId}" title="${escapeHtml(r.courseName)}"><span class="rr-dial"><span class="rr-in">${escapeHtml(roomLabel(r))}</span></span><small>${r.progress}%</small></button>`).join('')}
+      </div>
+    </section>`;
+}
+// โน้ตและงาน: ใส่หน้าตาไว้ก่อน — ยังไม่ต่อข้อมูล (ปุ่ม/ช่องกรอกปิดอยู่)
+function buildNotesHtml() {
+  return `
+    <section class="notes" aria-label="โน้ตและงาน">
+      <h2 class="section-title">โน้ตและงาน<span class="pi-soon">เร็วๆ นี้</span></h2>
+      <div class="pi-board">
+        <div class="pi-card">
+          <h3>โน้ตใหม่</h3>
+          <input type="text" disabled placeholder="หัวข้อ เช่น เตรียมสอบกลางภาค" aria-label="หัวข้อโน้ตใหม่">
+          <div class="pi-sw" aria-hidden="true"><span></span><span></span><span></span><span></span></div>
+          <button type="button" class="btn btn-primary btn-sm" disabled>สร้างโน้ต</button>
+        </div>
+      </div>
+    </section>`;
+}
+
 async function renderDashboard() {
   const view = document.getElementById('view');
   showLoading('dash');
@@ -185,25 +266,7 @@ async function renderDashboard() {
 
   view.innerHTML = `
     <div class="dash">
-    <header class="site-banner">
-      <h1 class="banner-title">เวรกรรม.<span class="banner-dot-blink">.</span></h1>
-      <picture>
-        <source media="(prefers-reduced-motion: reduce)" srcset="assets/head-cat-still.webp">
-        <source media="(prefers-reduced-motion: no-preference) and (min-width: 641px)" srcset="assets/head-cat.webp">
-        <source media="(max-width: 640px)" srcset="assets/head-cat-sm.webp">
-        <img src="assets/head-cat-still.webp" width="252" height="350" decoding="async" alt="แมวสวมหมวกตู้ปลา">
-      </picture>
-    </header>
-    <div class="cw-row">
-      <div class="cw-card cw-weather" data-sky="clear-day">
-        <div class="cw-wx-ico" id="cw-wx-ico" aria-hidden="true">…</div>
-        <div class="cw-wx-main">
-          <div class="cw-temp" id="cw-temp">--°</div>
-          <div class="cw-wx-desc" id="cw-wx-desc">กำลังโหลดสภาพอากาศ</div>
-          <div class="cw-wx-meta" id="cw-wx-meta"></div>
-        </div>
-      </div>
-    </div>
+    ${buildHeroHtml(sectionCards)}
     <section class="card card-pad tt-widget" id="tt-widget" aria-label="ตารางสอน">
       <div class="ttw-head">
         <div><h2 class="card-title">ตารางสอน</h2><div class="u-note-sm" id="ttw-sub"></div></div>
@@ -239,10 +302,12 @@ async function renderDashboard() {
       </div></div>
     ` : ''}
     </section>
+    ${buildRoomsHtml(sectionCards)}
+    ${buildNotesHtml()}
     </div>
   `;
 
-  view.querySelectorAll('.prog-row').forEach(el => el.addEventListener('click', () => openCourseSection(el.dataset.courseId, el.dataset.sectionId)));
+  view.querySelectorAll('.prog-row, .hero-bb, .room-ring').forEach(el => el.addEventListener('click', () => openCourseSection(el.dataset.courseId, el.dataset.sectionId)));
   view.querySelectorAll('[data-go]').forEach(el => el.addEventListener('click', () => navigate(el.dataset.go)));
   wireRoomCompare(courses);
   initWeather();

@@ -3,10 +3,10 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<title>เวรกรรม.. — ระบบบันทึกคะแนนสำหรับครู</title>
-<meta name="description" content="เวรกรรม.. ระบบบันทึกคะแนนและช่วยงานเอกสารสำหรับครู — บันทึกคะแนน รายงาน PA ID-Plan SAR วิจัยในชั้นเรียน">
+<title>Teacher Rhythm — ระบบบันทึกคะแนนสำหรับครู</title>
+<meta name="description" content="Teacher Rhythm ระบบบันทึกคะแนนและช่วยงานเอกสารสำหรับครู — บันทึกคะแนน รายงาน PA ID-Plan SAR วิจัยในชั้นเรียน">
 <!-- Open Graph -->
-<meta property="og:title" content="เวรกรรม.. — ระบบบันทึกคะแนนสำหรับครู">
+<meta property="og:title" content="Teacher Rhythm — ระบบบันทึกคะแนนสำหรับครู">
 <meta property="og:description" content="บันทึกคะแนนนักเรียน จัดการเอกสาร PA ID-Plan SAR และวิจัยในชั้นเรียน — ใช้งานบนมือถือและคอมพิวเตอร์">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://lektheholy-jpg.github.io/badwork/">
@@ -51,12 +51,12 @@
 <!-- Add to Home Screen (iOS) -->
 <link rel="apple-touch-icon" sizes="180x180" href="assets/icons/apple-touch-icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="เวรกรรม..">
+<meta name="apple-mobile-web-app-title" content="Teacher Rhythm">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 
 <!-- Add to Home Screen (Android/Chrome) + PWA manifest -->
 <link rel="manifest" href="manifest.json">
-<meta name="theme-color" content="#F4F4F4">
+<meta name="theme-color" content="#FFF8F0">
 
 <!-- ฟอนต์: รวมเป็นคำขอเดียว ไม่ใช้ @import (ไม่บล็อกการแสดงผลต่อเนื่อง) -->
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -71,7 +71,7 @@
   position: fixed; inset: 0; z-index: 9999;
   display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px;
   /* ใช้พื้นหลังชุดเดียวกับหน้าแอปจริง (--page-bg) เพื่อให้ตอนเปลี่ยนจากหน้าโหลดเข้าแอปสีไม่กระโดด */
-  background: var(--page-bg, var(--bg, #F4F4F4)); background-attachment: fixed;
+  background: var(--page-bg, var(--bg, #FFF8F0)); background-attachment: fixed;
   color: var(--ink, #111);
   transition: opacity .35s ease;
 }
@@ -89,7 +89,7 @@
 }
 #auth-loading .al-dots { display: flex; gap: 6px; animation: al-fade .5s ease .3s both; }
 #auth-loading .al-dots i {
-  width: 7px; height: 7px; border-radius: 50%; background: var(--primary, #3E91FF); opacity: .3;
+  width: 7px; height: 7px; border-radius: 50%; background: var(--primary, #D9602F); opacity: .3;
   animation: al-dot 1s ease-in-out infinite;
 }
 #auth-loading .al-dots i:nth-child(2) { animation-delay: .15s; }
@@ -108,21 +108,21 @@
 <!-- Loading screen: แสดงระหว่าง Firebase ตรวจสอบ session — ถูกลบโดย auth.js -->
 <div id="auth-loading" role="status" aria-label="กำลังโหลด">
   <img class="al-cat" src="assets/head-cat-still.webp" width="84" height="117" alt="">
-  <div class="al-name">เวรกรรม..</div>
+  <div class="al-name">Teacher Rhythm</div>
   <div class="al-dots" aria-hidden="true"><i></i><i></i><i></i></div>
 </div>
 <noscript>
   <div style="font-family:sans-serif;text-align:center;padding:48px 24px;color:#111">
     <strong>กรุณาเปิดใช้งาน JavaScript</strong><br>
-    ระบบเวรกรรม.. ต้องการ JavaScript เพื่อทำงาน กรุณาเปิดใช้งานใน browser แล้วรีเฟรชหน้านี้
+    ระบบ Teacher Rhythm ต้องการ JavaScript เพื่อทำงาน กรุณาเปิดใช้งานใน browser แล้วรีเฟรชหน้านี้
   </div>
 </noscript>
 
 <!-- LOGIN SCREEN -->
 <div id="login-screen" class="login-screen hidden">
   <div class="login-card">
-    <img class="mark-lg" src="assets/icons/logo-128.webp" alt="โลโก้">
-    <h1>เวรกรรม..</h1>
+    <img class="mark-lg" src="assets/icons/logo-monk.svg" alt="โลโก้">
+    <h1>Teacher Rhythm</h1>
     <p>ระบบบันทึกคะแนนสำหรับครู เข้าสู่ระบบด้วยบัญชี Google เพื่อเริ่มใช้งาน</p>
     <button class="google-btn" id="google-signin-btn">
       <svg width="18" height="18" viewBox="0 0 18 18"><path fill="#4285F4" d="M17.64 9.2c0-.64-.06-1.25-.16-1.84H9v3.48h4.84c-.21 1.13-.84 2.09-1.8 2.73v2.27h2.91c1.7-1.57 2.69-3.88 2.69-6.64z"/><path fill="#34A853" d="M9 18c2.43 0 4.47-.8 5.96-2.17l-2.91-2.27c-.81.54-1.84.86-3.05.86-2.34 0-4.33-1.58-5.04-3.71H.96v2.34C2.44 15.98 5.48 18 9 18z"/><path fill="#FBBC05" d="M3.96 10.71A5.4 5.4 0 013.68 9c0-.59.1-1.17.28-1.71V4.95H.96A9 9 0 000 9c0 1.45.35 2.83.96 4.05l3-2.34z"/><path fill="#EA4335" d="M9 3.58c1.32 0 2.51.45 3.44 1.35l2.58-2.58C13.46.89 11.43 0 9 0 5.48 0 2.44 2.02.96 4.95l3 2.34C4.67 5.16 6.66 3.58 9 3.58z"/></svg>
@@ -154,7 +154,7 @@
 
   <aside class="sidebar" id="sidebar">
     <div class="sidebar-top">
-      <button type="button" class="brand" id="sidebar-toggle" title="ย่อ/ขยายเมนู" aria-label="ย่อ/ขยายเมนู"><img class="mark" src="assets/icons/logo-128.webp" alt="โลโก้"><span class="brand-text">เวรกรรม..</span></button>
+      <button type="button" class="brand" id="sidebar-toggle" title="ย่อ/ขยายเมนู" aria-label="ย่อ/ขยายเมนู"><img class="mark" src="assets/icons/logo-monk.svg" alt="โลโก้"><span class="brand-text">Teacher Rhythm</span></button>
     </div>
 
     <nav class="nav-list">

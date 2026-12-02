@@ -445,7 +445,7 @@ function initBgCustom(view, onChange) {
 // ---------- เกี่ยวกับ (บนสุดของหน้าตั้งค่า): เวอร์ชันเว็บ · ผู้สร้าง ----------
 // version รูปแบบ v<รุ่นใหญ่>.<ฟีเจอร์>.<วันเวลา> เช่น v1.15.26OC201912 — **ห้ามแก้มือ**
 //   npm run build:version (รวมใน npm run build) เขียนให้ทั้งตรงนี้และ VERSION ใน sw.js · รายละเอียดดู tools/version.js
-const APP_INFO = { version: 'v1.15.26NO191256', creator: 'lektheholy', email: 'lektheholy@gmail.com' };
+const APP_INFO = { version: 'v1.15.26DE021413', creator: 'lektheholy', email: 'lektheholy@gmail.com' };
 
 function aboutHtml() {
   const a = APP_INFO;
@@ -714,11 +714,14 @@ document.getElementById('sidebar-toggle')?.addEventListener('click', () => {
   const iconOf = el => el.querySelector('.nav-icon')?.innerHTML || '';
   const setMore = open => app.classList.toggle('more-open', open);
 
-  [['dashboard', 'หน้าหลัก'], ['courses', 'รายวิชา'], ['scores-page', 'คะแนน'], ['report-page', 'รายงาน']].forEach(([route, label]) => {
+  // ลำดับตามดีไซน์ใหม่: คะแนน · รายวิชา · [พระ = หน้าหลัก ตรงกลาง] · รายงาน · เพิ่มเติม
+  [['scores-page', 'คะแนน'], ['courses', 'รายวิชา'], ['dashboard', 'หน้าหลัก'], ['report-page', 'รายงาน']].forEach(([route, label]) => {
     const s = src(route); if (!s) return;
     const b = document.createElement('button');
-    b.type = 'button'; b.className = 'tab-item'; b.dataset.route = route;
-    b.innerHTML = `<span class="tab-ico">${iconOf(s)}</span><span class="tab-label">${label}</span>`;
+    const mid = route === 'dashboard';
+    b.type = 'button'; b.className = mid ? 'tab-item is-mid' : 'tab-item'; b.dataset.route = route;
+    const ico = mid ? '<img class="tab-mid-img" src="assets/icons/logo-monk.svg" alt="" width="64" height="64">' : iconOf(s);
+    b.innerHTML = `<span class="tab-ico">${ico}</span><span class="tab-label">${label}</span>`;
     b.addEventListener('click', () => navigate(route));
     bar.appendChild(b);
   });

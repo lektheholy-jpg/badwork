@@ -30,7 +30,7 @@
   --font: 'Noto Sans Thai', system-ui, sans-serif;
   --font-head: 'IBM Plex Sans Thai', 'Noto Sans Thai', system-ui, sans-serif;
   --radius-xs: 12px;  --radius-s: 16px;  --radius-m: 24px;  --radius-l: 28px;  --radius-xl: 32px;  --radius-pill: 999px;
-  --bg: #F4F4F4;
+  --bg: #FFF8F0;
   --card-glass: rgb(255 255 255 / 35%);  --card-glass-hover: rgb(255 255 255 / 50%);  /* พื้นการ์ดขาวโปร่ง ให้เห็นพื้นหลังที่ผู้ใช้เลือก (การ์ดสภาพอากาศไม่ใช้) */
   --on-bg: var(--ink);  --on-bg-soft: var(--ink-soft);  --on-bg-hover: var(--sidebar-hover);  --on-bg-halo: transparent;  --on-bg-accent: var(--primary-dark);  /* ตัวหนังสือที่วางบนพื้นหลังหน้าโดยตรง (เมนู หัวหน้า) · เปลี่ยนตามพื้นหลังที่ผู้ใช้เลือกเอง (js/theme.js) */
   --on-brand: var(--ink);  --on-brand-halo: transparent;  /* ชื่อแอป "เวรกรรม.." มุมบนซ้าย · คำนวณแยกจากบริเวณที่ตัวอักษรอยู่ */
@@ -41,42 +41,44 @@
   --bgp-sunny: linear-gradient(180deg, #FFF3A0, #E4FF8F);
   --bgp-dusk: linear-gradient(180deg, #BBD1FF, #D9C4FF);
   --surface: #FFFFFF;  --card: #FFFFFF;
-  --surface-sunken: #ECECEF;
-  --primary: #3E91FF;  --primary-solid: #0381FE;  --primary-dark: #1B67D6;  --primary-tint: #E3EFFF;
+  --surface-sunken: #F6E9DC;
+  --primary: #D9602F;  --primary-solid: #B8481F;  --primary-dark: #B8481F;  --primary-tint: #FFE8D0;
   --on-primary: #FFFFFF;
   --white: #FFFFFF;  /* ขาวคงที่ทุกธีม (ตัวหนังสือบนพื้นสีทึบ) — ถ้าต้องสลับตามธีมให้ใช้ --on-primary / --on-w */
   --shadow-ink-sm: rgba(0, 0, 0, .10);  --shadow-ink-md: rgba(0, 0, 0, .18);  --shadow-ink-lg: rgba(0, 0, 0, .30);
-  --ink: #111111;  --ink-soft: #666666;
-  --border: #E5E6EA;  --paper-rule: #E5E6EA;
+  --ink: #3A1F14;  --ink-soft: #7A5A4B;
+  --border: #F0DCCB;  --paper-rule: #F0DCCB;
   --success: #12935F;  --success-tint: #DDF4E8;
   --warning: #C77A00;  --warning-tint: #FFEFD0;
   --danger: #E5484D;   --danger-tint: #FFE3E4;
   --shadow: 0 8px 28px rgba(16, 17, 20, .10);
   --scrim: rgba(16, 17, 20, .40);
-  --hover-wash: rgba(16, 17, 20, .05);  --tip-bg: #101114;
+  --hover-wash: rgba(16, 17, 20, .05);  --tip-bg: #3A1F14;
 
-  --sidebar-bg: #FFFFFF;  --sidebar-hover: #F0F1F4;  --login-b: #F4F4F4;
+  --sidebar-bg: #FFFFFF;  --sidebar-hover: #FFEBD9;  --login-b: #FFF8F0;
   --on-w: #FFFFFF;
-  --hue-blue: #0381FE;  --hue-violet: #7B52E6;  --hue-teal: #0F9F88;  --hue-orange: #F0731F;
+  --sky1: #F9C4D2;  --sky2: #FFE8D0;  /* ท้องฟ้าการ์ดหน้าแรก */
+  --pi-y: #FFF0A0;  --pi-p: #FFD0DA;  --pi-m: #C9F0DB;  --pi-b: #CBE4FF;  --pi-ink: #2A2A1F;  /* กระดาษโน้ตโพสต์อิต */
+  --hue-blue: #C9702F;  --hue-violet: #7B52E6;  --hue-teal: #0F9F88;  --hue-orange: #F0731F;
   --hue-pink: #E83E7A;  --hue-amber: #D98E00;   --hue-gray: #666666;  --hue-red: #E5484D; --wmix: 38%; --wmix-main: 38%; --wmix-head: 24%; --wmix-soft: 15%; --sky-shade: .08;
   --viz-blue: #0381FE;  --viz-green: #12A87A;  --viz-purple: #7B52E6;
   --viz-sky: #1A9FD0;   --viz-mint: #3FB86B;   --viz-orchid: #A25BE0;
   --viz-red: #E5484D;   --viz-orange: #F0731F; --viz-amber: #D98E00;   /* สีระดับประถม ป.1-ป.6 (โทนอุ่น แยกจากสีมัธยม) */
   --viz-pink: #E83E7A;  --viz-teal: #0F9F88;   --viz-indigo: #4F5BD5;
-  --th-bg: #EBEEF3;  --th-ink: #1B2130;  --th-line: #C9D0DB;
+  --th-bg: #F3E6D8;  --th-ink: #3A1F14;  --th-line: #E3CDB8;
   --tbl-total-bg: color-mix(in srgb, var(--primary-solid) 34%, var(--card));  --tbl-total-ink: var(--ink);  /* คอลัมน์ "รวม" ในตาราง: ฟ้าตามธีมเข้มกว่าพื้นกลุ่มคะแนน */
   --col-collect-strong: #8A919E;  --col-collect: #F7F7F8;
   --col-mid-strong: #8A919E;      --col-mid: #F3F3F4;
   --col-final-strong: #8A919E;    --col-final: #EFEFF0;
   --grp-collect-h: #ECECED;  --grp-mid-h: #E7E7E8;  --grp-final-h: #E2E2E4;
-  --zebra: #F7F8FA;  --row-on: #E8F0FE;
-  --viz-track: #E3E6EC;
+  --zebra: #FFF4EA;  --row-on: #FFE8D0;
+  --viz-track: #F1E1D4;
   --viz-bar: var(--viz-blue);
   --chev: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23666666' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 6l4 4 4-4'/%3E%3C/svg%3E");  /* ลูกศร dropdown (สีเท่า --ink-soft) · ใช้ใน select ที่เบราว์เซอร์ยังไม่รองรับ appearance: base-select */
   --glass:      30%;    /* sidebar/tabbar/more-sheet opacity — ยิ่งน้อยยิ่งโปร่ง */
   --glass-blur: 30px;
   --card-bf: blur(var(--glass-blur)) saturate(1.6);  /* เอฟเฟกต์กระจกของการ์ด ใช้เมื่อ :root[data-glass="on"] (สวิตช์ในตั้งค่า) */
-  --island-bg: #111111;  --island-fg: #EEEEEE;  --island-shadow: rgba(0, 0, 0, .35);  /* Dynamic Island สีกลับด้านกับธีม: ธีมสว่าง = พื้นดำ · ธีมมืด = พื้นขาว (ตัวหนังสือในแคปซูลใช้ currentColor ตาม --island-fg) */
+  --island-bg: #3A1F14;  --island-fg: #EEEEEE;  --island-shadow: rgba(0, 0, 0, .35);  /* Dynamic Island สีกลับด้านกับธีม: ธีมสว่าง = พื้นดำ · ธีมมืด = พื้นขาว (ตัวหนังสือในแคปซูลใช้ currentColor ตาม --island-fg) */
   color-scheme: light;
 }
 
@@ -125,7 +127,7 @@ a { color: inherit; }
 }
 #app.sidebar-collapsed .brand { display: none; }
 .brand .mark {
-  flex-shrink: 0; width: 46px; height: 46px; padding: 2px; border-radius: 50%; object-fit: contain; border: none; background: var(--primary-tint);
+  flex-shrink: 0; width: 46px; height: 46px; padding: 2px; border-radius: 0; object-fit: contain; border: none; background: none;
 }
 
 .nav-list { position: relative; display: flex; flex-direction: column; overflow: visible; gap: 4px; }
@@ -1302,7 +1304,7 @@ table.sheet tbody tr:last-child td { border-bottom: none; }
 
 :root[data-theme="dark"] {
   color-scheme: dark;
-  --bg: #121212;
+  --bg: #1A1210;
   --island-bg: #FFFFFF;  --island-fg: #111111;  --island-shadow: rgba(255, 255, 255, .2);
   --card-glass: rgb(70 70 78 / 40%);  --card-glass-hover: rgb(70 70 78 / 56%);  /* พื้นการ์ดดำโปร่ง */
   --bgp-lemon: #2E2A0A;  --bgp-sky: #0B1B33;  --bgp-lilac: #1E1230;  --bgp-mint: #0C2418;
@@ -1310,35 +1312,37 @@ table.sheet tbody tr:last-child td { border-bottom: none; }
   --bgp-aurora: radial-gradient(circle at 50% 24%, #1C4A2C 0, transparent 58%), linear-gradient(180deg, #0A2A3C, #0B1E33);
   --bgp-sunny: linear-gradient(180deg, #332E08, #1F2A06);
   --bgp-dusk: linear-gradient(180deg, #0F1F3E, #25163F);
-  --surface: #212121;  --card: #212121;
-  --surface-sunken: #2A2A2E;
-  --primary: #3E91FF;  --primary-solid: #3E91FF;  --primary-dark: #8DBDFF;  --primary-tint: #16304F;
-  --on-primary: #04122A;
-  --ink: #F5F5F5;  --ink-soft: #A0ABB1;
-  --border: #2E2E33;  --paper-rule: #2E2E33;
+  --surface: #261C18;  --card: #261C18;
+  --surface-sunken: #31241F;
+  --primary: #F0803F;  --primary-solid: #E0703F;  --primary-dark: #FFB38A;  --primary-tint: #4A2415;
+  --on-primary: #2A1006;
+  --ink: #FFF3EA;  --ink-soft: #C9B0A0;
+  --border: #3A2A24;  --paper-rule: #3A2A24;
   --success: #3DD598;  --success-tint: #12301F;
   --warning: #FFB84D;  --warning-tint: #3A2A0C;
   --danger: #FF6B70;   --danger-tint: #3D1B1E;
   --shadow: 0 8px 28px rgba(0, 0, 0, .6);
   --scrim: rgba(0, 0, 0, .65);
-  --hover-wash: rgba(255, 255, 255, .07);  --tip-bg: #3A3A40;
+  --hover-wash: rgba(255, 255, 255, .07);  --tip-bg: #4A3830;
 
-  --sidebar-bg: #191919;  --sidebar-hover: #222226;  --login-b: #121212;
+  --sidebar-bg: #201714;  --sidebar-hover: #2C201B;  --login-b: #1A1210;
   --on-w: #0B0B0D;
-  --hue-blue: #5AA2FF;  --hue-violet: #B79BFF;  --hue-teal: #2FC9AE;  --hue-orange: #FF9A5C;
+  --sky1: #4A2A33;  --sky2: #3A2619;
+  --pi-y: #6B5E1C;  --pi-p: #6B3342;  --pi-m: #2F5A45;  --pi-b: #2F4A6B;  --pi-ink: #FFF8E8;
+  --hue-blue: #E39A5C;  --hue-violet: #B79BFF;  --hue-teal: #2FC9AE;  --hue-orange: #FF9A5C;
   --hue-pink: #FF7BA5;  --hue-amber: #FFC247;   --hue-gray: #A0ABB1;  --hue-red: #FF6B70; --wmix: 34%; --wmix-main: 34%; --wmix-head: 26%; --wmix-soft: 19%; --sky-shade: .28;
   --viz-blue: #5AA2FF;  --viz-green: #2FD1A0;  --viz-purple: #B79BFF;
   --viz-sky: #4CC3F0;   --viz-mint: #6FD98C;   --viz-orchid: #CF9BFF;
   --viz-red: #FF6B70;   --viz-orange: #FF9A5C; --viz-amber: #FFC247;
   --viz-pink: #FF7BA5;  --viz-teal: #2FC9AE;   --viz-indigo: #8C96FF;
-  --th-bg: #2A2D38;  --th-ink: #F1F3F8;  --th-line: #444A5A;
+  --th-bg: #33261F;  --th-ink: #FFF3EA;  --th-line: #54413A;
   --tbl-total-bg: color-mix(in srgb, var(--primary-solid) 45%, var(--card));  --tbl-total-ink: var(--ink);
   --col-collect-strong: #9AA0AE;  --col-collect: #222428;
   --col-mid-strong: #9AA0AE;      --col-mid: #1F2126;
   --col-final-strong: #9AA0AE;    --col-final: #1C1E24;
   --grp-collect-h: #2A2D38;  --grp-mid-h: #272A35;  --grp-final-h: #242730;
-  --zebra: #1D1F28;  --row-on: #28324A;
-  --viz-track: #343848;
+  --zebra: #2A1F1A;  --row-on: #4A2A1C;
+  --viz-track: #43322B;
   --viz-bar: var(--viz-blue);
   --chev: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23A0ABB1' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 6l4 4 4-4'/%3E%3C/svg%3E");  /* ลูกศร dropdown (สีเท่า --ink-soft) · ใช้ใน select ที่เบราว์เซอร์ยังไม่รองรับ appearance: base-select */
 }
@@ -1361,7 +1365,7 @@ table.sheet tbody tr:last-child td { border-bottom: none; }
 
 /* ----- หน้าแรก ----- */
 .prog-row:hover { background: var(--surface-sunken); }
-:root[data-theme="dark"] .brand .mark, :root[data-theme="dark"] .login-card .mark-lg { filter: invert(1) hue-rotate(180deg); background: var(--white); }
+:root[data-theme="dark"] .login-card .mark-lg { background: var(--white); }
 
 /* ----- ตารางคะแนน ----- */
 :root[data-theme="dark"] table.sheet td { color: var(--ink); }
@@ -1583,6 +1587,8 @@ button.brand:hover .mark { transform: rotate(-6deg) scale(1.04); }
   .tab-item[data-route="more"] { --w: var(--hue-violet); }
   .tab-ico { display: grid; place-items: center; width: 40px; height: 40px; position: relative; isolation: isolate; color: var(--on-w); }
   .tab-ico svg { width: 28px; height: 28px; display: block; }
+  .tab-item.is-mid .tab-ico { width: 64px; height: 64px; margin-top: -34px; }
+  .tab-mid-img { display: block; width: 64px; height: 64px; filter: drop-shadow(0 4px 6px var(--shadow-ink-md)); }
   .tab-item:active { transform: scale(.95); }
   .tab-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
@@ -1705,6 +1711,79 @@ button.brand:hover .mark { transform: rotate(-6deg) scale(1.04); }
 :root[data-theme="dark"] .site-banner img { filter: invert(1) hue-rotate(180deg); }
 @media (max-width: 640px) { .site-banner { margin-bottom: 4px; } .site-banner img { height: 170px; } }
 
+/* ===== หน้าแรก (ดีไซน์ใหม่): หัวทักทาย + ท้องฟ้าฟองห้อง + ห้องของฉัน + โน้ต ===== */
+.hero { position: relative; margin: 0 0 14px; }
+.hero-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 18px; border-radius: var(--radius-xl) var(--radius-xl) 0 0; background: var(--sky1); }
+.hero-hi { min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.hero-hi h1 { font-size: 22px; line-height: 1.2; color: var(--ink); }
+.hero-chip { display: inline-flex; align-items: center; align-self: flex-start; gap: 6px; padding: 2px 12px 2px 8px; border-radius: var(--radius-xs); background: color-mix(in srgb, var(--card) 72%, transparent); font-size: 13px; font-weight: 500; color: var(--ink); }
+.hero-chip svg { width: 14px; height: 14px; flex: none; color: var(--primary-solid); }
+.hero-wx { display: flex; align-items: center; gap: 8px; flex: none; padding: 6px 14px; border-radius: var(--radius-s); background: var(--card); box-shadow: 0 3px 10px var(--shadow-ink-sm); color: var(--ink); }
+.hero-wx-ico { font-size: 22px; line-height: 1; }
+.hero-wx b { font-size: 15px; }
+.hero-wx-desc { font-size: 13px; color: var(--ink-soft); }
+.hero-sky { position: relative; height: 400px; overflow: hidden; border-radius: 0 0 var(--radius-xl) var(--radius-xl); background: linear-gradient(180deg, var(--sky1), var(--sky2) 72%, var(--card)); }
+.hero-cl { position: absolute; border-radius: 50%; background: var(--card); }
+.hero-cl.c1 { left: -12%; bottom: -120px; width: 58%; height: 210px; }
+.hero-cl.c2 { left: 30%; bottom: -150px; width: 50%; height: 210px; }
+.hero-cl.c3 { right: -14%; bottom: -110px; width: 56%; height: 200px; }
+.hero-go { position: absolute; left: 18px; top: 12px; z-index: 3; display: inline-flex; align-items: center; gap: 6px; padding: 5px 16px; border: none; border-radius: var(--radius-xs); background: var(--primary-solid); color: var(--on-primary); font: 700 14px var(--font-head); cursor: pointer; }
+.hero-go svg { width: 16px; height: 16px; }
+.hero-say { position: absolute; left: 54%; bottom: 126px; z-index: 3; max-width: 40%; padding: 7px 12px; border-radius: 16px 16px 16px 4px; background: var(--card); box-shadow: 0 4px 12px var(--shadow-ink-sm); font-size: 13px; font-weight: 500; color: var(--ink); }
+.hero-cat { position: absolute; left: 50%; bottom: 20px; z-index: 3; display: grid; place-items: center; width: 116px; height: 116px; transform: translateX(-50%); border-radius: 34px; background: var(--card); }
+.hero-cat img { width: 84%; }
+.hero-bb { --c: var(--success); position: absolute; z-index: 2; display: flex; flex-direction: column; align-items: center; justify-content: center; width: 92px; height: 92px; padding: 0; border: 4px solid var(--card); border-radius: 50%; color: var(--ink); line-height: 1.15; cursor: pointer; box-shadow: 0 8px 20px var(--shadow-ink-md);
+  background: linear-gradient(to top, color-mix(in srgb, var(--c) 62%, var(--card)) calc(var(--p) * 1%), color-mix(in srgb, var(--c) 12%, var(--card)) 0); }
+.hero-bb.is-bad { --c: var(--danger); }
+.hero-bb.is-warn { --c: var(--warning); }
+.hero-bb b { font-size: 22px; }
+.hero-bb small { max-width: 76px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; }
+.hero-bb em { position: absolute; top: -22px; left: 50%; transform: translateX(-50%); padding: 2px 10px; border-radius: 12px; background: var(--card); font-size: 13px; font-style: normal; font-weight: 700; white-space: nowrap; color: var(--c); }
+.hero-bb:focus-visible, .room-ring:focus-visible { outline: 2px solid var(--primary-solid); outline-offset: 2px; }
+.hero-bb.p1 { left: 6%; top: 84px; }
+.hero-bb.p2 { left: 64%; top: 70px; }
+.hero-bb.p3 { left: 36%; top: 134px; }
+.hero-bb.p4 { left: 74%; top: 164px; }
+.hero-bb.p5 { left: 6%; top: 202px; }
+@media (prefers-reduced-motion: no-preference) {
+  .hero-bb { animation: hero-bob 4.5s ease-in-out infinite; }
+  .hero-bb.p2, .hero-bb.p4 { animation-delay: -2s; }
+  @keyframes hero-bob { 50% { transform: translateY(-7px); } }
+}
+@media (max-width: 640px) {
+  .hero-top { padding: 12px 14px; }
+  .hero-hi h1 { font-size: 20px; }
+  .hero-wx-desc { display: none; }
+  .hero-go { left: 14px; }
+  .hero-bb.p1 { left: 4%; top: 96px; }
+  .hero-bb.p2 { left: 38%; top: 118px; }
+  .hero-bb.p3 { left: 72%; top: 96px; }
+  .hero-bb.p4 { left: 4%; top: 208px; }
+  .hero-bb.p5 { display: none; }
+  .hero-say { left: 40%; max-width: 56%; }
+}
+.rooms, .notes { margin: 0 0 14px; }
+.rooms-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 0 0 10px 4px; }
+.rooms-head .section-title { margin: 0; }
+.rooms-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(74px, 1fr)); gap: 14px 8px; }
+.room-ring { --c: var(--success); display: block; padding: 0; border: none; background: none; text-align: center; font: inherit; color: var(--ink); cursor: pointer; }
+.room-ring.is-bad { --c: var(--danger); }
+.room-ring.is-warn { --c: var(--warning); }
+.rr-dial { display: grid; place-items: center; width: 68px; height: 68px; margin: 0 auto 4px; border-radius: 50%; background: conic-gradient(var(--c) calc(var(--p) * 1%), var(--viz-track) 0); }
+.rr-in { display: grid; place-items: center; width: 54px; height: 54px; padding: 0 4px; border-radius: 50%; background: var(--card); font-size: 14px; font-weight: 700; overflow: hidden; }
+.room-ring small { display: block; font-size: 13px; font-weight: 700; color: var(--ink); }
+.pi-board { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 20px; padding: 6px 4px 10px; }
+.pi-card { display: flex; flex-direction: column; gap: 10px; min-height: 160px; padding: 16px 16px 14px; border-radius: 6px 6px var(--radius-m) 6px; background: color-mix(in srgb, var(--card) 65%, transparent); border: 2px dashed var(--border); color: var(--ink); }
+.pi-card h3 { font-size: 17px; line-height: 1.3; }
+.pi-card input { height: 42px; padding: 0 12px; border: 1.5px solid var(--border); border-radius: var(--radius-xs); background: var(--card); color: var(--ink); font: inherit; }
+.pi-card input:disabled, .pi-card .btn:disabled { opacity: .6; cursor: not-allowed; }
+.pi-sw { display: flex; gap: 10px; }
+.pi-sw span { width: 30px; height: 30px; border-radius: 50%; border: 3px solid var(--card); box-shadow: 0 0 0 1px var(--shadow-ink-md); background: var(--pi-y); }
+.pi-sw span:nth-child(2) { background: var(--pi-p); }
+.pi-sw span:nth-child(3) { background: var(--pi-m); }
+.pi-sw span:nth-child(4) { background: var(--pi-b); }
+.pi-soon { display: inline-block; margin-left: 8px; padding: 1px 10px; border-radius: var(--radius-xs); background: var(--primary-tint); color: var(--primary-dark); font-size: 13px; font-weight: 700; vertical-align: middle; }
+
 /* ===== จอคอม: ขยายเนื้อหาให้เต็มพื้นที่ แทนที่จะเหลือขอบว่างสองข้าง ===== */
 /* จอกว้าง (≥1360px): หน้าแรกแบ่ง 2 คอลัมน์ "เท่ากัน" — รอยแบ่งอยู่กึ่งกลางเนื้อหาพอดี ตรงกับ Dynamic Island (.island อยู่กึ่งกลางเนื้อหาเช่นกัน) · ห้ามใช้สัดส่วนไม่เท่ากัน (เช่น 1.25fr / 1fr) · ซ้าย: นาฬิกา/อากาศ + กราฟ · ขวา: ความคืบหน้าล่าสุด */
 /* จอใหญ่มาก: ให้การ์ดนาฬิกา/อากาศ และกราฟสูงขึ้นเล็กน้อยให้สมดุลกับคอลัมน์ขวา */
@@ -1765,21 +1844,18 @@ button.brand:hover .mark { transform: rotate(-6deg) scale(1.04); }
 /* ----- ขยายตามหน้าจอ: ใช้พื้นที่เต็ม ไม่เหลือขอบว่างสองข้าง ----- */
 @media (min-width: 861px) {
   .main { max-width: none; margin: 0; padding: 52px clamp(24px, 3vw, 72px) 64px; }
-  .banner-title { font-size: clamp(44px, 5vw, 64px); }
 }
 @media (min-width: 1360px) {
   /* แถว 1: ซ้าย = วิดเจ็ตเวลา+อากาศ · ขวา = แบนเนอร์แมว (ขยายใหญ่ ความสูงเท่ากัน)
      แถว 2: ซ้าย = วิดเจ็ตตารางสอน (ใต้สภาพอากาศ) · ขวา = ความคืบหน้าล่าสุด (กินสองแถว)
      แถว 3: ซ้าย = กราฟรายห้อง */
-  .dash { --hero-h: clamp(200px, 14.5vw, 380px); display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: auto auto auto auto; column-gap: clamp(24px, 2vw, 44px); align-items: start; }
-  .dash > .cw-row { grid-column: 1; grid-row: 1; align-self: stretch; margin-bottom: clamp(12px, 1.2vw, 22px); }
-  .dash > .cw-row .cw-card { min-height: var(--hero-h); }
-  .dash > .site-banner { grid-column: 2; grid-row: 1; align-self: stretch; justify-content: center; gap: clamp(16px, 2.4vw, 48px); margin: 0 0 clamp(12px, 1.2vw, 22px); padding: 0 clamp(8px, 2vw, 36px); }
-  .dash > .site-banner .banner-title { font-size: clamp(48px, 4.2vw, 88px); }
-  .dash > .site-banner img { height: var(--hero-h); }
+  .dash { --hero-h: clamp(200px, 14.5vw, 380px); display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: auto auto auto auto auto auto; column-gap: clamp(24px, 2vw, 44px); align-items: start; }
+  .dash > .hero { grid-column: 1 / -1; grid-row: 1; margin-bottom: clamp(12px, 1.2vw, 22px); }
   .dash > .tt-widget { grid-column: 1; grid-row: 2; align-self: stretch; margin-bottom: clamp(12px, 1.2vw, 22px); }
   .dash > .rc-card { grid-column: 1; grid-row: 3; margin-bottom: 0; padding: clamp(20px, 1.6vw, 34px) clamp(22px, 1.9vw, 40px) 14px; display: flex; flex-direction: column; align-self: stretch; }
   .dash > .book-inside { grid-column: 1 / -1; grid-row: 4; }
+  .dash > .rooms { grid-column: 1 / -1; grid-row: 5; }
+  .dash > .notes { grid-column: 1 / -1; grid-row: 6; }
   /* แถวล่าง (ความคืบหน้า/สัดส่วนนักเรียน): แบ่ง 2 คอลัมน์เท่ากัน ช่องว่างเท่ากับกริดหลัก — ขอบตรงกับคอลัมน์ด้านบน (เดิม 1.3fr 1fr ทำให้เหลื่อม) */
   .chart-row { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: clamp(24px, 2vw, 44px); row-gap: clamp(14px, 1.4vw, 28px); }
 
