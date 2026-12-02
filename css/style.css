@@ -1670,7 +1670,7 @@ button.brand:hover .mark { transform: rotate(-6deg) scale(1.04); }
 @media (max-width: 640px) { .site-banner { margin-bottom: 4px; } .site-banner img { height: 170px; } }
 
 /* ===== หน้าแรก (ดีไซน์ใหม่): หัวทักทาย + ท้องฟ้าฟองห้อง + ห้องของฉัน + โน้ต ===== */
-.hero { position: relative; margin: 0 0 14px; }
+.hero { position: relative; margin: 0 0 14px; container-type: inline-size; }  /* ขนาดในแบนเนอร์ใช้หน่วย cqi (ตามความกว้างแบนเนอร์) ค่าต่ำสุดเท่าเดิม → จอเล็กไม่เปลี่ยน จอใหญ่โตตามสัดส่วน */
 /* รูปโปรไฟล์ + ไอคอนอากาศ: ค้างบนจอเวลาเลื่อน (sticky สูง 0 วางก่อน .dash) · คำทักทาย/วันที่อยู่ข้างรูป เลื่อนตามหน้า */
 .hero-pin { position: sticky; top: var(--main-pt); z-index: 4; height: 0; }
 .hero-av { position: absolute; left: 13px; top: 13px; display: grid; place-items: center; width: 54px; height: 54px; overflow: hidden; border: 3px solid var(--card); border-radius: 20px; background: var(--card); box-shadow: 0 4px 12px var(--shadow-ink-sm); color: var(--primary-dark); font-size: 20px; font-weight: 700; }
@@ -1686,23 +1686,23 @@ button.brand:hover .mark { transform: rotate(-6deg) scale(1.04); }
 .hero-wx-ico { display: grid; place-items: center; font-size: 17px; line-height: 1; }
 .hero-wx b { display: grid; place-items: center; font-size: 12.5px; line-height: 1; white-space: nowrap; }
 .hero-wx-desc { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; } /* ข้อความอธิบายอากาศอ่านด้วยโปรแกรมอ่านจอ/ทูลทิป */
-.hero-sky { position: relative; height: 400px; overflow: hidden; border-radius: 0 0 var(--radius-xl) var(--radius-xl); background: linear-gradient(180deg, var(--sky1), var(--sky2) 72%, var(--card)); }
+.hero-sky { position: relative; --cat: clamp(116px, 9.5cqi, 220px); --cat-b: clamp(20px, 1.6cqi, 36px); height: clamp(400px, 26cqi, 600px); overflow: hidden; border-radius: 0 0 var(--radius-xl) var(--radius-xl); background: linear-gradient(180deg, var(--sky1), var(--sky2) 72%, var(--card)); }
 .hero-cl { position: absolute; border-radius: 50%; background: var(--card); }
 .hero-cl.c1 { left: -12%; bottom: -120px; width: 58%; height: 210px; }
 .hero-cl.c2 { left: 30%; bottom: -150px; width: 50%; height: 210px; }
 .hero-cl.c3 { right: -14%; bottom: -110px; width: 56%; height: 200px; }
-.hero-go { position: absolute; left: 18px; top: 12px; z-index: 3; display: inline-flex; align-items: center; gap: 6px; padding: 5px 16px; border: none; border-radius: var(--radius-xs); background: var(--primary-solid); color: var(--on-primary); font: 700 14px var(--font-head); cursor: pointer; }
-.hero-go svg { width: 16px; height: 16px; }
-.hero-say { position: absolute; left: 54%; bottom: 126px; z-index: 3; max-width: 40%; padding: 7px 12px; border-radius: 16px 16px 16px 4px; background: var(--card); box-shadow: 0 4px 12px var(--shadow-ink-sm); font-size: 13px; font-weight: 500; color: var(--ink); }
-.hero-cat { position: absolute; left: 50%; bottom: 20px; z-index: 3; display: grid; place-items: center; width: 116px; height: 116px; transform: translateX(-50%); border-radius: 34px; background: var(--card); }
-.hero-cat img { width: 84%; }
-.hero-bb { --c: var(--success); position: absolute; z-index: 2; display: flex; flex-direction: column; align-items: center; justify-content: center; width: 92px; height: 92px; padding: 0; border: 4px solid var(--card); border-radius: 50%; color: var(--ink); line-height: 1.15; cursor: pointer; box-shadow: 0 8px 20px var(--shadow-ink-md);
+.hero-go { position: absolute; left: clamp(18px, 1.4cqi, 32px); top: clamp(12px, 1cqi, 24px); z-index: 3; display: inline-flex; align-items: center; gap: 6px; padding: clamp(5px, .45cqi, 9px) clamp(16px, 1.3cqi, 26px); border: none; border-radius: var(--radius-xs); background: var(--primary-solid); color: var(--on-primary); font: 700 clamp(14px, 1.05cqi, 20px) var(--font-head); cursor: pointer; }
+.hero-go svg { width: 1.15em; height: 1.15em; }
+.hero-say { position: absolute; left: calc(50% + var(--cat) * .42); bottom: calc(var(--cat) + var(--cat-b) - 10px); z-index: 3; max-width: 40%; padding: 7px 12px; border-radius: 16px 16px 16px 4px; background: var(--card); box-shadow: 0 4px 12px var(--shadow-ink-sm); font-size: clamp(13px, 1cqi, 20px); font-weight: 500; color: var(--ink); }
+.hero-cat { position: absolute; left: 50%; bottom: var(--cat-b); z-index: 3; display: grid; place-items: center; width: var(--cat); height: var(--cat); transform: translateX(-50%); border-radius: clamp(34px, 2.8cqi, 60px); background: var(--card); }
+.hero-cat img { width: 84%; height: auto; aspect-ratio: 1; }
+.hero-bb { --c: var(--success); position: absolute; z-index: 2; display: flex; flex-direction: column; align-items: center; justify-content: center; width: clamp(92px, 7cqi, 160px); height: clamp(92px, 7cqi, 160px); padding: 0; border: 4px solid var(--card); border-radius: 50%; color: var(--ink); line-height: 1.15; cursor: pointer; box-shadow: 0 8px 20px var(--shadow-ink-md);
   background: linear-gradient(to top, color-mix(in srgb, var(--c) 62%, var(--card)) calc(var(--p) * 1%), color-mix(in srgb, var(--c) 12%, var(--card)) 0); }
 .hero-bb.is-bad { --c: var(--danger); }
 .hero-bb.is-warn { --c: var(--warning); }
-.hero-bb b { font-size: 22px; }
-.hero-bb small { max-width: 76px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; }
-.hero-bb em { position: absolute; top: -22px; left: 50%; transform: translateX(-50%); padding: 2px 10px; border-radius: 12px; background: var(--card); font-size: 13px; font-style: normal; font-weight: 700; white-space: nowrap; color: var(--c); }
+.hero-bb b { font-size: clamp(22px, 1.7cqi, 36px); }
+.hero-bb small { max-width: 82%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: clamp(13px, 1cqi, 20px); }
+.hero-bb em { position: absolute; top: clamp(-36px, -1.7cqi, -22px); left: 50%; transform: translateX(-50%); padding: 2px 10px; border-radius: 12px; background: var(--card); font-size: clamp(13px, 1cqi, 20px); font-style: normal; font-weight: 700; white-space: nowrap; color: var(--c); }
 .hero-bb:focus-visible, .room-ring:focus-visible { outline: 2px solid var(--primary-solid); outline-offset: 2px; }
 .hero-bb.p1 { left: 6%; top: 84px; }
 .hero-bb.p2 { left: 64%; top: 70px; }
@@ -1724,6 +1724,7 @@ button.brand:hover .mark { transform: rotate(-6deg) scale(1.04); }
   .hero-bb.p3 { left: 72%; top: 96px; }
   .hero-bb.p4 { left: 4%; top: 208px; }
   .hero-bb.p5 { display: none; }
+  .hero-sky { --cat: 148px; --cat-b: -8px; }  /* พระ: ลงมาชิดล่าง ใหญ่ขึ้น เลยขอบล่างนิดหน่อย */
   .hero-say { left: 40%; max-width: 56%; }
 }
 .rooms, .notes { margin: 0 0 14px; }
@@ -1829,6 +1830,13 @@ button.brand:hover .mark { transform: rotate(-6deg) scale(1.04); }
   .dash > .notes { grid-area: notes; }
   /* แถวล่าง (ความคืบหน้า/สัดส่วนนักเรียน): 2 คอลัมน์เท่ากัน ช่องว่างเท่ากับกริดหลัก — ขอบตรงกับคอลัมน์ด้านบน */
   .chart-row { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: clamp(24px, 2vw, 44px); row-gap: var(--dash-gap); }
+
+  /* แบนเนอร์: บอลลูนกระจายตามสัดส่วนความสูงท้องฟ้า (แทนตำแหน่ง px ที่ชิดซ้ายบนจอกว้าง) */
+  .hero-bb.p1 { left: 8%; top: 24%; }
+  .hero-bb.p2 { left: 58%; top: 12%; }
+  .hero-bb.p3 { left: 28%; top: 44%; }
+  .hero-bb.p4 { left: 77%; top: 40%; }
+  .hero-bb.p5 { left: 90%; top: 10%; }
 
   /* ตารางสอน: รายการยืดเต็มความสูงการ์ด (วันที่คาบน้อยก็ไม่โล่ง) · ตัวหนังสือโตตามจอ */
   .dash > .tt-widget .ttw-list { flex: 1 1 auto; }
