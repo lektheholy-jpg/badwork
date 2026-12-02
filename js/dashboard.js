@@ -181,6 +181,10 @@ async function loadCoursesWithGrades({ force = false } = {}) {
 const HERO_ICON_PLUS = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>';
 const HERO_ICON_CAL = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16v14H4zM4 10h16M8 3v4M16 3v4"/></svg>';
 
+function heroInitial() {
+  const n = (document.getElementById('user-name')?.textContent || '').trim();
+  return n ? Array.from(n)[0] : 'ค';
+}
 function heroGreeting() {
   const h = new Date().getHours();
   return 'สวัสดีตอน' + (h < 12 ? 'เช้า' : h < 17 ? 'บ่าย' : h < 19 ? 'เย็น' : 'ค่ำ');
@@ -206,6 +210,7 @@ function buildHeroHtml(sectionCards) {
   return `
     <section class="hero" aria-label="ภาพรวมรายวิชา">
       <header class="hero-top">
+        <div class="hero-av" aria-hidden="true">${escapeHtml(heroInitial())}</div>
         <div class="hero-hi">
           <h1>${heroGreeting()}</h1>
           <span class="hero-chip">${HERO_ICON_CAL}<span>${escapeHtml(date)}</span></span>
@@ -239,18 +244,32 @@ function buildRoomsHtml(sectionCards) {
       </div>
     </section>`;
 }
-// โน้ตและงาน: ใส่หน้าตาไว้ก่อน — ยังไม่ต่อข้อมูล (ปุ่ม/ช่องกรอกปิดอยู่)
-function buildNotesHtml() {
+// ตารางของฉัน = แถบวัน + ตารางสอน (วาดโดย js/timetable.js · initTimetableWidget) + โน้ตและงาน (ใส่หน้าตาไว้ก่อน ยังไม่ต่อข้อมูล)
+const PI_TICK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7"/></svg>';
+const PI_SAMPLE = [
+  { c: 'y', r: -1.2, t: 'ปิดคะแนนกลางภาค', it: [['คะแนนเก็บ หมวด 1', 0], ['คะแนนเก็บ หมวด 2', 0], ['กลางภาค', 1]] },
+  { c: 'p', r: 1.4, t: 'ประชุมหัวหน้าวิชา', it: [['เตรียมสถิติเกรดรายห้อง', 1], ['ถามเรื่องเลื่อนส่งโครงงาน', 0]] },
+];
+function buildPostitHtml(n) {
+  const done = n.it.filter(x => x[1]).length;
+  return `<article class="pi c-${n.c}" style="--r:${n.r}deg"><h3>${escapeHtml(n.t)}</h3><ul>${n.it.map(x => `<li class="${x[1] ? 'done' : ''}"><span class="pi-ck${x[1] ? ' on' : ''}">${x[1] ? PI_TICK : ''}</span><span>${escapeHtml(x[0])}</span></li>`).join('')}</ul><div class="pi-count">ทำแล้ว ${done}/${n.it.length}</div></article>`;
+}
+function buildMyDayHtml() {
+  const mo = new Date().toLocaleDateString('th-TH', { month: 'long', year: 'numeric' });
   return `
-    <section class="notes" aria-label="โน้ตและงาน">
-      <h2 class="section-title">โน้ตและงาน<span class="pi-soon">เร็วๆ นี้</span></h2>
-      <div class="pi-board">
-        <div class="pi-card">
-          <h3>โน้ตใหม่</h3>
-          <input type="text" disabled placeholder="หัวข้อ เช่น เตรียมสอบกลางภาค" aria-label="หัวข้อโน้ตใหม่">
-          <div class="pi-sw" aria-hidden="true"><span></span><span></span><span></span><span></span></div>
-          <button type="button" class="btn btn-primary btn-sm" disabled>สร้างโน้ต</button>
-        </div>
+    <section class="my-day" id="tt-widget" aria-label="ตารางของฉัน">
+      <h2 class="my-h"><span>ตารางของฉัน <span class="my-mo">${escapeHtml(mo)}</span></span><button type="button" class="my-link" data-ttw-go>ดูทั้งสัปดาห์</button></h2>
+      <div class="ttw-days" id="ttw-days" role="group" aria-label="เลือกวัน"></div>
+      <div class="my-cols">
+        <section><h3>ตารางสอน</h3><div class="u-note-sm u-mb-12" id="ttw-sub"></div><div class="ttw-list" id="ttw-list" aria-live="polite"></div></section>
+        <section>
+          <h3>โน้ตและงาน<span class="pi-soon">ตัวอย่าง · เร็วๆ นี้</span></h3>
+          <div class="pi-pills" aria-hidden="true"><span class="pi-pill" aria-pressed="true">ทั้งหมด</span> <span class="pi-pill" aria-pressed="false">ยังไม่ทำ</span> <span class="pi-pill" aria-pressed="false">ทำแล้ว</span></div>
+          <div class="pi-board">
+            ${PI_SAMPLE.map(buildPostitHtml).join('')}
+            <div class="pi pi-new"><h3>โน้ตใหม่</h3><input type="text" disabled placeholder="หัวข้อ เช่น เตรียมสอบกลางภาค" aria-label="หัวข้อโน้ตใหม่"><div class="pi-sw" aria-hidden="true"><span></span><span></span><span></span><span></span></div><button type="button" class="btn btn-primary btn-sm" disabled>สร้างโน้ต</button></div>
+          </div>
+        </section>
       </div>
     </section>`;
 }
@@ -267,14 +286,8 @@ async function renderDashboard() {
   view.innerHTML = `
     <div class="dash">
     ${buildHeroHtml(sectionCards)}
-    <section class="card card-pad tt-widget" id="tt-widget" aria-label="ตารางสอน">
-      <div class="ttw-head">
-        <div><h2 class="card-title">ตารางสอน</h2><div class="u-note-sm" id="ttw-sub"></div></div>
-        <button type="button" class="btn btn-ghost btn-sm" data-ttw-go>ดูทั้งสัปดาห์</button>
-      </div>
-      <div class="theme-seg ttw-days" id="ttw-days" role="group" aria-label="เลือกวัน"></div>
-      <div class="ttw-list" id="ttw-list" aria-live="polite"></div>
-    </section>
+    ${buildMyDayHtml()}
+    ${buildRoomsHtml(sectionCards)}
     ${renderRoomCompare(courses)}
 
     ${renderLatestProgress(courses, sectionCards)}
@@ -302,8 +315,6 @@ async function renderDashboard() {
       </div></div>
     ` : ''}
     </section>
-    ${buildRoomsHtml(sectionCards)}
-    ${buildNotesHtml()}
     </div>
   `;
 
