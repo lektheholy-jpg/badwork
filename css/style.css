@@ -1548,7 +1548,7 @@ button.brand:hover .mark { transform: rotate(-6deg) scale(1.04); }
   .tab-ico { display: grid; place-items: center; width: 40px; height: 40px; position: relative; isolation: isolate; color: var(--on-w); }
   .tab-ico svg { width: 28px; height: 28px; display: block; }
   .tab-item.is-mid .tab-ico { width: 72px; }  /* พระอยู่กึ่งกลางแถบ (ไม่ลอยขึ้นเหนือแถบแล้ว) ขนาดภาพอยู่ที่ .tab-mid-img */
-  .tab-mid-img { position: absolute; left: 50%; top: 50%; display: block; width: 82px; height: 82px; transform: translate(-50%, -50%); filter: drop-shadow(0 4px 6px var(--shadow-ink-md)); }  /* ใหญ่กว่าแถบ ~9px ทั้งบนล่าง = เลยขอบนิดหน่อย */
+  .tab-mid-img { position: absolute; left: 50%; top: 50%; display: block; width: 82px; height: 82px; transform: translate(-50%, -50%); filter: drop-shadow(3px 0 0 var(--card)) drop-shadow(-3px 0 0 var(--card)) drop-shadow(0 3px 0 var(--card)) drop-shadow(0 -3px 0 var(--card)) drop-shadow(0 4px 6px var(--shadow-ink-md)); }  /* ใหญ่กว่าแถบ ~9px ทั้งบนล่าง = เลยขอบนิดหน่อย */
   .tab-item:active { transform: scale(.95); }
   .tab-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
@@ -1695,8 +1695,8 @@ button.brand:hover .mark { transform: rotate(-6deg) scale(1.04); }
 .hero-go { position: absolute; left: clamp(18px, 1.4cqi, 32px); top: clamp(12px, 1cqi, 24px); z-index: 3; display: inline-flex; align-items: center; gap: 6px; padding: clamp(5px, .45cqi, 9px) clamp(16px, 1.3cqi, 26px); border: none; border-radius: var(--radius-xs); background: var(--primary-solid); color: var(--on-primary); font: 700 clamp(14px, 1.05cqi, 20px) var(--font-head); cursor: pointer; }
 .hero-go svg { width: 1.15em; height: 1.15em; }
 .hero-say { position: absolute; left: calc(50% + var(--cat) * .42); bottom: calc(var(--cat) + var(--cat-b) - 10px); z-index: 3; max-width: 40%; padding: 7px 12px; border-radius: 16px 16px 16px 4px; background: var(--card); box-shadow: 0 4px 12px var(--shadow-ink-sm); font-size: clamp(13px, 1cqi, 20px); font-weight: 500; color: var(--ink); }
-.hero-cat { position: absolute; left: 50%; bottom: var(--cat-b); z-index: 3; display: grid; place-items: center; width: var(--cat); height: var(--cat); transform: translateX(-50%); border-radius: clamp(34px, 2.8cqi, 60px); background: var(--card); }
-.hero-cat img { width: 84%; height: auto; aspect-ratio: 1; }
+.hero-cat { position: absolute; left: 50%; bottom: var(--cat-b); z-index: 3; display: grid; place-items: center; width: var(--cat); height: var(--cat); transform: translateX(-50%); }  /* ไม่มีกล่องพื้นหลัง — ใช้เส้นขอบสีการ์ดรอบตัวพระที่ img แทน */
+.hero-cat img { --ol: clamp(3px, .26cqi, 5px); width: 84%; height: auto; aspect-ratio: 1; filter: drop-shadow(var(--ol) 0 0 var(--card)) drop-shadow(calc(var(--ol) * -1) 0 0 var(--card)) drop-shadow(0 var(--ol) 0 var(--card)) drop-shadow(0 calc(var(--ol) * -1) 0 var(--card)) drop-shadow(0 4px 8px var(--shadow-ink-sm)); }  /* เส้นขอบรอบตัวพระแบบสติกเกอร์ ให้เด่นจากพื้นหลัง */
 .hero-bb { --c: var(--success); position: absolute; z-index: 2; display: flex; flex-direction: column; align-items: center; justify-content: center; width: clamp(92px, 7cqi, 160px); height: clamp(92px, 7cqi, 160px); padding: 0; border: 4px solid var(--card); border-radius: 50%; color: var(--ink); line-height: 1.15; cursor: pointer; box-shadow: 0 8px 20px var(--shadow-ink-md);
   background: linear-gradient(to top, color-mix(in srgb, var(--c) 62%, var(--card)) calc(var(--p) * 1%), color-mix(in srgb, var(--c) 12%, var(--card)) 0); }
 .hero-bb.is-bad { --c: var(--danger); }
