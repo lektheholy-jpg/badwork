@@ -259,6 +259,14 @@
   <div class="island-bar" aria-hidden="true"><i></i></div>
 </div>
 
+<!-- ไอคอนอากาศ: ลอยมุมขวาบนทุกหน้า (แสดงเมื่อเข้าสู่ระบบแล้ว · CSS: #app:not(.hidden) ~ .hero-wx) — js/dashboard.js initWeather() เติมข้อมูล · js/island.js วัดตำแหน่งจากตัวนี้เพื่อเว้นที่ให้ Island -->
+<div class="hero-wx cw-weather" data-sky="clear-day" role="img" aria-label="สภาพอากาศ">
+  <span class="hero-wx-ico" id="cw-wx-ico" aria-hidden="true">…</span>
+  <b id="cw-temp">--°</b>
+  <span class="hero-wx-desc" id="cw-wx-desc">กำลังโหลด</span>
+  <span id="cw-wx-meta" hidden></span>
+</div>
+
 <!-- Firebase SDK (compat, ง่ายต่อการใช้กับ HTML/JS ธรรมดา) -->
 <script defer src="https://www.gstatic.com/firebasejs/13.0.0/firebase-app-compat.js"></script>
 <script defer src="https://www.gstatic.com/firebasejs/13.0.0/firebase-auth-compat.js"></script>

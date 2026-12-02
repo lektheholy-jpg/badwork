@@ -192,7 +192,7 @@ function roomTone(r) {
 function roomLabel(r) {
   return r.room ? String(r.room) : (r.courseName || '');
 }
-// แถบที่ค้างบนหน้าจอเวลาเลื่อน: รูปโปรไฟล์ (ซ้าย) + ไอคอนอากาศ (ขวา) — วางนอก .dash เพื่อให้ค้างตลอดหน้า
+// แถบที่ค้างบนหน้าจอเวลาเลื่อน: รูปโปรไฟล์ (ซ้าย) — วางนอก .dash เพื่อให้ค้างตลอดหน้า · ไอคอนอากาศย้ายไปเป็นปุ่มลอยทั้งแอปใน index.html (.hero-wx) เพื่อให้เห็นทุกหน้า
 // รูปดึงจากชิปผู้ใช้ในเมนูข้าง (auth.js ตั้งไว้แล้วผ่าน safePhotoUrl) · ไม่มีรูปใช้ตัวอักษรแรกของชื่อ
 function buildHeroPinHtml() {
   const photoEl = document.getElementById('user-photo'), nameEl = document.getElementById('user-name');
@@ -201,12 +201,6 @@ function buildHeroPinHtml() {
   return `
     <div class="hero-pin">
       <div class="hero-av" aria-hidden="true">${av}</div>
-      <div class="hero-wx cw-weather" data-sky="clear-day" role="img" aria-label="สภาพอากาศ">
-        <span class="hero-wx-ico" id="cw-wx-ico" aria-hidden="true">…</span>
-        <b id="cw-temp">--°</b>
-        <span class="hero-wx-desc" id="cw-wx-desc">กำลังโหลด</span>
-        <span id="cw-wx-meta" hidden></span>
-      </div>
     </div>`;
 }
 function buildHeroHtml(sectionCards) {
@@ -792,7 +786,13 @@ function getWxPosition() {
   });
 }
 
-async function loadWeather() {
+// ปุ่มอากาศอยู่ทุกหน้า → หลายที่เรียกพร้อมกันได้ (เปิดแอป + วาดหน้าแรก) แต่ยิงขอข้อมูลครั้งเดียว
+let wxPending = null;
+function loadWeather() {
+  if (!wxPending) wxPending = loadWeatherNow().finally(() => { wxPending = null; });
+  return wxPending;
+}
+async function loadWeatherNow() {
   const KEY = 'myscore-wx';
   try {
     const c = JSON.parse(sessionStorage.getItem(KEY) || 'null');
@@ -809,8 +809,11 @@ async function loadWeather() {
   return d;
 }
 
+// ปุ่มอากาศลอยมุมขวาบนทุกหน้า (index.html .hero-wx) — auth.js เรียกตอนเข้าสู่ระบบ · หน้าแรกเรียกซ้ำได้ (ใช้แคช 10 นาที) · รีเฟรชเองทุก 11 นาทีตอนยังล็อกอินอยู่
+let wxTimer = 0;
 function initWeather() {
   const $ = id => document.getElementById(id);
+  if (!wxTimer) wxTimer = setInterval(() => { if (AppState.user) initWeather(); }, 11 * 60 * 1000);
   loadWeather().then(w => {
     if (!$('cw-temp')) return;
     const info = wxDescribe(w.weather_code, w.is_day);

@@ -176,6 +176,7 @@ auth.onAuthStateChanged(async (user) => {
     }, { merge: true }).catch(err => console.warn('อัปเดตโปรไฟล์ไม่สำเร็จ:', err));
 
     appearanceSync.onLogin(user).catch(err => console.warn('ซิงค์หน้าตาไม่สำเร็จ:', err));
+    if (typeof initWeather === 'function') initWeather();   // ปุ่มอากาศลอยทุกหน้า → โหลดตั้งแต่เข้าแอป ไม่รอเปิดหน้าแรก
     navigate('dashboard');
     if (typeof islandCheckPending === 'function') islandCheckPending();
   } else {

@@ -27,6 +27,7 @@
   --font-mono: 'IBM Plex Mono', monospace;
   --sidebar-w: 228px;
   --main-pt: 20px;  /* ช่องว่างบนของเนื้อหา (.main) · ไอคอนอากาศ/รูปโปรไฟล์ที่ค้างบนจอ และ Island ใช้ค่านี้ จึงอยู่ที่เดิมไม่ขยับตอนเลื่อน */
+  --wx-gap: 17px;  /* ระยะรอบปุ่มอากาศ (.hero-wx) และ Island: บน = ขวา = ล่าง = (ความสูงแถบหัวหน้าแรก 80px − ปุ่ม 46px) / 2 · มือถือแถบสูง 72px → 13px (ตัวแปรเดียว ปรับที่นี่ที่เดียว) */
   --sidebar-w-collapsed: 68px;  /* = 52px (แคปซูลสี่เหลี่ยมจัตุรัสของปุ่ม) + padding 8px สองข้าง */
   --font: 'Noto Sans Thai', system-ui, sans-serif;
   --font-head: 'IBM Plex Sans Thai', 'Noto Sans Thai', system-ui, sans-serif;
@@ -77,6 +78,7 @@
   --island-bg: #3A1F14;  --island-fg: #EEEEEE;  --island-shadow: rgba(0, 0, 0, .35);  /* Dynamic Island สีกลับด้านกับธีม: ธีมสว่าง = พื้นดำ · ธีมมืด = พื้นขาว (ตัวหนังสือในแคปซูลใช้ currentColor ตาม --island-fg) */
   color-scheme: light;
 }
+@media (max-width: 640px) { :root { --wx-gap: 13px; } }  /* แถบหัวหน้าแรกบนมือถือสูง 72px */
 
 * { box-sizing: border-box; scrollbar-width: none; } /* ทั้งเว็บไม่โชว์แถบเลื่อนซ้ายขวา/บนล่าง — ยังเลื่อนด้วยล้อเมาส์ · นิ้ว · แทร็กแพดได้ */
 *::-webkit-scrollbar { display: none; width: 0; height: 0; }
@@ -700,15 +702,15 @@ table.sheet :is(th, td).sticky-right-2 { right: 0; width: var(--r2-w); min-width
 .check-row.ok { color: var(--success); }
 .check-row.warn { color: var(--danger); }
 
-/* ---------- Dynamic Island (ขวาบน ตาม UI ใหม่): แคปซูลสี่เหลี่ยมมนติดมุมขวาบนของจอ (ซ้ายมือของไอคอนอากาศในหน้าหลัก) — พัก = วัน·เวลา | ไอคอน ชื่อหน้า · ใช้งาน = แจ้งเตือน/บันทึก/เลิกทำ/ความคืบหน้า ----------
-   ยึดขอบขวา (--ir) แล้วขยายไปทางซ้าย · js/island.js ตั้ง --ir ให้เว้นที่ไอคอนอากาศ (.hero-wx) เมื่อมี · ไม่ชนเกาะจริงของ iPhone (อยู่ใต้ safe-area) และไม่บังเมนูล่างบนมือถือ
+/* ---------- Dynamic Island (ขวาบน ตาม UI ใหม่): แคปซูลสี่เหลี่ยมมนติดมุมขวาบนของจอ (ซ้ายมือของปุ่มอากาศ ทุกหน้า) — พัก = วัน·เวลา | ไอคอน ชื่อหน้า · ใช้งาน = แจ้งเตือน/บันทึก/เลิกทำ/ความคืบหน้า ----------
+   ยึดขอบขวา (--ir) แล้วขยายไปทางซ้าย · js/island.js ตั้ง --ir ให้เว้นที่ปุ่มอากาศ (.hero-wx) · ไม่ชนเกาะจริงของ iPhone (อยู่ใต้ safe-area) และไม่บังเมนูล่างบนมือถือ
    พื้นทึบสีกลับด้านกับธีม (--island-bg / --island-fg) · ตอนมีแจ้งเตือนย้อมสีตามชนิด (เขียว=สำเร็จ แดง=ลบ/ผิดพลาด เหลือง=เตือน/ออฟไลน์) ใช้ token ธีม จึงตามธีมมืดเอง
    ความสูงคงที่เสมอ (--island-h = เท่าไอคอนอากาศ 46px) — เปลี่ยนสถานะ/แจ้งเตือน = เปลี่ยนข้อความ ถ้ายาวก็ขยายออกด้านข้างเท่านั้น (ไม่สูงขึ้น ไม่ขึ้นบรรทัดใหม่)
    ความกว้างตอนพัก (--iw) ตอนขยาย (--ow) และช่องชื่อหน้า (--pw) js/island.js วัดจากเนื้อหาจริงแล้วใส่ให้ · วันที่แสดงตลอด (หน้าหลัก/ชิปจับเวลา/ชิปคาบ/ออฟไลน์) */
 .island {
   --island-h: 46px; --island-t: .55s cubic-bezier(.3, 1.4, .5, 1);
-  --ir: 16px; /* ระยะจากขอบขวาจอถึงแคปซูล (js/island.js ปรับให้พ้นไอคอนอากาศในหน้าหลัก) · ระยะจากขอบบน = --main-pt + 13px ตรงแนวไอคอนอากาศ */
-  position: fixed; top: calc(var(--main-pt) + 13px); right: var(--ir); z-index: 80;
+  --ir: 16px; /* ระยะจากขอบขวาจอถึงแคปซูล (js/island.js ปรับให้พ้นปุ่มอากาศ .hero-wx ซึ่งอยู่ทุกหน้า) · ระยะจากขอบบน = --main-pt + --wx-gap ตรงแนวปุ่มอากาศ (สูง 46px เท่ากัน จึงกึ่งกลางตรงกัน) */
+  position: fixed; top: calc(var(--main-pt) + var(--wx-gap)); right: var(--ir); z-index: 80;
   display: flex; align-items: center; justify-content: center; overflow: hidden;
   width: var(--iw, 132px); max-width: calc(100vw - var(--ir) - 16px); height: var(--island-h); border-radius: calc(var(--island-h) / 2);
   background: var(--island-bg); color: var(--island-fg); pointer-events: none;
@@ -795,6 +797,7 @@ table.sheet :is(th, td).sticky-right-2 { right: 0; width: var(--r2-w); min-width
 .island[data-mode="progress"] .island-body { min-width: 220px; }
 .island-icon { flex: none; display: flex; align-items: center; justify-content: center; width: 18px; height: 18px; color: inherit; }
 .island-icon svg { display: block; width: 100%; height: 100%; }
+.island[data-kind="page"] .island-text { font-weight: 700; }  /* ประกาศชื่อหน้าตอนเปลี่ยนหน้า (js/island.js announcePage) · ไอคอนใช้สีเดียวกับตัวอักษร */
 .island[data-kind="success"] .island-icon { color: var(--success); }
 .island[data-kind="warn"] .island-icon, .island[data-kind="offline"] .island-icon { color: var(--warning); }
 .island[data-kind="error"] .island-icon, .island[data-kind="trash"] .island-icon { color: var(--danger); }
@@ -824,7 +827,7 @@ table.sheet :is(th, td).sticky-right-2 { right: 0; width: var(--r2-w); min-width
 @keyframes island-check { to { stroke-dashoffset: 0; } }
 @keyframes island-countdown { to { transform: scaleX(0); } }
 @keyframes island-slide { from { transform: translateX(-100%); } to { transform: translateX(263%); } }
-@media print { .island { display: none; } }
+@media print { .island, #app:not(.hidden) ~ .hero-wx { display: none; } }
 
 /* ==========================================================================
    Responsive: mobile — off-canvas sidebar with hamburger
@@ -1161,7 +1164,7 @@ table.sheet tbody tr:nth-child(even) td.grp-sub-total { background: var(--col-co
 /* ----- พื้นที่เนื้อหา: ไม่มีกระดาษ ไม่มีสันหนังสือ ----- */
 
 /* ----- หัวเรื่องใหญ่ชิดซ้ายแบบ One UI ----- */
-.page-header { text-align: left; border-bottom: none; padding: 20px 56px 0 0; margin-bottom: 24px; }  /* ขวา 56px = เว้นที่วงกลม Island (46px + ขอบ) ไม่ให้ทับปุ่มมุมขวาของหัวหน้า */
+.page-header { text-align: left; border-bottom: none; padding: 20px calc(var(--wx-gap) + 112px) 0 0; margin-bottom: 24px; }  /* ขวา = เว้นที่ปุ่มอากาศ 46px + ช่อง 10px + วงกลม Island 46px + 10px (+ ระยะขอบปุ่มอากาศ) ไม่ให้ทับปุ่มมุมขวาของหัวหน้า */
 .page-header h1 { font-size: 34px; font-weight: 700; line-height: 1.35; letter-spacing: 0; color: var(--on-bg); text-shadow: 0 0 8px var(--on-bg-halo); }
 .page-header .sub { font-style: normal; font-size: 15px; color: var(--on-bg-soft); margin-top: 6px; }
 /* หัวข้อย่อยของส่วนในหน้า (นอกการ์ด) = .section-title · หัวข้อในการ์ด = .card-title (ระยะห่างใส่ u-mb-* ตามบริบท) */
@@ -1557,7 +1560,7 @@ button.brand:hover .mark { transform: rotate(-6deg) scale(1.04); }
 @media (max-width: 860px) {
   .hamburger-btn { display: none; }
   .island { max-width: calc(100vw - var(--ir) - 64px); } /* เว้นปุ่มเมนูมุมซ้ายบน */
-  body:has(#app.more-open) .island { opacity: 0; }
+  body:has(#app.more-open) .island, body:has(#app.more-open) .hero-wx { opacity: 0; }
 
   .tabbar {
     display: flex; position: fixed; z-index: 45; left: 12px; right: 12px; bottom: calc(8px + env(safe-area-inset-bottom, 0px));
@@ -1709,9 +1712,11 @@ button.brand:hover .mark { transform: rotate(-6deg) scale(1.04); }
 .hero-hi h1 { font-size: 22px; line-height: 1.2; color: var(--ink); }
 .hero-chip { display: inline-flex; align-items: center; align-self: flex-start; gap: 6px; padding: 2px 12px 2px 8px; border-radius: var(--radius-xs); background: color-mix(in srgb, var(--card) 72%, transparent); font-size: 13px; font-weight: 500; color: var(--ink); }
 .hero-chip svg { width: 14px; height: 14px; flex: none; color: var(--primary-solid); }
-.hero-wx { position: absolute; right: 18px; top: 13px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; width: 46px; height: 46px; border-radius: 50%; background: var(--card); box-shadow: 0 3px 10px var(--shadow-ink-sm); color: var(--ink); line-height: 1; }
-.hero-wx-ico { font-size: 18px; line-height: 1; }
-.hero-wx b { font-size: 12.5px; }
+/* ปุ่มอากาศ: วงกลม 46px ลอยมุมขวาบนทุกหน้า (index.html · โผล่เมื่อเข้าสู่ระบบแล้ว) — บน/ขวาเว้น --wx-gap เท่ากัน จึงห่างขอบแถบหัวหน้าแรกเท่ากันทั้งบน ขวา ล่าง · ข้างในจัดกึ่งกลางด้วย grid: ไอคอน (19px) + อุณหภูมิ (13px) กล่องสูงคงที่ ระยะบน-ล่างเท่ากัน 7px ไม่ขึ้นกับฟอนต์อีโมจิ */
+.hero-wx { position: fixed; top: calc(var(--main-pt) + var(--wx-gap)); right: calc(16px + var(--wx-gap)); z-index: 80; display: none; box-sizing: border-box; grid-template-rows: 19px 13px; place-content: center; justify-items: center; width: 46px; height: 46px; border-radius: 50%; background: var(--card); box-shadow: 0 3px 10px var(--shadow-ink-sm); color: var(--ink); line-height: 1; transition: opacity .2s ease; }
+#app:not(.hidden) ~ .hero-wx { display: grid; }
+.hero-wx-ico { display: grid; place-items: center; font-size: 17px; line-height: 1; }
+.hero-wx b { display: grid; place-items: center; font-size: 12.5px; line-height: 1; white-space: nowrap; }
 .hero-wx-desc { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; } /* ข้อความอธิบายอากาศอ่านด้วยโปรแกรมอ่านจอ/ทูลทิป */
 .hero-sky { position: relative; height: 400px; overflow: hidden; border-radius: 0 0 var(--radius-xl) var(--radius-xl); background: linear-gradient(180deg, var(--sky1), var(--sky2) 72%, var(--card)); }
 .hero-cl { position: absolute; border-radius: 50%; background: var(--card); }
@@ -1745,7 +1750,6 @@ button.brand:hover .mark { transform: rotate(-6deg) scale(1.04); }
   .hero-top { min-height: 72px; padding: 12px 66px 12px 70px; }
   .hero-hi h1 { font-size: 20px; }
   .hero-av { left: 12px; top: 13px; width: 46px; height: 46px; font-size: 18px; }
-  .hero-wx { right: 14px; top: 13px; }
   .hero-go { left: 14px; }
   .hero-bb.p1 { left: 4%; top: 96px; }
   .hero-bb.p2 { left: 38%; top: 118px; }
@@ -1836,6 +1840,7 @@ button.brand:hover .mark { transform: rotate(-6deg) scale(1.04); }
 /* ----- ขยายตามหน้าจอ: ใช้พื้นที่เต็ม ไม่เหลือขอบว่างสองข้าง ----- */
 @media (min-width: 861px) {
   .main { max-width: none; margin: 0; padding: var(--main-pt) clamp(16px, 2vw, 40px) 64px; }
+  .hero-wx { right: calc(clamp(16px, 2vw, 40px) + var(--wx-gap)); }  /* ขวาของเนื้อหา + --wx-gap = ห่างขอบแถบหัวหน้าแรกเท่ากับด้านบน */
 }
 @media (min-width: 1360px) {
   /* แถว 1: ซ้าย = วิดเจ็ตเวลา+อากาศ · ขวา = แบนเนอร์แมว (ขยายใหญ่ ความสูงเท่ากัน)

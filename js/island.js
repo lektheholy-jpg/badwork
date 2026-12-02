@@ -1,5 +1,6 @@
 // ==========================================================================
 // Dynamic Island (ขวาบน ตาม UI ใหม่) — แคปซูลมุมขวาบนของจอ ขยายไปทางซ้าย · อยู่ใต้ safe-area จึงไม่ชนเกาะจริงของ iPhone
+//   เปลี่ยนหน้า : ทุกครั้งที่เปลี่ยนหน้า (รวมหน้าหลัก) วงกลมพักจะยืดเป็นแคปซูล "ไอคอน ชื่อหน้า" ~2.2 วิ แล้วหดกลับ (announcePage · ไม่ทับข้อความสำคัญกว่า)
 //   ตอนพัก     : แสดงวัน · เวลา (มือถือแสดงเฉพาะวัน เพราะแถบสถานะของเครื่องมีเวลาอยู่แล้ว) | ไอคอน ชื่อหน้าที่เปิดอยู่ เช่น "จ. 6 ต.ค. · 14:30 | ✎ บันทึกคะแนน"
 //                แสดงตลอด ไม่ต้องชี้เมาส์ · เปลี่ยนหน้า = ไอคอน/ชื่อเก่าเลื่อนขึ้นจางหาย อันใหม่เลื่อนขึ้นมาแทน พร้อมแคปซูลยืด/หดลื่นๆ (หน้าหลักไม่แสดงไอคอน/ชื่อ)
 //   ตอนใช้งาน : เปลี่ยนเป็นแจ้งเตือน / สถานะบันทึกอัตโนมัติ / เลิกทำ / แถบความคืบหน้า / ออนไลน์-ออฟไลน์
@@ -22,7 +23,7 @@
 //   islandOnMinute(now => …)   เรียกทุกครั้งที่ขึ้นนาทีใหม่ (และตอนกลับมาเปิดแท็บ) — ใช้ตัวนับเดียวกับนาฬิกาบนแคปซูล ไม่ต้องตั้ง setInterval เอง
 //
 //   ลำดับความสำคัญ: ข้อความที่สำคัญกว่าจะไม่ถูกข้อความที่เบากว่าทับ (key เดียวกันทับกันเองได้เสมอ)
-//   ตำแหน่ง: ขวาบนของจอ (ซ้ายของไอคอนอากาศในหน้าหลัก · dock() ตั้ง --ir)
+//   ตำแหน่ง: ขวาบนของจอ (ซ้ายของปุ่มอากาศ .hero-wx ที่อยู่ทุกหน้า · dock() ตั้ง --ir)
 //   สไตล์อยู่ที่บล็อก .island ใน css/style.css · มาร์กอัปอยู่ใน index.html
 // ==========================================================================
 
@@ -73,8 +74,8 @@ const IslandUI = (() => {
   const pageSlot = el.querySelector('.island-idle-page');   // ช่องชื่อหน้า: กว้างตาม --pw
   const layers = pageSlot.querySelectorAll('.pg');          // 2 ชั้นสลับกัน (ชั้นเก่าออก ชั้นใหม่เข้า)
 
-  // ลำดับความสำคัญ (เลขมาก = สำคัญกว่า)
-  const PRIO = { save: 1, info: 2, success: 2, warn: 3, loading: 3, undo: 4, timer: 4, progress: 5, error: 5, net: 6 };
+  // ลำดับความสำคัญ (เลขมาก = สำคัญกว่า) · page = ประกาศชื่อหน้าตอนเปลี่ยนหน้า เบาสุด ไม่ทับอย่างอื่น
+  const PRIO = { page: 0.5, save: 1, info: 2, success: 2, warn: 3, loading: 3, undo: 4, timer: 4, progress: 5, error: 5, net: 6 };
   let cur = null;        // ข้อความที่แสดงอยู่ { key, kind, text, prio }
   let timer = 0;
   let actionFn = null;
@@ -109,8 +110,8 @@ const IslandUI = (() => {
   // ที่ว่างให้แคปซูลบนจอแคบ = กว้างจอ − ระยะขอบขวา (--ir) − 64px เว้นปุ่มเมนูมุมซ้าย (ตรงกับ max-width ของ .island ใน style.css)
   const irNow = () => parseFloat(el.style.getPropertyValue('--ir')) || 16;
   const availW = () => Math.max(0, (window.innerWidth || 0) - irNow() - 64);
-  // ขวาบน: เว้นที่ไอคอนอากาศ (.hero-wx) ในหน้าหลัก — วัดแค่แนวนอน (--ir) · แนวตั้งตรงกับไอคอนด้วย CSS (--main-pt + 13px) จึงไม่ขยับตอนเลื่อนหน้า
-  // ไม่มีไอคอน (หน้าอื่น) = ชิดขอบขวา 16px
+  // ขวาบน: เว้นที่ปุ่มอากาศ (.hero-wx · อยู่ทุกหน้าเมื่อเข้าสู่ระบบแล้ว) — วัดแค่แนวนอน (--ir) · แนวตั้งตรงกับปุ่มด้วย CSS (--main-pt + --wx-gap) จึงไม่ขยับตอนเลื่อนหน้า
+  // ไม่มีปุ่ม (หน้าเข้าสู่ระบบ) = ชิดขอบขวา 16px
   function dock() {
     const wx = document.querySelector('.hero-wx');
     const r = wx && wx.getBoundingClientRect();
@@ -203,7 +204,7 @@ const IslandUI = (() => {
     prev.classList.remove('on'); prev.classList.add('out');   // ของเก่าเลื่อนขึ้นแล้วจาง
     if (info) next.classList.add('on');                       // ของใหม่เลื่อนขึ้นมาแทน
     sizeIdle(!!info);                                         // แคปซูล + ช่องชื่อหน้ายืด/หดพร้อมกัน · เปลี่ยนหน้า (บนมือถือที่ชิปสลับอยู่) = โชว์ชื่อหน้าก่อน
-    setTimeout(dock, 350); setTimeout(dock, 1500);   // หน้าหลักวาดไอคอนอากาศทีหลัง → วัดตำแหน่ง --ir ซ้ำ
+    setTimeout(dock, 350); setTimeout(dock, 1500);   // ปุ่มอากาศเพิ่งโผล่หลังเข้าสู่ระบบ / ขนาดเปลี่ยนตามข้อความอุณหภูมิ → วัดตำแหน่ง --ir ซ้ำ
     if (instant) requestAnimationFrame(() => requestAnimationFrame(() => el.classList.remove('island-instant')));
   }
   function tick() {
@@ -282,6 +283,14 @@ const IslandUI = (() => {
     } else el.removeAttribute('title');
   }
 
+  // ประกาศชื่อหน้าตอนเปลี่ยนหน้า: ตอนพักเป็นวงกลมไอคอนเฉยๆ → ยืดเป็นแคปซูล "ไอคอน ชื่อหน้า" ~2.2 วิ แล้วหดกลับ (เห็นชื่อหน้าทุกครั้งที่เปลี่ยน ทั้งหน้าหลัก)
+  //   ไม่ทำเมื่อแคปซูลพักโชว์ชื่อหน้าอยู่แล้ว (มีชิปจับเวลา/ชิปคาบ/ออฟไลน์) หรือมีข้อความสำคัญกว่าแสดงอยู่ (PRIO) · เปลี่ยนหน้ารัวๆ = เปลี่ยนข้อความในแคปซูลเดิม
+  function announcePage(info) {
+    if (!info || !info.label) return false;
+    if (!el.classList.contains('is-dot') && !(cur && cur.key === 'page')) return false;
+    return present({ key: 'page', kind: 'page', text: info.label, icon: info.icon || '', prio: 'page', ms: 2200 });
+  }
+
   function end() {
     clearTimeout(timer);
     cur = null; actionFn = null;
@@ -292,7 +301,7 @@ const IslandUI = (() => {
     el.dataset.bar = ''; el.dataset.mode = '';
   }
 
-  // o = { key, kind, text, prio, ms, mode, action:{label,fn}, progress, indeterminate, countdown, quiet }
+  // o = { key, kind, text, icon?, prio, ms, mode, action:{label,fn}, progress, indeterminate, countdown, quiet }
   function present(o) {
     const prio = PRIO[o.prio || o.kind] || 2;
     if (cur && cur.prio > prio && cur.key !== o.key) return false; // มีเรื่องสำคัญกว่าแสดงอยู่
@@ -301,7 +310,7 @@ const IslandUI = (() => {
     cur = { key: o.key || o.kind, kind: o.kind, text: o.text, prio };
     el.dataset.kind = o.kind;
     el.dataset.mode = o.mode || '';
-    if (!quiet) iconEl.innerHTML = ISLAND_ICONS[o.kind] || ISLAND_ICONS.info;
+    if (!quiet) iconEl.innerHTML = o.icon || ISLAND_ICONS[o.kind] || ISLAND_ICONS.info;   // o.icon = ไอคอนเฉพาะ (ชื่อหน้า = ไอคอนเมนูของหน้านั้น)
     textEl.textContent = o.text;
     actionFn = o.action ? o.action.fn : null;
     actionEl.hidden = !o.action;
@@ -373,7 +382,7 @@ const IslandUI = (() => {
   // ปิดข้อความของ key นั้นทันที (ใช้เมื่องานจบแล้วแต่ไม่อยากขึ้นข้อความซ้ำ)
   function clear(key) { if (cur && cur.key === key) end(); }
 
-  return { present, clear, setPage, setTimer, setClass, idle: () => !cur };
+  return { present, clear, setPage, announcePage, setTimer, setClass, idle: () => !cur };
 })();
 
 // ---------- ชื่อ/ไอคอนหน้าที่เปิดอยู่ (แสดงตลอด) — ดึงจากปุ่มเมนูข้างตาม data-route จึงตรงกับเมนูเสมอ ----------
@@ -384,11 +393,15 @@ function islandSetPage(route) {
   islandPageHooks.forEach(fn => { try { fn(route); } catch (e) { console.error(e); } });
   if (!IslandUI) return;
   const key = ISLAND_PAGE_ALIAS[route] || route;
-  if (key === 'profile') { IslandUI.setPage({ label: 'ข้อมูลส่วนตัว', icon: window.icon('user') }); return; } // เปิดจากไอคอนบัญชี ไม่ได้อยู่ในรายการเมนู
-  const nav = key && key !== 'dashboard' ? document.querySelector(`.nav-item[data-route="${key}"]`) : null;
-  const label = nav && (nav.querySelector('.nav-label')?.textContent || '').trim();
-  const icon = nav && nav.querySelector('.nav-icon')?.innerHTML;
-  IslandUI.setPage(label ? { label, icon: icon || '' } : null);
+  let info = null;
+  if (key === 'profile') info = { label: 'ข้อมูลส่วนตัว', icon: window.icon('user') };   // เปิดจากไอคอนบัญชี ไม่ได้อยู่ในรายการเมนู
+  else {
+    const nav = key ? document.querySelector(`.nav-item[data-route="${key}"]`) : null;
+    const label = nav && (nav.querySelector('.nav-label')?.textContent || '').trim();
+    if (label) info = { label, icon: nav.querySelector('.nav-icon')?.innerHTML || '' };
+  }
+  IslandUI.setPage(key === 'dashboard' ? null : info);   // หน้าหลักไม่โชว์ชื่อ/ไอคอนตอนพัก (วันที่·เวลาล้วน)
+  IslandUI.announcePage(info);                           // แต่ทุกหน้า (รวมหน้าหลัก) ประกาศชื่อสั้นๆ ตอนเปลี่ยนหน้า
 }
 
 // ---------- API ที่ส่วนอื่นของแอปเรียกใช้ ----------

@@ -49,6 +49,7 @@ npm run test:cssb        # แยก CSS: กฎครบทั้งสอง�
 npm run test:docprofile  # ตัวช่วยกลางข้อมูลส่วนตัว (docGetProfile · docProfileInfo ใน doc-shell.js) + กันไม่ให้แต่ละระบบ/เทมเพลตเขียนสำเนาเอง
 npm run test:ttscope     # ตารางสอน: ขอบเขตรายวิชาตามปี/ภาคเรียน
 npm run test:islandclass # Island: ชิปคาบสอน (กำลังสอน/ถัดไป) + "บันทึกแล้ว · เหลืออีก N คน" + มือถือสลับชิป↔ชื่อหน้าในช่องเดียว (แคปซูลนิ่ง ไม่หดกลับ) + วันที่แสดงตลอด
+npm run test:islandpage  # Island ประกาศชื่อหน้าตอนเปลี่ยนหน้า + ปุ่มอากาศอยู่ทุกหน้า + ระยะรอบปุ่มอากาศเท่ากัน (บน = ขวา = ล่าง)
 npm run test:idp         # ID-Plan: รายการ/แผน และไม่ปนกับ PA
 npm run test:idpai       # ตัวต่อ AI ของ ID-Plan (js/idp-ai.js)
 npm run test:sarai       # ตัวต่อ AI ของ SAR ส่วนที่ 2 (js/sar-ai.js)
