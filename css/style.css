@@ -787,7 +787,7 @@ table.sheet :is(th, td).sticky-right-2 { right: 0; width: var(--r2-w); min-width
 /* ตอนขยาย: บรรทัดเดียว สูงเท่าตอนพัก ยาวเกินจะขยายด้านข้าง (สุดจอแล้วตัดด้วย …) */
 .island-body {
   flex: none; box-sizing: border-box; display: flex; align-items: center; gap: 8px;
-  width: max-content; max-width: min(100%, 520px); height: 100%; padding: 0 16px;
+  width: max-content; max-width: min(calc(100vw - var(--ir) - 16px), 520px); height: 100%; padding: 0 16px;
   font-family: var(--font-head); font-size: 13.5px; font-weight: 600; line-height: 1; white-space: nowrap;
   opacity: 0; transition: opacity .15s ease;
 }
@@ -795,7 +795,7 @@ table.sheet :is(th, td).sticky-right-2 { right: 0; width: var(--r2-w); min-width
 .island-body.pop { animation: island-pop .4s cubic-bezier(.3, 1.3, .5, 1) .08s backwards; }
 .island-text { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .island[data-mode="progress"] .island-body { min-width: 220px; }
-.island-icon { flex: none; display: flex; align-items: center; justify-content: center; width: 18px; height: 18px; color: inherit; }
+.island-icon { flex: none; display: flex; align-items: center; justify-content: center; width: 20px; height: 20px; color: inherit; }
 .island-icon svg { display: block; width: 100%; height: 100%; }
 .island[data-kind="page"] .island-text { font-weight: 700; }  /* ประกาศชื่อหน้าตอนเปลี่ยนหน้า (js/island.js announcePage) · ไอคอนใช้สีเดียวกับตัวอักษร */
 .island[data-kind="success"] .island-icon { color: var(--success); }
@@ -1026,7 +1026,7 @@ table.sheet tbody tr:nth-child(even) td.grp-sub-total { background: var(--col-co
 @media (max-width: 860px) {
   /* มือถือ: เต็มจอ ไม่ต้องเว้นขอบกระดาษ เพราะพื้นที่น้อย (อยู่หลังกฎ .main พื้นฐานเพื่อไม่ให้ถูกทับ) */
   .main { max-width: 100%; border: none; border-radius: 0; min-height: 100vh; box-shadow: none; margin: 0; padding: var(--main-pt) 16px calc(104px + env(safe-area-inset-bottom, 0px)); }
-  :root { --main-pt: calc(52px + env(safe-area-inset-top, 0px)); }  /* เว้นที่ปุ่มเมนูมุมซ้ายบน */
+  :root { --main-pt: calc(10px + env(safe-area-inset-top, 0px)); }  /* ใต้แถบสถานะของเครื่องพอดี (เมนูอยู่แถบล่าง ไม่มีปุ่มเมนูมุมซ้ายบนแล้ว จึงไม่ต้องเว้น 52px เหมือนเดิม) */
 }
 @media print {
   .main { margin: 0; box-shadow: none; border: none; max-width: none; padding: 0; }
@@ -1559,7 +1559,8 @@ button.brand:hover .mark { transform: rotate(-6deg) scale(1.04); }
 .tabbar, .more-scrim, .more-sheet { display: none; }
 @media (max-width: 860px) {
   .hamburger-btn { display: none; }
-  .island { max-width: calc(100vw - var(--ir) - 64px); } /* เว้นปุ่มเมนูมุมซ้ายบน */
+  .island { max-width: calc(100vw - var(--ir) - 64px); } /* เว้นที่ด้านซ้าย */
+  .island-body { max-width: min(calc(100vw - var(--ir) - 64px), 520px); }  /* เท่ากับ max-width ของ .island (ต้องไม่อิง 100% ของแคปซูล เพราะตอนพักแคปซูลเป็นวงกลม 46px แล้ววัดความกว้างข้อความผิด) */
   body:has(#app.more-open) .island, body:has(#app.more-open) .hero-wx { opacity: 0; }
 
   .tabbar {
