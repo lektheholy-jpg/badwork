@@ -1154,8 +1154,10 @@ table.sheet tbody tr:nth-child(even) td.grp-sub-total { background: var(--col-co
 /* ----- พื้นที่เนื้อหา: ไม่มีกระดาษ ไม่มีสันหนังสือ ----- */
 
 /* ----- หัวเรื่องใหญ่ชิดซ้ายแบบ One UI ----- */
-.page-header { text-align: left; border-bottom: none; padding: 20px calc(var(--wx-gap) + 112px) 0 0; margin-bottom: 24px; }  /* ขวา = เว้นที่ปุ่มอากาศ 46px + ช่อง 10px + วงกลม Island 46px + 10px (+ ระยะขอบปุ่มอากาศ) ไม่ให้ทับปุ่มมุมขวาของหัวหน้า */
-.page-header h1 { font-size: 34px; font-weight: 700; line-height: 1.35; letter-spacing: 0; color: var(--on-bg); text-shadow: 0 0 8px var(--on-bg-halo); }
+.page-header { text-align: left; border-bottom: none; padding: var(--wx-gap) calc(var(--wx-gap) + 112px) 0 0; margin-bottom: 24px; }  /* บน = --wx-gap: กล่องหัวเรื่องสูง 46px (ด้านล่าง) อยู่แถวเดียวกับ Island/ปุ่มอากาศพอดี กึ่งกลางแนวตั้งตรงกัน */  /* ขวา = เว้นที่ปุ่มอากาศ 46px + ช่อง 10px + วงกลม Island 46px + 10px (+ ระยะขอบปุ่มอากาศ) ไม่ให้ทับปุ่มมุมขวาของหัวหน้า */
+.page-header h1 { font-size: 34px; font-weight: 700; line-height: 1.35; letter-spacing: 0; color: var(--on-bg); text-shadow: 0 0 8px var(--on-bg-halo); display: flex; flex-wrap: wrap; align-items: center; column-gap: 8px; min-height: 46px; transition: opacity .2s ease; }  /* min-height 46px = สูงเท่า Island/ปุ่มอากาศ · ข้อความอยู่กึ่งกลางแถว (ทุกขนาดตัวอักษร) */
+.crumb + .page-header { padding-top: 4px; }  /* หน้าในวิชามีเมนูย้อนกลับอยู่บนหัวเรื่อง จึงไม่ต้องดันลงมาให้ตรงแถว Island */
+.island-cover .page-header h1 { opacity: 0; }  /* Island ขยายไปทับชื่อหน้า (js/island.js ใส่ .island-cover ที่ <html>) → หัวเรื่องจางหายชั่วคราว */
 .page-header .sub { font-style: normal; font-size: 15px; color: var(--on-bg-soft); margin-top: 6px; }
 /* แถวปุ่มของหน้า: อยู่ใต้หัวเรื่อง (แถวบนมีแค่ชื่อหน้า + Island + อากาศ) */
 .page-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: -8px 0 20px; }
@@ -1188,7 +1190,6 @@ table.sheet tbody tr:nth-child(even) td.grp-sub-total { background: var(--col-co
 
 @media (max-width: 1100px) { .book-inside { padding: 28px 0 0; } }
 @media (max-width: 860px) {
-  .page-header { padding-top: 4px; }
   .page-header h1 { font-size: 28px; }
   .modal { border-radius: var(--radius-l); }
   .card-pad { padding: 14px 12px; }

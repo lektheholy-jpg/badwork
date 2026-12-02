@@ -136,6 +136,7 @@ const run = (ctx, code) => vm.runInContext(code, ctx);
       if (c.contains('pg')) { const n = this.querySelector('.pg-name'); return n ? PREFIX + nameW(n) : 0; }
       if (c.contains('island-idle-class-text')) return Math.max(tw(this.textContent), v('--cw') || 0);
       if (c.contains('island-idle-main')) return st.mainW;
+      if (c.contains('island-body')) return st.bodyW || 0;
       return 0;
     } });
   }
@@ -212,9 +213,13 @@ const run = (ctx, code) => vm.runInContext(code, ctx);
   console.log('E. มือถือ: ชื่อหน้าโชว์แค่ชั่วครู่ แล้วย่อเหลือแต่ชิป');
   // อินสแตนซ์แยก + นาฬิกาปลอม (เดินเวลาเองได้) · mockLayout: กลุ่มชิป 100 (ปรับได้) · ขีด+ไอคอน 40 · ตัวอักษรละ 8
   function makeIsland(opts = {}) {
-    const d = new JSDOM(`<!doctype html><body>${islandHtml}</body>`, { url: 'https://example.test/', runScripts: 'outside-only' });
+    const d = new JSDOM(`<!doctype html><body>${islandHtml}<div id="view"><div class="page-header"><h1>ชื่อหน้า</h1></div></div></body>`, { url: 'https://example.test/', runScripts: 'outside-only' });
     const x = d.window, st = { narrow: opts.narrow !== false, now: 0, q: [], id: 0, mainW: opts.mainW || 100 };
     x.matchMedia = () => ({ get matches() { return st.narrow; } });
+    // jsdom ไม่มี layout: จำลองกล่อง Island (บน 141–187) กับข้อความหัวเรื่อง (ขวาสุด = st.titleRight)
+    const titleBox = () => ({ top: 130, bottom: 176, left: 36, right: st.titleRight || 0, width: Math.max(0, (st.titleRight || 0) - 36), height: 46 });
+    x.Element.prototype.getBoundingClientRect = function () { return this.id === 'island' ? { top: 141, bottom: 187, left: 0, right: 0, width: 0, height: 46 } : this.tagName === 'H1' ? titleBox() : { top: 0, bottom: 0, left: 0, right: 0, width: 0, height: 0 }; };
+    x.document.createRange = () => ({ selectNodeContents() {}, getBoundingClientRect: titleBox });
     x.requestAnimationFrame = fn => { fn(0); return 0; };
     x.setTimeout = (fn, ms) => { const id = ++st.id; st.q.push({ id, at: st.now + (ms || 0), fn }); return id; };
     x.clearTimeout = id => { st.q = st.q.filter(t => t.id !== id); };
@@ -339,6 +344,30 @@ const run = (ctx, code) => vm.runInContext(code, ctx);
   ok(!m.e.classList.contains('slot-cut') && m.css('--sm') === '', 'พอที่ → ไม่ตัด', [m.e.className, m.css('--sm')]);
   m = makeIsland({ innerWidth: 380, mainW: 200 }); m.x.__ui.setPage(pageA); m.x.islandTimer('12:30'); m.x.__ui.setPage({ label: 'หน้าที่มีชื่อยาวมากๆๆๆ', icon: '' });
   ok(m.e.classList.contains('slot-cut') && m.css('--sm') === px(380 - GUTTER - 200 - PREFIX - 30), 'ชิปจับเวลา + ชื่อหน้ายาวบนจอเล็ก → ตัดชื่อหน้าด้วย … ตอนโชว์', [m.e.className, m.css('--sm')]);
+
+
+  console.log('E. หัวเรื่องหน้าจางหายตอน Island ขยายไปทับ');
+  const covered = m => m.x.document.documentElement.classList.contains('island-cover');
+  m = makeIsland({ innerWidth: 430 }); m.st.titleRight = 250;   // หัวเรื่องกว้างถึง x=250 · Island ชิดขวา (--ir 16)
+  m.x.__ui.setPage(pageA);
+  ok(!covered(m), 'วงกลมพัก (46px) ไม่ทับหัวเรื่อง → ไม่จาง', m.x.document.documentElement.className);
+  m.x.islandClass(L(12), S(12));
+  ok(!covered(m), 'ชิปอย่างเดียว (กว้าง 130 → ซ้ายสุด x=284) ยังไม่ทับหัวเรื่อง (250 + 12) → ไม่จาง');
+  m.x.__ui.setPage(pageB);
+  ok(covered(m), 'เปลี่ยนหน้า → ชื่อหน้าขยายแคปซูล (ซ้ายสุด x=180) ทับหัวเรื่อง → หัวเรื่องจาง');
+  m.st.advance(3000);
+  ok(!covered(m), 'ชื่อหน้าย่อกลับ → หัวเรื่องกลับมา');
+  m = makeIsland({ innerWidth: 430 }); m.st.titleRight = 250; m.st.bodyW = 250; m.x.__ui.setPage(pageA);
+  m.x.__ui.present({ key: 'toast', kind: 'info', text: 'ทดสอบ', ms: 2400 });
+  ok(covered(m), 'แจ้งเตือนขยายแคปซูลทับหัวเรื่อง → หัวเรื่องจาง');
+  m.st.advance(2400);
+  ok(!covered(m), 'แจ้งเตือนหาย → หัวเรื่องกลับมา');
+  m = makeIsland({ innerWidth: 430 }); m.st.titleRight = 250; m.st.bodyW = 80; m.x.__ui.setPage(pageA);
+  m.x.__ui.present({ key: 'toast', kind: 'info', text: 'สั้น', ms: 2400 });
+  ok(!covered(m), 'แจ้งเตือนสั้น (ไม่ถึงหัวเรื่อง) → ไม่จาง');
+  m = makeIsland({ innerWidth: 430 }); m.st.titleRight = 0; m.st.bodyW = 400; m.x.__ui.setPage(pageA);
+  m.x.__ui.present({ key: 'toast', kind: 'info', text: 'ยาว', ms: 2400 });
+  ok(!covered(m), 'ไม่มีหัวเรื่อง/วัดข้อความไม่ได้ → ไม่จางโดยไม่จำเป็น');
 
   console.log('F. ไม่แสดงวันที่/เวลาใน Island');
   ok(!/island-idle-(date|time|sep)\b/.test(islandHtml), 'มาร์กอัป Island ไม่มีช่องวันที่/เวลา');

@@ -138,8 +138,11 @@ ok(/\.island \{[^}]*top: calc\(var\(--main-pt\) \+ var\(--wx-gap\)\)/.test(bare)
 ok(/\.hero-wx \{[^}]*grid-template-rows: (\d+)px (\d+)px[^}]*place-content: center/.test(bare), 'ข้างในปุ่ม: grid กึ่งกลาง กล่องไอคอน/อุณหภูมิสูงคงที่');
 const rows = bare.match(/\.hero-wx \{[^}]*grid-template-rows: (\d+)px (\d+)px/);
 ok(rows && (wxH - (+rows[1] + +rows[2])) % 2 === 0, `ระยะบน-ล่างในปุ่มเท่ากัน (${(wxH - (+rows[1] + +rows[2])) / 2}px)`, rows && rows.slice(1));
-const ph = bare.match(/\.page-header \{[^}]*padding: 20px calc\(var\(--wx-gap\) \+ (\d+)px\) 0 0/);
+const ph = bare.match(/\.page-header \{[^}]*padding: var\(--wx-gap\) calc\(var\(--wx-gap\) \+ (\d+)px\) 0 0/);
 ok(ph && +ph[1] >= wxBox + 10 + 46 + 10, 'หัวหน้าทุกหน้าเว้นขวาให้ทั้งปุ่มอากาศ + วงกลม Island ไม่ทับปุ่มมุมขวา', ph && ph[1]);
+ok(/\.page-header h1 \{[^}]*display: flex[^}]*align-items: center[^}]*min-height: 46px/.test(bare) && wxH === 46, 'หัวเรื่องหน้า: กล่องสูง 46px (เท่าปุ่มอากาศ/Island) จัดข้อความกึ่งกลางแนวตั้ง · หัวหน้าเริ่มที่ --wx-gap จึงอยู่แถวเดียวกับ Island/ปุ่มอากาศพอดี');
+ok(/\.island-cover \.page-header h1 \{ opacity: 0; \}/.test(bare) && /\.page-header h1 \{[^}]*transition: opacity/.test(bare), 'Island ขยายไปทับหัวเรื่อง (.island-cover) → หัวเรื่องจางหาย (transition opacity)');
+ok(!/@media \(max-width: 860px\) \{[^}]*\.page-header \{ padding-top: 4px; \}/.test(bare), 'มือถือไม่ดันหัวเรื่องขึ้นสูงกว่าแถว Island แล้ว');
 ok(!/\.hero-wx \{[^}]*position: absolute/.test(bare), 'ไม่เหลือ position: absolute เดิม (เคยอยู่ในหน้าหลักเท่านั้น)');
 
 console.log(`\n${pass} ผ่าน · ${fail} ไม่ผ่าน`);

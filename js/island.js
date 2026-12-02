@@ -117,6 +117,36 @@ const IslandUI = (() => {
   // ล็อกความกว้างข้อความชิปคาบ (--cw) ไม่ให้หดกลับ: แคปซูลขยายได้เมื่อข้อความยาวกว่าเดิม แต่ไม่หดเมื่อสั้นลง เช่น 10m → 9m
   //   ล็อกใหม่เมื่อ: ชิปหาย/ชิปจับเวลาเริ่ม · จอเปลี่ยนความกว้าง (หมุนจอ/ข้ามจุดตัดมือถือ)
   let chipW = 0, holdVw = 0, holdNarrow = false;
+  // ---------- หัวเรื่องหน้าจางหายตอน Island ขยายไปทับ ----------
+  //   วัดว่าแคปซูล (ความกว้างปลายทาง ไม่ใช่ตอนกำลังยืด) ซ้อนกับข้อความหัวเรื่องของหน้าหรือไม่ → ใส่ .island-cover ที่ <html> (CSS ทำให้ h1 จาง)
+  //   หัวเรื่องยังกินที่อยู่ (แค่โปร่งใส) จึงวัดซ้ำได้เสมอ ไม่กะพริบ · เรียกตอนความกว้างเปลี่ยน / เลื่อนหน้า / เปลี่ยนเนื้อหาหน้า
+  const rootEl = document.documentElement;
+  let coverQueued = false;
+  function targetW() {
+    const c = el.classList, v = n => parseFloat(el.style.getPropertyValue(n)) || 0;
+    const w = c.contains('open') ? v('--ow') : c.contains('is-dot') ? 46 : v('--iw');
+    return Math.min(w, Math.max(0, (window.innerWidth || 0) - irNow() - 16));
+  }
+  function titleBox(h) {
+    try { const r = document.createRange(); r.selectNodeContents(h); const b = r.getBoundingClientRect(); if (b && b.width) return b; } catch (e) { /* ใช้กล่องของ h1 แทน */ }
+    return h.getBoundingClientRect();
+  }
+  function syncCover() {
+    coverQueued = false;
+    const h = document.querySelector('#view .page-header h1');
+    let over = false;
+    if (h) {
+      const t = titleBox(h), i = el.getBoundingClientRect(), left = (window.innerWidth || 0) - irNow() - targetW();
+      over = t.width > 0 && t.right + 12 > left && t.bottom > i.top && t.top < i.bottom;
+    }
+    if (over !== rootEl.classList.contains('island-cover')) rootEl.classList.toggle('island-cover', over);
+  }
+  function scheduleCover() {
+    if (coverQueued) return;
+    coverQueued = true;
+    (window.requestAnimationFrame || window.setTimeout).call(window, syncCover, 0);
+  }
+
   function sizeIdle() {
     dock();
     renderClass();
@@ -148,6 +178,7 @@ const IslandUI = (() => {
     el.style.setProperty('--pw', pageW + 'px');
     el.style.setProperty('--iw', (base + pageW + 30) + 'px'); // 30 = ขอบซ้าย-ขวาด้านละ 15
     syncDot();
+    scheduleCover();
   }
   // info = { icon: '<svg…>', label: 'บันทึกคะแนน' } หรือ null (หน้าหลัก)
   function setPage(info) {
@@ -267,6 +298,7 @@ const IslandUI = (() => {
     actionEl.hidden = true;
     el.classList.remove('open');
     syncDot();
+    scheduleCover();
     body.classList.remove('pop');
     el.dataset.bar = ''; el.dataset.mode = '';
   }
@@ -292,6 +324,7 @@ const IslandUI = (() => {
     if (!quiet) { body.classList.remove('pop'); void body.offsetWidth; body.classList.add('pop'); }
     el.classList.add('open');
     syncDot();
+    scheduleCover();
 
     clearTimeout(timer);
     timer = setTimeout(end, o.ms || 60000); // ไม่ระบุเวลา = กันค้างไว้ 60 วินาที
@@ -345,6 +378,9 @@ const IslandUI = (() => {
   if (offline) el.classList.add('is-offline');
   tick();
   document.addEventListener('visibilitychange', () => { if (!document.hidden) tick(); });
+  window.addEventListener('scroll', scheduleCover, { passive: true });   // เลื่อนหัวเรื่องขึ้นพ้นแนว Island แล้วกลับมาโชว์
+  const viewEl = document.getElementById('view');
+  if (viewEl && window.MutationObserver) new MutationObserver(scheduleCover).observe(viewEl, { childList: true });   // เปลี่ยนหน้า = หัวเรื่องใหม่
   window.addEventListener('resize', () => requestAnimationFrame(sizeIdle)); // มือถือซ่อนเวลา → ความกว้างเปลี่ยน
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(sizeIdle);
   if (document.fonts && document.fonts.addEventListener) document.fonts.addEventListener('loadingdone', () => sizeIdle()); // ฟอนต์น้ำหนักอื่น/ชุดอักษรอื่นที่เพิ่งใช้ครั้งแรกโหลดเสร็จทีหลัง (เช่น ชื่อหน้าตัวหนา) → วัดใหม่ ไม่งั้นแคปซูลขยับตอนฟอนต์มาถึง
