@@ -1,8 +1,8 @@
 // ==========================================================================
 // Dynamic Island (ขวาบน ตาม UI ใหม่) — แคปซูลมุมขวาบนของจอ ขยายไปทางซ้าย · อยู่ใต้ safe-area จึงไม่ชนเกาะจริงของ iPhone
 //   เปลี่ยนหน้า : ทุกครั้งที่เปลี่ยนหน้า (รวมหน้าหลัก) วงกลมพักจะยืดเป็นแคปซูล "ไอคอน ชื่อหน้า" ~2.2 วิ แล้วหดกลับ (announcePage · ไม่ทับข้อความสำคัญกว่า)
-//   ตอนพัก     : แสดงวัน · เวลา (มือถือแสดงเฉพาะวัน เพราะแถบสถานะของเครื่องมีเวลาอยู่แล้ว) | ไอคอน ชื่อหน้าที่เปิดอยู่ เช่น "จ. 6 ต.ค. · 14:30 | ✎ บันทึกคะแนน"
-//                แสดงตลอด ไม่ต้องชี้เมาส์ · เปลี่ยนหน้า = ไอคอน/ชื่อเก่าเลื่อนขึ้นจางหาย อันใหม่เลื่อนขึ้นมาแทน พร้อมแคปซูลยืด/หดลื่นๆ (หน้าหลักไม่แสดงไอคอน/ชื่อ)
+//   ตอนพัก     : ไม่แสดงวันที่/เวลา · ไม่มีอะไรให้อ่าน = วงกลมไอคอนหน้า · มีชิป (จับเวลา/คาบสอน/ออฟไลน์) = แคปซูล "ชิป | ไอคอน ชื่อหน้า"
+//                มือถือ (≤640px): ชื่อหน้าโชว์แค่ชั่วครู่ (PEEK_MS) หลังเปลี่ยนหน้า แล้วย่อเหลือแต่ชิป · จอกว้างโชว์ชื่อหน้าตลอด (หน้าหลักไม่แสดงไอคอน/ชื่อ)
 //   ตอนใช้งาน : เปลี่ยนเป็นแจ้งเตือน / สถานะบันทึกอัตโนมัติ / เลิกทำ / แถบความคืบหน้า / ออนไลน์-ออฟไลน์
 //                ความสูงคงที่เท่าตอนพัก บรรทัดเดียว — เปลี่ยนสถานะ = เปลี่ยนข้อความ ถ้ายาวขึ้นจะขยายออกด้านข้างเท่านั้น (สุดจอแล้วตัดด้วย …)
 //
@@ -59,9 +59,7 @@ const IslandUI = (() => {
   const iconEl = el.querySelector('.island-icon');
   const textEl = el.querySelector('.island-text');
   const actionEl = el.querySelector('.island-action');
-  const idleMain = el.querySelector('.island-idle-main');   // วัน · เวลา (· ออฟไลน์)
-  const idleDate = el.querySelector('.island-idle-date');
-  const idleTime = el.querySelector('.island-idle-time');
+  const idleMain = el.querySelector('.island-idle-main');   // ชิปตอนพัก: ออฟไลน์ · จับเวลา · คาบสอน
   const timerTxt = el.querySelector('.island-idle-timer-text'); // ชิปจับเวลา (อยู่ใน idleMain จึงถูกวัดความกว้างรวมให้เอง) · ไม่มีมาร์กอัป = ข้ามเงียบๆ (ไม่ให้ทั้งไฟล์พัง)
   const timerIco = el.querySelector('.island-idle-timer-ico');
   if (timerIco) timerIco.innerHTML = ISLAND_ICONS.timer;
@@ -81,31 +79,24 @@ const IslandUI = (() => {
   let actionFn = null;
   let offline = typeof navigator !== 'undefined' && navigator.onLine === false;
 
-  // ---------- ตอนพัก: วัน · เวลา | ไอคอน ชื่อหน้า ----------
-  const pad2 = n => String(n).padStart(2, '0');
+  // ---------- ตอนพัก: ชิป (จับเวลา/คาบสอน/ออฟไลน์) | ไอคอน ชื่อหน้า — ไม่แสดงวันที่/เวลา ----------
   let activeLayer = 0;   // ชั้นที่กำลังแสดงชื่อหน้าอยู่
   let pageKey = null;    // ชื่อหน้าที่แสดงอยู่ ('' = หน้าหลัก ไม่แสดง) · null = ยังไม่เคยตั้ง
   let pageW = 0;         // ความกว้างจริงของขีด + ไอคอน + ชื่อหน้าที่แสดงอยู่
 
-  // ---------- มือถือ: ชิปคาบสอน ↔ ชื่อหน้า สลับกันเองในช่องข้อความช่องเดียว (วันที่ + ไอคอนหน้าอยู่ที่เดิมตลอด) ----------
-  //   จังหวะ 'class' (~5 วิ): วันที่ | ไอคอนหน้า ชิปคาบ(ย่อ)      จังหวะ 'page' (~3 วิ): วันที่ | ไอคอนหน้า ชื่อหน้า
-  //   ช่องข้อความ = .pg-name ของชั้นที่แสดงอยู่ (JS สลับ textContent) · ชิปคาบตัวเดิมใน .island-idle-main ถูก CSS ซ่อนตอนสลับ (.alt)
-  //   สลับเมื่อ: จอแคบ + มีชิปคาบ + ไม่มีชิปจับเวลา + อยู่หน้าที่มีชื่อ (ไม่ใช่หน้าหลัก) · ออฟไลน์ก็สลับต่อ (วันที่ + ป้ายออฟไลน์อยู่ครบ) · ไม่เข้าเงื่อนไข = แสดงแบบเดิม
-  //   เปลี่ยนหน้า = กระโดดไปจังหวะ 'page' ทันที (เห็นชื่อหน้าใหม่) แล้ววนต่อ · .alt/data-phase ให้ CSS ใช้
-  const PHASE_MS = { class: 5000, page: 3000 };
-  let phase = 'class', phaseT = 0, swapPending = false;
-  const altOn = () => !!(narrowMq && narrowMq.matches && classText && pageKey && !el.classList.contains('has-timer'));
-  function setPhase(p) {
-    phase = p; el.dataset.phase = p; swapPending = true;   // swapPending = ข้อความในช่องเปลี่ยนเพราะสลับจังหวะ → เล่นแอนิเมชันเลื่อนขึ้นจาง (ข้อความเปลี่ยนเพราะนับเวลาถอยหลังไม่เล่น)
-    clearTimeout(phaseT);
-    phaseT = setTimeout(() => { setPhase(p === 'class' ? 'page' : 'class'); sizeIdle(); }, PHASE_MS[p]);
-  }
-  function syncAlt(toPage) {
-    const on = altOn(), was = el.classList.contains('alt');
-    el.classList.toggle('alt', on);
-    if (!on) { clearTimeout(phaseT); phaseT = 0; phase = 'class'; swapPending = false; el.removeAttribute('data-phase'); return; }
-    if (!was) setPhase(toPage ? 'page' : 'class');   // เพิ่งเริ่มสลับ: ชิปก่อน (เว้นแต่เพิ่งเปลี่ยนหน้า)
-    else if (toPage) setPhase('page');
+  // ---------- มือถือ: ชื่อหน้าแค่ชั่วครู่ แล้วย่อเหลือแต่ชิป ----------
+  //   จอแคบ (≤640px) พื้นที่น้อย: ตอนมีชิป (จับเวลา/คาบสอน/ออฟไลน์) ช่องชื่อหน้าซ่อนไว้ (กว้าง 0) แสดงเฉพาะชิป
+  //   เปลี่ยนหน้า = เปิดช่องชื่อหน้าให้เห็น PEEK_MS แล้วหดกลับเหลือแค่ชิป (แคปซูลหดตามด้วย transition เดิม)
+  //   จอกว้าง/ไม่มีชิป = แสดงชื่อหน้าตลอดเหมือนเดิม
+  const PEEK_MS = 3000;
+  let peeking = false, peekT = 0;
+  const mobileNow = () => !!(narrowMq && narrowMq.matches);
+  const chipsOn = () => { const c = el.classList; return c.contains('has-timer') || c.contains('has-class') || c.contains('is-offline'); };
+  const pageVisible = () => !(mobileNow() && chipsOn() && !peeking);
+  function peek() {
+    clearTimeout(peekT);
+    peeking = true;
+    peekT = setTimeout(() => { peeking = false; sizeIdle(); }, PEEK_MS);
   }
   // ที่ว่างให้แคปซูลบนจอแคบ = กว้างจอ − ระยะขอบขวา (--ir) − 64px เว้นปุ่มเมนูมุมซ้าย (ตรงกับ max-width ของ .island ใน style.css)
   const irNow = () => parseFloat(el.style.getPropertyValue('--ir')) || 16;
@@ -123,58 +114,37 @@ const IslandUI = (() => {
   // ความกว้างจริงแบบทศนิยม: offsetWidth ปัดเป็นจำนวนเต็ม ค่าที่ล็อกไว้จึงอาจต่ำกว่าข้อความจริงไม่ถึง 1px → แคปซูลขยับ 1px ตอนข้อความสั้นลง · jsdom ไม่มี layout (rect = 0) จึงถอยไปใช้ offsetWidth
   const fw = n => Math.max(n.offsetWidth, n.getBoundingClientRect().width);
   const slotEl = () => (pageKey ? layers[activeLayer].querySelector('.pg-name') : null);   // ช่องข้อความของชั้นที่แสดงอยู่
-  // ล็อกความกว้าง (ไม่หดกลับ): แคปซูลขยายได้เมื่อมีข้อความที่ยาวกว่าเดิม แต่ไม่หดเมื่อข้อความสั้นลง เช่น 10m → 9m
-  //   slotW = ช่องข้อความตอนสลับ (--sw · ยาวสุดของ ชิป/ชื่อหน้า) · chipW = ข้อความชิปคาบตอนไม่สลับ (--cw · จอกว้าง/หน้าหลัก)
-  //   ล็อกใหม่เมื่อ: เปลี่ยนหน้า · เลิกสลับ/ชิปหาย/ชิปจับเวลาเริ่ม · จอเปลี่ยนความกว้าง (หมุนจอ/ข้ามจุดตัดมือถือ)
-  let slotW = 0, chipW = 0, holdVw = 0, holdNarrow = false;
-  function renderSlot(alt) {
-    const n = slotEl();
-    if (!n) { swapPending = false; return; }
-    const want = alt && phase === 'class' ? classShown : pageKey;
-    if (n.textContent !== want) {
-      n.textContent = want;
-      if (alt && swapPending) { n.classList.remove('swap'); void n.offsetWidth; n.classList.add('swap'); }
-    }
-    swapPending = false;
-  }
-  function sizeIdle(toPage) {
+  // ล็อกความกว้างข้อความชิปคาบ (--cw) ไม่ให้หดกลับ: แคปซูลขยายได้เมื่อข้อความยาวกว่าเดิม แต่ไม่หดเมื่อสั้นลง เช่น 10m → 9m
+  //   ล็อกใหม่เมื่อ: ชิปหาย/ชิปจับเวลาเริ่ม · จอเปลี่ยนความกว้าง (หมุนจอ/ข้ามจุดตัดมือถือ)
+  let chipW = 0, holdVw = 0, holdNarrow = false;
+  function sizeIdle() {
     dock();
     renderClass();
-    syncAlt(toPage === true);   // rAF/promise ส่งอาร์กิวเมนต์อื่นมาด้วย → นับเฉพาะ true จริงจาก setPage
-    const alt = el.classList.contains('alt'), narrow = !!(narrowMq && narrowMq.matches), vw = window.innerWidth || 0;
-    if (vw !== holdVw || narrow !== holdNarrow) { holdVw = vw; holdNarrow = narrow; slotW = chipW = 0; }   // ข้อความคนละรูปแบบ (เต็ม/ย่อ) → วัดล็อกใหม่
-    renderSlot(alt);
+    const narrow = mobileNow(), vw = window.innerWidth || 0;
+    if (vw !== holdVw || narrow !== holdNarrow) { holdVw = vw; holdNarrow = narrow; chipW = 0; }   // ข้อความคนละรูปแบบ (เต็ม/ย่อ) → วัดล็อกใหม่
     const n = slotEl();
-    // วัดความกว้างจริงทุกครั้ง (ฟอนต์โหลดเสร็จ / ย่อขยายจอ / ออฟไลน์ / ขึ้นนาทีใหม่ ก็ถูกต้อง) · เอาเพดาน --sm ออกก่อน ไม่งั้นวัดได้แค่ค่าที่ถูกตัด
+    // วัดความกว้างจริงทุกครั้ง (ฟอนต์โหลดเสร็จ / ย่อขยายจอ / ออฟไลน์ ก็ถูกต้อง) · เอาเพดาน --sm ออกก่อน ไม่งั้นวัดได้แค่ค่าที่ถูกตัด
     el.style.removeProperty('--sm');
 
-    // ชิปคาบที่ไม่ได้สลับ (จอกว้าง / หน้าหลัก): ล็อกความกว้างข้อความที่ยาวสุด
-    const chipOn = !!classTxt && el.classList.contains('has-class') && !el.classList.contains('has-timer') && !alt;
+    // ชิปคาบสอน: ล็อกความกว้างข้อความที่ยาวสุด
+    const chipOn = !!classTxt && el.classList.contains('has-class') && !el.classList.contains('has-timer');
     if (!chipOn) chipW = 0;
     el.style.setProperty('--cw', chipW + 'px');
     if (chipOn) { const w = Math.ceil(fw(classTxt)); if (w > chipW) { chipW = w; el.style.setProperty('--cw', chipW + 'px'); } }
 
-    // ช่องข้อความตอนสลับ: วัดทั้งชิปและชื่อหน้าตั้งแต่ต้น (สลับข้อความในช่องแล้วคืนค่า ในรอบ JS เดียว ไม่เห็นบนจอ) → แคปซูลกว้างพอตั้งแต่แรก ไม่ขยายตอนสลับครั้งแรก
-    if (n && alt) {
-      const shown = n.textContent;
-      el.style.setProperty('--sw', slotW + 'px');
-      for (const t of [pageKey, classShown]) { n.textContent = t; slotW = Math.max(slotW, Math.ceil(fw(n))); }
-      n.textContent = shown;
-    } else slotW = 0;
-    el.style.setProperty('--sw', (alt ? slotW : 0) + 'px');
-
     const lay = layers[activeLayer];
     const base = Math.ceil(fw(idleMain));
-    // ไม่พอที่ (ชื่อห้อง/ชั้นยาวบนจอเล็ก · ออฟไลน์ + ชิป): วันที่อยู่ครบเสมอ → ตัดข้อความในช่องด้วย … แทนการซ่อนวันที่
+    const show = !!pageKey && pageVisible();
+    // ไม่พอที่ (ชื่อห้อง/ชั้นยาวบนจอเล็ก): ตัดชื่อหน้าด้วย …
     let cut = false;
-    if (n && narrow) {
+    if (n && narrow && show) {
       const prefix = Math.ceil(fw(lay) - fw(n));   // ขีด + ไอคอน + ระยะห่าง = ทุกอย่างในช่องยกเว้นข้อความ
       const room = Math.max(0, availW() - base - prefix - 30);
       cut = fw(n) > room;
-      if (cut) { el.style.setProperty('--sm', room + 'px'); el.style.setProperty('--sw', Math.min(alt ? slotW : 0, room) + 'px'); }
+      if (cut) el.style.setProperty('--sm', room + 'px');
     }
     el.classList.toggle('slot-cut', cut);
-    pageW = !pageKey ? 0 : Math.ceil(fw(lay));
+    pageW = show ? Math.ceil(fw(lay)) : 0;
     el.style.setProperty('--pw', pageW + 'px');
     el.style.setProperty('--iw', (base + pageW + 30) + 'px'); // 30 = ขอบซ้าย-ขวาด้านละ 15
     syncDot();
@@ -183,7 +153,6 @@ const IslandUI = (() => {
   function setPage(info) {
     const key = info ? info.label : '';
     if (key === pageKey) return;
-    slotW = 0;                                       // ชื่อหน้าใหม่ → ล็อกความกว้างช่องข้อความใหม่
     const instant = pageKey === null;                 // ครั้งแรกตอนเปิดแอป: ตั้งเลย ไม่ต้องแอนิเมชัน
     const prev = layers[activeLayer], next = layers[1 - activeLayer];
 
@@ -203,14 +172,15 @@ const IslandUI = (() => {
     pageKey = key; pageIcon = info ? (info.icon || '') : ''; activeLayer = 1 - activeLayer;
     prev.classList.remove('on'); prev.classList.add('out');   // ของเก่าเลื่อนขึ้นแล้วจาง
     if (info) next.classList.add('on');                       // ของใหม่เลื่อนขึ้นมาแทน
-    sizeIdle(!!info);                                         // แคปซูล + ช่องชื่อหน้ายืด/หดพร้อมกัน · เปลี่ยนหน้า (บนมือถือที่ชิปสลับอยู่) = โชว์ชื่อหน้าก่อน
+    // มือถือ + มีชิป: เปลี่ยนหน้า = เปิดช่องชื่อหน้าให้เห็นชั่วครู่ แล้วหดเหลือแต่ชิป (ครั้งแรกตอนเปิดแอปไม่เปิด)
+    if (info && !instant && mobileNow() && chipsOn()) peek();
+    else if (!info) { clearTimeout(peekT); peeking = false; }
+    sizeIdle();                                               // แคปซูล + ช่องชื่อหน้ายืด/หดพร้อมกัน
     setTimeout(dock, 350); setTimeout(dock, 1500);   // ปุ่มอากาศเพิ่งโผล่หลังเข้าสู่ระบบ / ขนาดเปลี่ยนตามข้อความอุณหภูมิ → วัดตำแหน่ง --ir ซ้ำ
     if (instant) requestAnimationFrame(() => requestAnimationFrame(() => el.classList.remove('island-instant')));
   }
   function tick() {
     const d = new Date();
-    idleDate.textContent = d.toLocaleDateString('th-TH', { weekday: 'short', day: 'numeric', month: 'short' });
-    idleTime.textContent = pad2(d.getHours()) + ':' + pad2(d.getMinutes());
     islandMinuteHooks.forEach(fn => { try { fn(d); } catch (e) { console.error(e); } });
     sizeIdle();
     clearTimeout(tick.t);
@@ -270,7 +240,7 @@ const IslandUI = (() => {
     }
   }
 
-  // วงกลม (.is-dot): พักเฉยๆ ไม่มีอะไรต้องอ่าน · มีชิป/แจ้งเตือน/ออฟไลน์ → ยืดเป็นแคปซูลเหมือนเดิม · ชี้เมาส์ดูวัน·เวลา·ชื่อหน้าได้จากทูลทิป
+  // วงกลม (.is-dot): พักเฉยๆ ไม่มีอะไรต้องอ่าน · มีชิป/แจ้งเตือน/ออฟไลน์ → ยืดเป็นแคปซูลเหมือนเดิม · ชี้เมาส์ดูชื่อหน้าได้จากทูลทิป
   function syncDot() {
     if (!dotEl) return;
     const c = el.classList;
@@ -279,7 +249,7 @@ const IslandUI = (() => {
     if (dot) {
       const ic = pageIcon || ISLAND_ICONS.classroom;
       if (dotEl.dataset.ic !== ic) { dotEl.dataset.ic = ic; dotEl.innerHTML = ic; }
-      el.title = idleDate.textContent + ' · ' + idleTime.textContent + (pageKey ? ' · ' + pageKey : '');
+      if (pageKey) el.title = pageKey; else el.removeAttribute('title');
     } else el.removeAttribute('title');
   }
 

@@ -239,11 +239,10 @@
 </div>
 
 <div id="modal-root"></div>
-<!-- Dynamic Island (แบบ F): ลิ้นกระจกต่อขึ้นจากขอบบนเมนูล่าง (จอใหญ่แนบขอบล่างจอ) — พัก = วัน·เวลา | ไอคอน ชื่อหน้าที่เปิดอยู่ (แสดงตลอด เปลี่ยนหน้าแล้วสลับลื่นๆ) / ใช้งาน = แจ้งเตือน บันทึกอัตโนมัติ เลิกทำ ความคืบหน้า (ความสูงคงที่ ยาวขึ้นเฉพาะแนวนอน · ควบคุมโดย js/island.js) -->
+<!-- Dynamic Island (แบบ F): ลิ้นกระจกต่อขึ้นจากขอบบนเมนูล่าง (จอใหญ่แนบขอบล่างจอ) — พัก = วงกลมไอคอนหน้า / มีชิป = ชิป | ไอคอน ชื่อหน้า (มือถือโชว์ชื่อหน้าแค่ชั่วครู่หลังเปลี่ยนหน้า · ไม่แสดงวันที่/เวลา) / ใช้งาน = แจ้งเตือน บันทึกอัตโนมัติ เลิกทำ ความคืบหน้า (ความสูงคงที่ ยาวขึ้นเฉพาะแนวนอน · ควบคุมโดย js/island.js) -->
 <div id="island" class="island" role="status" aria-live="polite" aria-atomic="true">
   <div class="island-idle" aria-hidden="true">
     <span class="island-idle-main">
-      <span class="island-idle-date"></span><span class="island-idle-sep">·</span><span class="island-idle-time"></span>
       <span class="island-idle-off"><i></i>ออฟไลน์</span>
       <span class="island-idle-timer"><span class="island-idle-timer-ico"></span><span class="island-idle-timer-text"></span></span>
       <span class="island-idle-class"><span class="island-idle-class-ico"></span><span class="island-idle-class-text"></span></span>
