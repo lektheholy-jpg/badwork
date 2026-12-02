@@ -192,6 +192,23 @@ function roomTone(r) {
 function roomLabel(r) {
   return r.room ? String(r.room) : (r.courseName || '');
 }
+// แถบที่ค้างบนหน้าจอเวลาเลื่อน: รูปโปรไฟล์ (ซ้าย) + ไอคอนอากาศ (ขวา) — วางนอก .dash เพื่อให้ค้างตลอดหน้า
+// รูปดึงจากชิปผู้ใช้ในเมนูข้าง (auth.js ตั้งไว้แล้วผ่าน safePhotoUrl) · ไม่มีรูปใช้ตัวอักษรแรกของชื่อ
+function buildHeroPinHtml() {
+  const photoEl = document.getElementById('user-photo'), nameEl = document.getElementById('user-name');
+  const photo = photoEl ? photoEl.getAttribute('src') : '', name = nameEl ? nameEl.textContent.trim() : '';
+  const av = photo ? `<img src="${escapeHtml(photo)}" alt="" referrerpolicy="no-referrer">` : escapeHtml(Array.from(name)[0] || 'ค');
+  return `
+    <div class="hero-pin">
+      <div class="hero-av" aria-hidden="true">${av}</div>
+      <div class="hero-wx cw-weather" data-sky="clear-day" role="img" aria-label="สภาพอากาศ">
+        <span class="hero-wx-ico" id="cw-wx-ico" aria-hidden="true">…</span>
+        <b id="cw-temp">--°</b>
+        <span class="hero-wx-desc" id="cw-wx-desc">กำลังโหลด</span>
+        <span id="cw-wx-meta" hidden></span>
+      </div>
+    </div>`;
+}
 function buildHeroHtml(sectionCards) {
   const active = sectionCards.filter(r => r.studentCount > 0 && r.state !== 'nostructure');
   const picks = active.slice().sort((a, b) => a.progress - b.progress).slice(0, 5);
@@ -209,12 +226,6 @@ function buildHeroHtml(sectionCards) {
         <div class="hero-hi">
           <h1>${heroGreeting()}</h1>
           <span class="hero-chip">${HERO_ICON_CAL}<span>${escapeHtml(date)}</span></span>
-        </div>
-        <div class="hero-wx cw-weather" data-sky="clear-day" role="img" aria-label="สภาพอากาศ">
-          <span class="hero-wx-ico" id="cw-wx-ico" aria-hidden="true">…</span>
-          <b id="cw-temp">--°</b>
-          <span class="hero-wx-desc" id="cw-wx-desc">กำลังโหลด</span>
-          <span id="cw-wx-meta" hidden></span>
         </div>
       </header>
       <div class="hero-sky">
@@ -265,6 +276,7 @@ async function renderDashboard() {
   const avgProgress = courses.length ? Math.round(totalProgressSum / courses.length) : 0;
 
   view.innerHTML = `
+    ${buildHeroPinHtml()}
     <div class="dash">
     ${buildHeroHtml(sectionCards)}
     <section class="card card-pad tt-widget" id="tt-widget" aria-label="ตารางสอน">
@@ -272,7 +284,7 @@ async function renderDashboard() {
         <div><h2 class="card-title">ตารางสอน</h2><div class="u-note-sm" id="ttw-sub"></div></div>
         <button type="button" class="btn btn-ghost btn-sm" data-ttw-go>ดูทั้งสัปดาห์</button>
       </div>
-      <div class="theme-seg ttw-days" id="ttw-days" role="group" aria-label="เลือกวัน"></div>
+      <div class="ttw-days" id="ttw-days" role="group" aria-label="เลือกวัน"></div>
       <div class="ttw-list" id="ttw-list" aria-live="polite"></div>
     </section>
     ${renderRoomCompare(courses)}
@@ -807,6 +819,7 @@ function initWeather() {
     if (card) card.dataset.sky = wxSky(w.weather_code, w.is_day);
     $('cw-temp').textContent = `${Math.round(w.temperature_2m)}°C`;
     $('cw-wx-desc').textContent = info.text;
+    if (card) card.title = info.text;
     $('cw-wx-meta').textContent = `${w.place} · รู้สึกเหมือน ${Math.round(w.apparent_temperature)}° · ชื้น ${w.relative_humidity_2m}%`;
   }).catch(() => {
     const card = document.querySelector('.cw-weather'); if (card) card.dataset.sky = 'cloud-day';

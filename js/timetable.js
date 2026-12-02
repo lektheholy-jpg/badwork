@@ -918,12 +918,11 @@ async function renderTimetableTab(body, isActive = () => true) {
 // แสดงคาบของวันที่เลือก (ค่าเริ่มต้น = วันนี้ · เสาร์-อาทิตย์ = วันจันทร์หน้า) พร้อมป้าย "กำลังสอน/ถัดไป" และอัปเดตทุกนาที
 // ใช้ตารางของภาคเรียนปัจจุบัน (ยังไม่ตั้ง → ใช้ของภาคก่อนหน้าไปก่อน) · อ่านอย่างเดียว: กดคาบที่ผูกกับรายวิชา = ไปหน้าบันทึกคะแนน ไม่มีปุ่มแก้ไข
 // ==========================================================================
-const TT_SHORT_DAY = { 1: 'จ.', 2: 'อ.', 3: 'พ.', 4: 'พฤ.', 5: 'ศ.' };
+const TT_SHORT_DAY = { 0: 'อา', 1: 'จ', 2: 'อ', 3: 'พ', 4: 'พฤ', 5: 'ศ', 6: 'ส' }; // แถบเลือกวันแสดงครบ 7 วัน (อา–ส) · วันที่ไม่มีคาบแสดงว่าง
+const TTW_WEEKDAY = ['อาทิตย์', 'จันทร์', 'อังคาร', 'พุธ', 'พฤหัสบดี', 'ศุกร์', 'เสาร์'];
 
-function ttwWeekStart(now) { // วันจันทร์ของสัปดาห์ที่แสดง
-  const m = ttMonday(now);
-  if (now.getDay() === 0 || now.getDay() === 6) m.setDate(m.getDate() + 7);
-  return m;
+function ttwWeekStart(now) { // วันอาทิตย์ของสัปดาห์นี้ (แถบ 7 วัน เริ่มที่ อา)
+  return new Date(now.getFullYear(), now.getMonth(), now.getDate() - now.getDay());
 }
 
 function ttwItemHtml(e, periods, tag, courseIds) {
@@ -931,14 +930,15 @@ function ttwItemHtml(e, periods, tag, courseIds) {
   const label = e.span > 1 ? `คาบ ${e.period + 1}-${e.period + e.span}` : `คาบ ${e.period + 1}`;
   const meta = [e.cls, e.room && 'ห้อง ' + e.room].filter(Boolean).map(escapeHtml).join(' · ');
   const badge = tag === 'now' ? '<span class="badge badge-success">กำลังสอน</span>'
-    : tag === 'next' ? '<span class="badge badge-neutral">ถัดไป</span>' : '';
+    : tag === 'next' ? '<span class="badge badge-neutral">ถัดไป</span>'
+    : tag === 'past' ? '<span class="badge badge-neutral">เสร็จแล้ว</span>' : '';
   // วิดเจ็ตหน้าแรกไม่มีการแก้ไข: คาบที่ผูกกับรายวิชากดทั้งกรอบ = ไปหน้าบันทึกคะแนน · คาบอื่น (กิจกรรม/พิมพ์เอง) แสดงอย่างเดียว
   // แก้ตารางได้ที่ ข้อมูลส่วนตัว → ตารางสอน (ปุ่ม "ดูทั้งสัปดาห์")
   const id = escapeHtml(e.id), link = ttLinkable(e, courseIds);
   const act = link ? ` role="link" tabindex="0" data-ttw-score="${id}" aria-label="ไปหน้าบันทึกคะแนน ${escapeHtml(e.title)}" title="ไปหน้าบันทึกคะแนน"` : '';
   const go = link ? '<svg class="ttw-go" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>' : '';
   return `
-    <div class="ttw-item${link ? ' is-act' : ''}${tag === 'now' ? ' is-now' : ''}" style="--w:var(--hue-${e.hue})"${act}>
+    <div class="ttw-item${link ? ' is-act' : ''}${tag === 'now' ? ' is-now' : tag === 'next' ? ' is-next' : tag === 'past' ? ' is-past' : ''}" style="--w:var(--hue-${e.hue})"${act}>
       <div class="ttw-time"><b>${label}</b><span>${start} - ${end}</span></div>
       <div class="ttw-info">
         <span class="ttw-title">${escapeHtml([e.code, e.title].filter(Boolean).join(' '))}</span>
@@ -963,31 +963,40 @@ function ttFindNowNext(entries, periods, nowMin) {
 async function initTimetableWidget(root) {
   const daysEl = root.querySelector('#ttw-days'), listEl = root.querySelector('#ttw-list'), subEl = root.querySelector('#ttw-sub');
   const first = new Date();
-  let day = first.getDay() >= 1 && first.getDay() <= 5 ? first.getDay() : 1;
+  let day = first.getDay(); // เริ่มที่วันนี้ (เสาร์-อาทิตย์ก็เลือกได้ — แสดงว่าไม่มีคาบ)
   let tt = AppState.timetable || null; // { term, periods, entries } ของภาคเรียนที่ใช้งานอยู่ (ttResolveActive)
 
-  daysEl.innerHTML = TT_DAYS.map(([n, name]) =>
-    `<button type="button" class="theme-opt${n === first.getDay() ? ' is-today' : ''}" data-day="${n}" aria-pressed="${n === day}" aria-label="${name}">${TT_SHORT_DAY[n]}</button>`).join('');
-  initNavPill(daysEl, '.theme-opt', 'seg-pill', { activeSel: '[aria-pressed="true"]', watch: true });
+  // แถบเลือกวัน 7 วัน (อา–ส): วันนี้ตัวสี · วันที่มีคาบมีจุดใต้ตัวเลข · วาดใหม่ทุกครั้งที่ตารางเปลี่ยน
+  const drawDays = now => {
+    const sun = ttwWeekStart(now), has = new Set(tt ? tt.entries.map(e => e.day) : []);
+    daysEl.innerHTML = TTW_WEEKDAY.map((name, n) => {
+      const d = new Date(sun); d.setDate(sun.getDate() + n);
+      return `<button type="button" class="ttw-dy${n === now.getDay() ? ' is-today' : ''}${has.has(n) ? ' has' : ''}" data-day="${n}" aria-pressed="${n === day}" aria-label="วัน${name}ที่ ${d.getDate()}"><small>${TT_SHORT_DAY[n]}</small><b>${d.getDate()}</b><i></i></button>`;
+    }).join('');
+  };
+  drawDays(first);
 
   const draw = () => {
-    if (!tt) return;
     const now = new Date(), nowMin = now.getHours() * 60 + now.getMinutes();
-    const date = ttwWeekStart(now); date.setDate(date.getDate() + day - 1);
+    drawDays(now);
+    if (!tt) return;
+    const date = ttwWeekStart(now); date.setDate(date.getDate() + day);
     const entries = [...ttLayoutDay(tt.entries, day).values()].sort((a, b) => a.period - b.period);
     const teach = entries.filter(e => e.kind === 'class').reduce((s, e) => s + e.span, 0);
-    subEl.textContent = `${ttTermLabel(tt.term)} · วัน${ttDayName(day)}ที่ ${date.getDate()} ${TT_MONTHS[date.getMonth()]}` + (teach ? ` · สอน ${teach} คาบ` : '');
+    subEl.textContent = `${ttTermLabel(tt.term)} · วัน${TTW_WEEKDAY[day]}ที่ ${date.getDate()} ${TT_MONTHS[date.getMonth()]}` + (teach ? ` · สอน ${teach} คาบ` : '');
 
     if (!tt.entries.length) {
       listEl.innerHTML = `<div class="ttw-empty">ยังไม่ได้ตั้งตารางสอนของ${ttTermLabel(tt.term)}<br><button type="button" class="btn btn-primary btn-sm u-mt-12" data-ttw-go>ตั้งตารางสอน</button></div>`;
       return;
     }
-    if (!entries.length) { listEl.innerHTML = `<div class="ttw-empty">ไม่มีคาบในวัน${ttDayName(day)}</div>`; return; }
+    if (!entries.length) { listEl.innerHTML = `<div class="ttw-empty">ไม่มีคาบในวัน${TTW_WEEKDAY[day]}</div>`; return; }
 
     const today = now.getDay() === day;
     const { nowIdx, nextIdx } = today ? ttFindNowNext(entries, tt.periods, nowMin) : { nowIdx: -1, nextIdx: -1 };
     const courseIds = Array.isArray(AppState.courses) ? new Set(AppState.courses.map(c => c.id)) : null; // หน้าแรกโหลดรายวิชาไว้แล้ว · ถ้ายังไม่มีให้ตรวจตอนกด
-    listEl.innerHTML = entries.map((e, i) => ttwItemHtml(e, tt.periods, i === nowIdx ? 'now' : i === nextIdx ? 'next' : '', courseIds)).join('');
+    const tagOf = (e, i) => i === nowIdx ? 'now' : i === nextIdx ? 'next'
+      : today && nowMin >= ttMin(tt.periods[e.period + e.span - 1].end) ? 'past' : ''; // คาบที่จบแล้ว (เฉพาะวันนี้) = เสร็จแล้ว หรี่ลง
+    listEl.innerHTML = entries.map((e, i) => ttwItemHtml(e, tt.periods, tagOf(e, i), courseIds)).join('');
   };
 
   const openScores = id => { const entry = tt && tt.entries.find(x => x.id === id); if (entry) ttOpenScores(entry); };
@@ -1013,7 +1022,6 @@ async function initTimetableWidget(root) {
   daysEl.addEventListener('click', ev => {
     const b = ev.target.closest('[data-day]'); if (!b) return;
     day = Number(b.dataset.day);
-    daysEl.querySelectorAll('[data-day]').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
     draw();
   });
   root.addEventListener('click', ev => {

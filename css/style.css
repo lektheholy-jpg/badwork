@@ -29,7 +29,7 @@
   --sidebar-w-collapsed: 68px;  /* = 52px (แคปซูลสี่เหลี่ยมจัตุรัสของปุ่ม) + padding 8px สองข้าง */
   --font: 'Noto Sans Thai', system-ui, sans-serif;
   --font-head: 'IBM Plex Sans Thai', 'Noto Sans Thai', system-ui, sans-serif;
-  --radius-xs: 12px;  --radius-s: 16px;  --radius-m: 24px;  --radius-l: 28px;  --radius-xl: 32px;  --radius-pill: 999px;
+  --radius-xs: 12px;  --radius-s: 16px;  --radius-m: 24px;  --radius-l: 28px;  --radius-xl: 32px;  --radius-pill: 999px;  --radius-ui: 18px; /* ทรงสี่เหลี่ยมมนแบบ One UI: ปุ่มเมนู ชิป วัน/คาบในตาราง */
   --bg: #FFF8F0;
   --card-glass: rgb(255 255 255 / 35%);  --card-glass-hover: rgb(255 255 255 / 50%);  /* พื้นการ์ดขาวโปร่ง ให้เห็นพื้นหลังที่ผู้ใช้เลือก (การ์ดสภาพอากาศไม่ใช้) */
   --on-bg: var(--ink);  --on-bg-soft: var(--ink-soft);  --on-bg-hover: var(--sidebar-hover);  --on-bg-halo: transparent;  --on-bg-accent: var(--primary-dark);  /* ตัวหนังสือที่วางบนพื้นหลังหน้าโดยตรง (เมนู หัวหน้า) · เปลี่ยนตามพื้นหลังที่ผู้ใช้เลือกเอง (js/theme.js) */
@@ -127,7 +127,7 @@ a { color: inherit; }
 
 .nav-list { position: relative; display: flex; flex-direction: column; overflow: visible; gap: 4px; }
 /* แถบสีของเมนูที่เปิดอยู่ — JS (initNavPill ใน app.js) เลื่อนไปหาปุ่มใหม่ */
-.nav-pill { position: absolute; left: 0; top: 0; z-index: 0; border-radius: var(--radius-m); pointer-events: none; opacity: 0; background: color-mix(in srgb, var(--on-bg) 10%, transparent); transition: transform .3s cubic-bezier(.3, .9, .3, 1), width .3s cubic-bezier(.3, .9, .3, 1), height .3s cubic-bezier(.3, .9, .3, 1), background-color .3s ease, opacity .2s ease; }
+.nav-pill { position: absolute; left: 0; top: 0; z-index: 0; border-radius: var(--radius-ui); pointer-events: none; opacity: 0; background: color-mix(in srgb, var(--on-bg) 10%, transparent); transition: transform .3s cubic-bezier(.3, .9, .3, 1), width .3s cubic-bezier(.3, .9, .3, 1), height .3s cubic-bezier(.3, .9, .3, 1), background-color .3s ease, opacity .2s ease; }
 .nav-pill.no-anim { transition: none; }
 
 .nav-item {
@@ -139,7 +139,7 @@ a { color: inherit; }
   background: none;
   text-align: left;
   width: 100%;
-  transition: background .15s ease, color .15s ease; font-family: var(--font-head); color: var(--on-bg); border: none; border-radius: var(--radius-pill); font-size: 15px; font-weight: 500; --w: var(--hue-blue); gap: 14px; padding: 5px 10px; min-height: 52px;
+  transition: background .15s ease, color .15s ease; font-family: var(--font-head); color: var(--on-bg); border: none; border-radius: var(--radius-ui); font-size: 15px; font-weight: 500; --w: var(--hue-blue); gap: 14px; padding: 5px 10px; min-height: 52px;
  -webkit-tap-highlight-color: transparent;
 }
 .nav-item .nav-icon {
@@ -1529,14 +1529,14 @@ table.sheet td input.score-input:hover { background: var(--hover-wash); box-shad
    ========================================================================== */
 button.brand {
   display: flex; align-items: center; gap: 12px; flex: 0 1 auto; min-width: 0; max-width: 100%;
-  padding: 6px 12px 6px 6px; border: none; border-radius: var(--radius-pill); background: transparent;
+  padding: 6px 12px 6px 6px; border: none; border-radius: var(--radius-ui); background: transparent;
   color: var(--on-brand); text-shadow: 0 0 6px var(--on-brand-halo), 0 0 2px var(--on-brand-halo); font: inherit; font-family: var(--font-head); font-size: 18px; font-weight: 800; cursor: pointer;
   transition: background .15s ease, transform .12s ease;
 }
 button.brand:hover { background: var(--on-bg-hover); }
 button.brand:active { transform: scale(.97); }
 button.brand:focus-visible { outline: 3px solid var(--primary); outline-offset: 2px; }
-button.brand .mark { width: 46px; height: 46px; border-radius: var(--radius-s); padding: 4px; background: var(--surface-sunken); flex-shrink: 0; transition: transform .25s ease; }
+button.brand .mark { width: 44px; height: 44px; border-radius: 0; padding: 0; background: none; flex-shrink: 0; transition: transform .25s ease; }
 button.brand:hover .mark { transform: rotate(-6deg) scale(1.04); }
 /* ย่อเมนู: เหลือโลโก้อย่างเดียว กึ่งกลาง */
 #app.sidebar-collapsed button.brand { display: flex; padding: 6px; margin: 0 auto; }
@@ -1576,8 +1576,8 @@ button.brand:hover .mark { transform: rotate(-6deg) scale(1.04); }
   .tab-item[data-route="more"] { --w: var(--hue-violet); }
   .tab-ico { display: grid; place-items: center; width: 40px; height: 40px; position: relative; isolation: isolate; color: var(--on-w); }
   .tab-ico svg { width: 28px; height: 28px; display: block; }
-  .tab-item.is-mid .tab-ico { width: 64px; height: 64px; margin-top: -34px; }
-  .tab-mid-img { display: block; width: 64px; height: 64px; filter: drop-shadow(0 4px 6px var(--shadow-ink-md)); }
+  .tab-item.is-mid .tab-ico { width: 72px; height: 72px; margin-top: -42px; }
+  .tab-mid-img { display: block; width: 72px; height: 72px; filter: drop-shadow(0 4px 6px var(--shadow-ink-md)); }
   .tab-item:active { transform: scale(.95); }
   .tab-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
@@ -1702,15 +1702,19 @@ button.brand:hover .mark { transform: rotate(-6deg) scale(1.04); }
 
 /* ===== หน้าแรก (ดีไซน์ใหม่): หัวทักทาย + ท้องฟ้าฟองห้อง + ห้องของฉัน + โน้ต ===== */
 .hero { position: relative; margin: 0 0 14px; }
-.hero-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 18px; border-radius: var(--radius-xl) var(--radius-xl) 0 0; background: var(--sky1); }
+/* รูปโปรไฟล์ + ไอคอนอากาศ: ค้างบนจอเวลาเลื่อน (sticky สูง 0 วางก่อน .dash) · คำทักทาย/วันที่อยู่ข้างรูป เลื่อนตามหน้า */
+.hero-pin { position: sticky; top: calc(env(safe-area-inset-top, 0px) - 3px); z-index: 4; height: 0; }
+.hero-av { position: absolute; left: 13px; top: 13px; display: grid; place-items: center; width: 54px; height: 54px; overflow: hidden; border: 3px solid var(--card); border-radius: 20px; background: var(--card); box-shadow: 0 4px 12px var(--shadow-ink-sm); color: var(--primary-dark); font-size: 20px; font-weight: 700; }
+.hero-av img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.hero-top { display: flex; align-items: center; min-height: 80px; padding: 14px 76px 14px 81px; border-radius: var(--radius-xl) var(--radius-xl) 0 0; background: var(--sky1); }
 .hero-hi { min-width: 0; display: flex; flex-direction: column; gap: 4px; }
 .hero-hi h1 { font-size: 22px; line-height: 1.2; color: var(--ink); }
 .hero-chip { display: inline-flex; align-items: center; align-self: flex-start; gap: 6px; padding: 2px 12px 2px 8px; border-radius: var(--radius-xs); background: color-mix(in srgb, var(--card) 72%, transparent); font-size: 13px; font-weight: 500; color: var(--ink); }
 .hero-chip svg { width: 14px; height: 14px; flex: none; color: var(--primary-solid); }
-.hero-wx { display: flex; align-items: center; gap: 8px; flex: none; padding: 6px 14px; border-radius: var(--radius-s); background: var(--card); box-shadow: 0 3px 10px var(--shadow-ink-sm); color: var(--ink); }
-.hero-wx-ico { font-size: 22px; line-height: 1; }
-.hero-wx b { font-size: 15px; }
-.hero-wx-desc { font-size: 13px; color: var(--ink-soft); }
+.hero-wx { position: absolute; right: 18px; top: 13px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; width: 46px; height: 46px; border-radius: var(--radius-ui); background: var(--card); box-shadow: 0 3px 10px var(--shadow-ink-sm); color: var(--ink); line-height: 1; }
+.hero-wx-ico { font-size: 18px; line-height: 1; }
+.hero-wx b { font-size: 12.5px; }
+.hero-wx-desc { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; } /* ข้อความอธิบายอากาศอ่านด้วยโปรแกรมอ่านจอ/ทูลทิป */
 .hero-sky { position: relative; height: 400px; overflow: hidden; border-radius: 0 0 var(--radius-xl) var(--radius-xl); background: linear-gradient(180deg, var(--sky1), var(--sky2) 72%, var(--card)); }
 .hero-cl { position: absolute; border-radius: 50%; background: var(--card); }
 .hero-cl.c1 { left: -12%; bottom: -120px; width: 58%; height: 210px; }
@@ -1740,9 +1744,10 @@ button.brand:hover .mark { transform: rotate(-6deg) scale(1.04); }
   @keyframes hero-bob { 50% { transform: translateY(-7px); } }
 }
 @media (max-width: 640px) {
-  .hero-top { padding: 12px 14px; }
+  .hero-top { min-height: 72px; padding: 12px 66px 12px 70px; }
   .hero-hi h1 { font-size: 20px; }
-  .hero-wx-desc { display: none; }
+  .hero-av { left: 12px; top: 13px; width: 46px; height: 46px; font-size: 18px; }
+  .hero-wx { right: 14px; top: 13px; }
   .hero-go { left: 14px; }
   .hero-bb.p1 { left: 4%; top: 96px; }
   .hero-bb.p2 { left: 38%; top: 118px; }
@@ -2270,23 +2275,36 @@ table.tt tr.is-today td.tt-cell { background: color-mix(in srgb, var(--hue-orang
 /* ----- วิดเจ็ตตารางสอนหน้าแรก (ใต้การ์ดสภาพอากาศ) · สีรายการส่งผ่าน --w ----- */
 .ttw-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin-bottom: 10px; }
 .ttw-head .card-title { margin: 0 0 2px; }
-.ttw-days { width: 100%; min-height: 48px; margin: 4px 0 12px; }
-.ttw-days .theme-opt { flex: 1 1 0; justify-content: center; padding-inline: 8px; }
-.ttw-days .theme-opt.is-today::after { content: ''; position: absolute; bottom: 5px; left: 50%; width: 5px; height: 5px; margin-left: -2.5px; border-radius: 50%; background: var(--hue-orange); }
+.ttw-days { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; width: 100%; margin: 4px 0 12px; }
+.ttw-dy { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 8px 0; border: 1px solid var(--border); border-radius: var(--radius-ui); background: var(--card); color: var(--ink); font: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; transition: background .15s ease, border-color .15s ease, transform .12s ease; }
+.ttw-dy small { font-size: 13px; color: var(--ink-soft); }
+.ttw-dy b { font-size: 18px; line-height: 1.2; }
+.ttw-dy i { width: 6px; height: 6px; border-radius: 50%; background: var(--primary-solid); visibility: hidden; }
+.ttw-dy.has i { visibility: visible; }
+.ttw-dy.is-today b { color: var(--primary-dark); }
+.ttw-dy:active { transform: scale(.96); }
+.ttw-dy:focus-visible { outline: 3px solid var(--primary); outline-offset: 2px; }
+.ttw-dy[aria-pressed="true"] { background: var(--primary-solid); border-color: var(--primary-solid); }
+.ttw-dy[aria-pressed="true"] small, .ttw-dy[aria-pressed="true"] b { color: var(--on-primary); }
+.ttw-dy[aria-pressed="true"] i { background: var(--on-primary); }
 .ttw-list { display: flex; flex-direction: column; gap: 8px; }
-.ttw-item { display: grid; grid-template-columns: 96px minmax(0, 1fr) auto auto; align-items: center; gap: 12px; padding: 10px 14px; border-radius: var(--radius-m); background: var(--w); color: var(--on-w); }
-.ttw-item.is-now { box-shadow: 0 0 0 2px var(--card), 0 0 0 4px var(--w); }
-.ttw-item .badge { background: var(--card); }
+/* การ์ดคาบ: พื้นขาว แถบสีวิชาชิดซ้าย · ตอนนี้ = สีหลักทึบ · ถัดไป = กรอบสีหลัก · เสร็จแล้ว = หรี่ */
+.ttw-item { display: grid; grid-template-columns: 96px minmax(0, 1fr) auto auto; align-items: center; gap: 12px; padding: 10px 14px; border: 1px solid var(--border); border-radius: var(--radius-ui); background: var(--card); box-shadow: inset 5px 0 0 var(--w); color: var(--ink); }
+.ttw-item.is-now { border-color: var(--primary-solid); background: var(--primary-solid); box-shadow: none; color: var(--on-primary); }
+.ttw-item.is-next { border-color: var(--primary-solid); box-shadow: inset 0 0 0 1px var(--primary-solid), inset 5px 0 0 var(--w); }
+.ttw-item.is-past { opacity: .55; }
+.ttw-item.is-now .badge { background: var(--card); }
 .ttw-item.is-act { cursor: pointer; }
-.ttw-item.is-act:hover { filter: brightness(1.08); }
+.ttw-item.is-act:hover { border-color: var(--primary-solid); }
 .ttw-item.is-act:focus-visible { outline: 3px solid var(--primary); outline-offset: 2px; }
-.ttw-go { grid-column: 4; width: 18px; height: 18px; color: color-mix(in srgb, var(--on-w) 78%, var(--w)); }
+.ttw-go { grid-column: 4; width: 18px; height: 18px; color: var(--ink-soft); }
+.ttw-item.is-now .ttw-go, .ttw-item.is-now .ttw-time span, .ttw-item.is-now .ttw-meta { color: color-mix(in srgb, var(--on-primary) 82%, transparent); }
 .ttw-time { display: flex; flex-direction: column; line-height: 1.4; }
-.ttw-time b { font-size: 13.5px; color: var(--on-w); }
-.ttw-time span { font-size: 12px; color: color-mix(in srgb, var(--on-w) 78%, var(--w)); }
+.ttw-time b { font-size: 13.5px; }
+.ttw-time span { font-size: 12px; color: var(--ink-soft); }
 .ttw-info { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
-.ttw-title { font-size: 14px; font-weight: 700; color: var(--on-w); overflow-wrap: anywhere; }
-.ttw-meta { font-size: 12.5px; color: color-mix(in srgb, var(--on-w) 78%, var(--w)); }
+.ttw-title { font-size: 14px; font-weight: 700; overflow-wrap: anywhere; }
+.ttw-meta { font-size: 12.5px; color: var(--ink-soft); }
 .ttw-empty { padding: 20px 8px; text-align: center; font-size: 13.5px; color: var(--ink-soft); }
 @media (max-width: 480px) {
   .ttw-item { position: relative; grid-template-columns: 84px minmax(0, 1fr); }
