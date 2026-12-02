@@ -706,8 +706,8 @@ table.sheet :is(th, td).sticky-right-2 { right: 0; width: var(--r2-w); min-width
    ความกว้างตอนพัก (--iw) ตอนขยาย (--ow) และช่องชื่อหน้า (--pw) js/island.js วัดจากเนื้อหาจริงแล้วใส่ให้ · วันที่แสดงตลอด (หน้าหลัก/ชิปจับเวลา/ชิปคาบ/ออฟไลน์) */
 .island {
   --island-h: 46px; --island-t: .55s cubic-bezier(.3, 1.4, .5, 1);
-  --ir: 16px; /* ระยะจากขอบขวาจอถึงแคปซูล (js/island.js ปรับให้พ้นไอคอนอากาศ) */
-  position: fixed; top: calc(env(safe-area-inset-top, 0px) + 10px); right: var(--ir); z-index: 80;
+  --ir: 16px; /* ระยะจากขอบขวาจอถึงแคปซูล · --it = ระยะจากขอบบนจอ (ไม่ตั้ง = ใต้ safe-area 10px) — js/island.js ตั้งทั้งคู่ให้ตรงแนวไอคอนอากาศในหน้าหลัก */
+  position: fixed; top: var(--it, calc(env(safe-area-inset-top, 0px) + 10px)); right: var(--ir); z-index: 80;
   display: flex; align-items: center; justify-content: center; overflow: hidden;
   width: var(--iw, 132px); max-width: calc(100vw - var(--ir) - 16px); height: var(--island-h); border-radius: var(--radius-ui);
   background: var(--island-bg); color: var(--island-fg); pointer-events: none;
@@ -1827,7 +1827,7 @@ button.brand:hover .mark { transform: rotate(-6deg) scale(1.04); }
 
 /* ----- ขยายตามหน้าจอ: ใช้พื้นที่เต็ม ไม่เหลือขอบว่างสองข้าง ----- */
 @media (min-width: 861px) {
-  .main { max-width: none; margin: 0; padding: 52px clamp(24px, 3vw, 72px) 64px; }
+  .main { max-width: none; margin: 0; padding: 20px clamp(16px, 2vw, 40px) 64px; }
 }
 @media (min-width: 1360px) {
   /* แถว 1: ซ้าย = วิดเจ็ตเวลา+อากาศ · ขวา = แบนเนอร์แมว (ขยายใหญ่ ความสูงเท่ากัน)

@@ -107,14 +107,23 @@ const IslandUI = (() => {
   // ที่ว่างให้แคปซูลบนจอแคบ = กว้างจอ − ระยะขอบขวา (--ir) − 64px เว้นปุ่มเมนูมุมซ้าย (ตรงกับ max-width ของ .island ใน style.css)
   const irNow = () => parseFloat(el.style.getPropertyValue('--ir')) || 16;
   const availW = () => Math.max(0, (window.innerWidth || 0) - irNow() - 64);
-  // ขวาบน: เว้นที่ไอคอนอากาศ (.hero-wx) ในหน้าหลัก — วัดจากตำแหน่งจริง ไม่มีไอคอน = ชิดขอบ 16px
+  // ขวาบน: จัดแนวเดียวกับไอคอนอากาศ (.hero-wx) ในหน้าหลัก — ซ้ายมือของไอคอน (--ir) และบนเท่าไอคอน (--it · ไอคอนค้างตามการเลื่อน จึงวัดซ้ำตอนเลื่อน)
+  // ไม่มีไอคอน (หน้าอื่น) = ชิดขอบขวา 16px · บน 10px ใต้ safe-area (ค่าเริ่มต้นใน CSS)
   function dock() {
     const wx = document.querySelector('.hero-wx');
     const r = wx && wx.getBoundingClientRect();
-    const ir = r && r.width ? Math.max(16, Math.round((window.innerWidth || 0) - r.left + 10)) : 16;
-    if (ir !== irNow()) { el.style.setProperty('--ir', ir + 'px'); return true; }
-    return false;
+    const has = !!(r && r.width);
+    const ir = has ? Math.max(16, Math.round((window.innerWidth || 0) - r.left + 10)) : 16;
+    const it = has ? Math.max(0, Math.round(r.top)) : null;
+    let ch = false;
+    if (ir !== irNow()) { el.style.setProperty('--ir', ir + 'px'); ch = true; }
+    if (it === null) { if (el.style.getPropertyValue('--it')) { el.style.removeProperty('--it'); ch = true; } }
+    else if (el.style.getPropertyValue('--it') !== it + 'px') { el.style.setProperty('--it', it + 'px'); ch = true; }
+    return ch;
   }
+  let dockRaf = 0;
+  const dockSoon = () => { if (!dockRaf && typeof requestAnimationFrame === 'function') dockRaf = requestAnimationFrame(() => { dockRaf = 0; dock(); }); };
+  window.addEventListener('scroll', dockSoon, { passive: true, capture: true });
   // ความกว้างจริงแบบทศนิยม: offsetWidth ปัดเป็นจำนวนเต็ม ค่าที่ล็อกไว้จึงอาจต่ำกว่าข้อความจริงไม่ถึง 1px → แคปซูลขยับ 1px ตอนข้อความสั้นลง · jsdom ไม่มี layout (rect = 0) จึงถอยไปใช้ offsetWidth
   const fw = n => Math.max(n.offsetWidth, n.getBoundingClientRect().width);
   const slotEl = () => (pageKey ? layers[activeLayer].querySelector('.pg-name') : null);   // ช่องข้อความของชั้นที่แสดงอยู่
