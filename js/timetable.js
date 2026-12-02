@@ -1,9 +1,3 @@
-  const weekStart = ttwWeekStart(first);
-  daysEl.innerHTML = TT_DAYS.map(([n, name]) => {
-    const d = new Date(weekStart); d.setDate(weekStart.getDate() + n - 1);
-    return `<button type="button" class="dy${n === first.getDay() ? ' is-today' : ''}" data-day="${n}" aria-pressed="${n === day}" aria-label="${name} ที่ ${d.getDate()}"><small>${TT_SHORT_DAY[n].replace('.', '')}</small><b>${d.getDate()}</b><i></i></button>`;
-  }).join('');
-
 // ==========================================================================
 // ตารางสอน — แท็บ "ตารางสอน" ในหน้าข้อมูลส่วนตัว (js/profile.js เรียก renderTimetableTab)
 // เก็บแยกตามปีการศึกษา/ภาคเรียน: users/{uid}/timetable/{ปี}-{ภาค}  เช่น "2569-1" = ปีการศึกษา 2569 ภาคเรียนที่ 1
@@ -935,24 +929,19 @@ function ttwWeekStart(now) { // วันจันทร์ของสัปด
 function ttwItemHtml(e, periods, tag, courseIds) {
   const start = periods[e.period].start, end = periods[e.period + e.span - 1].end;
   const label = e.span > 1 ? `คาบ ${e.period + 1}-${e.period + e.span}` : `คาบ ${e.period + 1}`;
-  const subject = [e.code, e.title].filter(Boolean).join(' ');
-  // แถวบน = ห้อง/ชั้น (ถ้าไม่มี ใช้ชื่อวิชา) · แถวล่าง = วิชา · คาบ · ห้องเรียน (ไม่เกิน 2 บรรทัด ตัดด้วย … ถ้าที่ไม่พอ)
-  const main = e.cls || subject;
-  const meta = [e.cls ? subject : '', label, e.room && 'ห้อง ' + e.room].filter(Boolean).map(escapeHtml).join(' · ');
-  const badge = tag === 'now' ? '<span class="ttw-tag">ตอนนี้</span>'
-    : tag === 'next' ? '<span class="ttw-tag">ถัดไป</span>'
-    : tag === 'ps' ? '<span class="ttw-tag">เสร็จแล้ว</span>' : '';
+  const meta = [e.cls, e.room && 'ห้อง ' + e.room].filter(Boolean).map(escapeHtml).join(' · ');
+  const badge = tag === 'now' ? '<span class="badge badge-success">กำลังสอน</span>'
+    : tag === 'next' ? '<span class="badge badge-neutral">ถัดไป</span>' : '';
   // วิดเจ็ตหน้าแรกไม่มีการแก้ไข: คาบที่ผูกกับรายวิชากดทั้งกรอบ = ไปหน้าบันทึกคะแนน · คาบอื่น (กิจกรรม/พิมพ์เอง) แสดงอย่างเดียว
   // แก้ตารางได้ที่ ข้อมูลส่วนตัว → ตารางสอน (ปุ่ม "ดูทั้งสัปดาห์")
   const id = escapeHtml(e.id), link = ttLinkable(e, courseIds);
   const act = link ? ` role="link" tabindex="0" data-ttw-score="${id}" aria-label="ไปหน้าบันทึกคะแนน ${escapeHtml(e.title)}" title="ไปหน้าบันทึกคะแนน"` : '';
   const go = link ? '<svg class="ttw-go" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>' : '';
-  const cls = (link ? ' is-act' : '') + (tag === 'now' ? ' is-now' : tag === 'next' ? ' is-next' : tag === 'ps' ? ' is-past' : '');
   return `
-    <div class="ttw-item${cls}"${act}>
-      <div class="ttw-time"><b>${start}</b><span>${end}</span></div>
+    <div class="ttw-item${link ? ' is-act' : ''}${tag === 'now' ? ' is-now' : ''}" style="--w:var(--hue-${e.hue})"${act}>
+      <div class="ttw-time"><b>${label}</b><span>${start} - ${end}</span></div>
       <div class="ttw-info">
-        <span class="ttw-title">${escapeHtml(main)}</span>
+        <span class="ttw-title">${escapeHtml([e.code, e.title].filter(Boolean).join(' '))}</span>
         ${meta ? `<span class="ttw-meta">${meta}</span>` : ''}
       </div>
       ${badge}${go}
@@ -998,8 +987,7 @@ async function initTimetableWidget(root) {
     const today = now.getDay() === day;
     const { nowIdx, nextIdx } = today ? ttFindNowNext(entries, tt.periods, nowMin) : { nowIdx: -1, nextIdx: -1 };
     const courseIds = Array.isArray(AppState.courses) ? new Set(AppState.courses.map(c => c.id)) : null; // หน้าแรกโหลดรายวิชาไว้แล้ว · ถ้ายังไม่มีให้ตรวจตอนกด
-    const isPast = e => today && nowMin >= ttMin(tt.periods[e.period + e.span - 1].end);
-    listEl.innerHTML = entries.map((e, i) => ttwItemHtml(e, tt.periods, i === nowIdx ? 'now' : i === nextIdx ? 'next' : isPast(e) ? 'ps' : '', courseIds)).join('');
+    listEl.innerHTML = entries.map((e, i) => ttwItemHtml(e, tt.periods, i === nowIdx ? 'now' : i === nextIdx ? 'next' : '', courseIds)).join('');
   };
 
   const openScores = id => { const entry = tt && tt.entries.find(x => x.id === id); if (entry) ttOpenScores(entry); };
