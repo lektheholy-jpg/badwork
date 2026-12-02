@@ -1161,7 +1161,7 @@ table.sheet tbody tr:nth-child(even) td.grp-sub-total { background: var(--col-co
 /* ----- พื้นที่เนื้อหา: ไม่มีกระดาษ ไม่มีสันหนังสือ ----- */
 
 /* ----- หัวเรื่องใหญ่ชิดซ้ายแบบ One UI ----- */
-.page-header { text-align: left; border-bottom: none; padding: 20px 0 0; margin-bottom: 24px; }
+.page-header { text-align: left; border-bottom: none; padding: 20px 56px 0 0; margin-bottom: 24px; }  /* ขวา 56px = เว้นที่วงกลม Island (46px + ขอบ) ไม่ให้ทับปุ่มมุมขวาของหัวหน้า */
 .page-header h1 { font-size: 34px; font-weight: 700; line-height: 1.35; letter-spacing: 0; color: var(--on-bg); text-shadow: 0 0 8px var(--on-bg-halo); }
 .page-header .sub { font-style: normal; font-size: 15px; color: var(--on-bg-soft); margin-top: 6px; }
 /* หัวข้อย่อยของส่วนในหน้า (นอกการ์ด) = .section-title · หัวข้อในการ์ด = .card-title (ระยะห่างใส่ u-mb-* ตามบริบท) */
