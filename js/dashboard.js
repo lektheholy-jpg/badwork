@@ -178,7 +178,6 @@ async function loadCoursesWithGrades({ force = false } = {}) {
 // หน้าแรก (ดีไซน์ใหม่): หัวทักทาย + ท้องฟ้าฟองห้อง + ความคืบหน้า + โน้ต
 //   ฟองห้อง = ห้องที่ยังบันทึกคะแนนไม่ครบมากสุด (สูงสุด 5 ห้อง) · สีตามความคืบหน้า
 // ==========================================================================
-const HERO_ICON_PLUS = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>';
 const HERO_ICON_CAL = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16v14H4zM4 10h16M8 3v4M16 3v4"/></svg>';
 
 function heroGreeting() {
@@ -235,7 +234,6 @@ function buildHeroHtml(sectionCards) {
         </div>
       </header>
       <div class="hero-sky">
-        <button type="button" class="hero-go" data-go="scores-page">${HERO_ICON_PLUS}จดคะแนน</button>
         <div class="hero-cl c1"></div><div class="hero-cl c2"></div><div class="hero-cl c3"></div>
         <div class="hero-say">${escapeHtml(say)}</div>
         ${bubbles}
@@ -288,7 +286,7 @@ async function renderDashboard() {
     ${buildHeroHtml(sectionCards)}
     <section class="card card-pad tt-widget" id="tt-widget" aria-label="ตารางสอน">
       <div class="ttw-head">
-        <div><h2 class="card-title">ตารางสอน</h2><div class="u-note-sm" id="ttw-sub"></div></div>
+        <div><h2 class="card-title">ตารางสอน</h2></div>
         <button type="button" class="btn btn-ghost btn-sm" data-ttw-go>ดูทั้งสัปดาห์</button>
       </div>
       <div class="ttw-days" id="ttw-days" role="group" aria-label="เลือกวัน"></div>

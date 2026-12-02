@@ -109,7 +109,7 @@ const periods = [{ start: '08:00', end: '08:50' }, { start: '08:50', end: '09:40
   console.log('วิดเจ็ตหน้าแรก: อ่านอย่างเดียว กดไปบันทึกคะแนน');
   const e7 = makeEnv({ [key]: { periods, entries: [entry(), entry({ id: 'e2', day: 1, period: 1, kind: 'activity', title: 'โฮมรูม', courseId: '' })] } }, { courses: [{ id: 'c1' }] });
   const root = e7.document.getElementById('root');
-  root.innerHTML = '<div id="ttw-sub"></div><div id="ttw-days"></div><div id="ttw-list"></div>';
+  root.innerHTML = '<div id="ttw-days"></div><div id="ttw-list"></div>';
   // บังคับวันจันทร์เพื่อให้มีคาบแสดง
   await run(e7, `(async () => { const R = document.getElementById('root'); await initTimetableWidget(R); R.querySelector('[data-day="1"]').click(); })()`);
   const items = root.querySelectorAll('.ttw-item');
@@ -117,7 +117,6 @@ const periods = [{ start: '08:00', end: '08:50' }, { start: '08:50', end: '09:40
   ok(root.querySelectorAll('.tt-edit, [data-ttw-edit]').length === 0, 'ไม่มีปุ่มแก้ไข/ดินสอในวิดเจ็ต');
   ok(root.querySelectorAll('[data-ttw-score]').length === 1, 'เฉพาะคาบที่ผูกวิชากดไปบันทึกคะแนนได้');
   ok(!items[1].hasAttribute('role') && !items[1].classList.contains('is-act'), 'กิจกรรมแสดงอย่างเดียว กดไม่ได้');
-  ok(root.querySelector('#ttw-sub').textContent.includes('ภาคเรียนที่ 1/2569'), 'หัวบอกภาคเรียน');
   ok(e7.writes.length === 0, 'วิดเจ็ตไม่เขียนข้อมูลใดๆ');
 
   console.log(`\nผลรวม: ผ่าน ${pass}, ไม่ผ่าน ${fail}`);

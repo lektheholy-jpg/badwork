@@ -1693,8 +1693,6 @@ button.brand:hover .mark { transform: rotate(-6deg) scale(1.04); }
 .hero-cl.c1 { left: -12%; bottom: -120px; width: 58%; height: 210px; }
 .hero-cl.c2 { left: 30%; bottom: -150px; width: 50%; height: 210px; }
 .hero-cl.c3 { right: -14%; bottom: -110px; width: 56%; height: 200px; }
-.hero-go { position: absolute; left: clamp(18px, 1.4cqi, 32px); top: clamp(12px, 1cqi, 24px); z-index: 3; display: inline-flex; align-items: center; gap: 6px; padding: clamp(5px, .45cqi, 9px) clamp(16px, 1.3cqi, 26px); border: none; border-radius: var(--radius-xs); background: var(--primary-solid); color: var(--on-primary); font: 700 clamp(14px, 1.05cqi, 20px) var(--font-head); cursor: pointer; }
-.hero-go svg { width: 1.15em; height: 1.15em; }
 .hero-say { position: absolute; left: calc(50% + var(--cat) * .42); bottom: calc(var(--cat) + var(--cat-b) - 10px); z-index: 3; max-width: 40%; padding: 7px 12px; border-radius: 16px 16px 16px 4px; background: var(--card); box-shadow: 0 4px 12px var(--shadow-ink-sm); font-size: clamp(13px, 1cqi, 20px); font-weight: 500; color: var(--ink); }
 .hero-cat { position: absolute; left: 50%; bottom: var(--cat-b); z-index: 3; display: grid; place-items: center; width: var(--cat); height: var(--cat); transform: translateX(-50%); }  /* ไม่มีกล่องพื้นหลัง — ใช้เส้นขอบสีเดียวกับเส้นรูปพระรอบตัวพระที่ img แทน */
 .hero-cat img { --ol: clamp(2.5px, .22cqi, 4.5px); width: 84%; height: auto; aspect-ratio: 1; filter: drop-shadow(var(--ol) 0 0 var(--monk-line)) drop-shadow(calc(var(--ol) * -1) 0 0 var(--monk-line)) drop-shadow(0 var(--ol) 0 var(--monk-line)) drop-shadow(0 calc(var(--ol) * -1) 0 var(--monk-line)) drop-shadow(0 4px 8px var(--shadow-ink-sm)); }  /* เส้นขอบนอกสีเดียวกับเส้นรูปพระ ให้เด่นจากพื้นหลัง */
@@ -1720,7 +1718,6 @@ button.brand:hover .mark { transform: rotate(-6deg) scale(1.04); }
   .hero-top { min-height: 72px; padding: 12px 66px 12px 70px; }
   .hero-hi h1 { font-size: 20px; }
   .hero-av { left: 12px; top: 13px; width: 46px; height: 46px; font-size: 18px; }
-  .hero-go { left: 14px; }
   .hero-bb.p1 { left: 4%; top: 96px; }
   .hero-bb.p2 { left: 38%; top: 118px; }
   .hero-bb.p3 { left: 72%; top: 96px; }

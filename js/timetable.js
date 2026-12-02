@@ -961,7 +961,7 @@ function ttFindNowNext(entries, periods, nowMin) {
 }
 
 async function initTimetableWidget(root) {
-  const daysEl = root.querySelector('#ttw-days'), listEl = root.querySelector('#ttw-list'), subEl = root.querySelector('#ttw-sub');
+  const daysEl = root.querySelector('#ttw-days'), listEl = root.querySelector('#ttw-list');
   const first = new Date();
   let day = first.getDay(); // เริ่มที่วันนี้ (เสาร์-อาทิตย์ก็เลือกได้ — แสดงว่าไม่มีคาบ)
   let tt = AppState.timetable || null; // { term, periods, entries } ของภาคเรียนที่ใช้งานอยู่ (ttResolveActive)
@@ -983,7 +983,6 @@ async function initTimetableWidget(root) {
     const date = ttwWeekStart(now); date.setDate(date.getDate() + day);
     const entries = [...ttLayoutDay(tt.entries, day).values()].sort((a, b) => a.period - b.period);
     const teach = entries.filter(e => e.kind === 'class').reduce((s, e) => s + e.span, 0);
-    subEl.textContent = `${ttTermLabel(tt.term)} · วัน${TTW_WEEKDAY[day]}ที่ ${date.getDate()} ${TT_MONTHS[date.getMonth()]}` + (teach ? ` · สอน ${teach} คาบ` : '');
 
     if (!tt.entries.length) {
       listEl.innerHTML = `<div class="ttw-empty">ยังไม่ได้ตั้งตารางสอนของ${ttTermLabel(tt.term)}<br><button type="button" class="btn btn-primary btn-sm u-mt-12" data-ttw-go>ตั้งตารางสอน</button></div>`;
