@@ -1,4 +1,5 @@
-// หน้าตั้งค่า 2 แท็บ (รูปแบบหน้าเว็บ · เกี่ยวกับ) + รายการพื้นหลังที่คัดให้ไม่ซ้ำโทน (js/app.js: SETTINGS_TABS · BG_SHOWN · bgShownGroupsHtml)
+// หน้าตั้งค่า 2 แท็บ (รูปแบบหน้าเว็บ · เกี่ยวกับ) — แท็บรูปแบบหน้าเว็บเหลือเฉพาะโหมดสี สว่าง/มืด/ตามระบบ (js/app.js: SETTINGS_TABS · settingsLookHtml · bindSettingsLook)
+//   ระบบธีมที่ผู้ใช้สร้างเอง (พื้นหลัง/สีหลัก/ความโปร่งใส/ชุดตั้งค่าของฉัน) ถูกถอดออกแล้ว · ธีมสำเร็จรูปให้เลือกจะเพิ่มภายหลัง
 // วิธีรัน: node tests/settings-tabs.test.js
 const fs = require('fs'), path = require('path');
 const { JSDOM } = require('jsdom');
@@ -16,68 +17,48 @@ w.eval(read('js/theme.js'));
 const src = read('js/app.js');
 const grab = (startRe, endRe) => { const a = src.search(startRe); const b = src.slice(a).search(endRe); return src.slice(a, a + b); };
 const code = [
-  grab(/function bgGroupHtml/, /\/\/ -{10} พื้นหลังกำหนดเอง/),
-  grab(/const LOOK_COLORS/, /\nconst LOOK_SLIDERS/),
-  grab(/const SETTINGS_TABS/, /\nfunction settingsLookHtml/)
+  grab(/const SETTINGS_TABS/, /\nfunction settingsLookHtml/),
+  grab(/function settingsLookHtml/, /\n\/\/ -{10} ติดตั้งแอป/),
+  grab(/function bindSettingsLook/, /\nfunction renderSettings/)
 ].join('\n');
 w.icon = () => '';
 w.escapeHtml = s => String(s);
-w.eval(code + '\nwindow.__t = { SETTINGS_TABS, BG_SHOWN, bgShownGroupsHtml, LOOK_COLORS };');
+w.initNavPill = () => {};
+w.eval(code + '\nwindow.__t = { SETTINGS_TABS, settingsLookHtml, bindSettingsLook };');
 const t = w.__t;
 
 console.log('แท็บ');
 ok(t.SETTINGS_TABS.length === 2 && t.SETTINGS_TABS.map(x => x[0]).join() === 'look,about', 'มี 2 แท็บ: look (รูปแบบหน้าเว็บ) และ about (เกี่ยวกับ)', t.SETTINGS_TABS);
 
-console.log('พื้นหลังที่โชว์');
-const known = new Set(['default']);
-Object.values(w.BG_OPTIONS).forEach(g => g.forEach(([id]) => known.add(id)));
-const shown = [].concat(...t.BG_SHOWN.map(g => g[1]));
-ok(shown.every(id => known.has(id) && (id === 'default' || !!w.presetBgCss(id))), 'ทุกชุดที่โชว์มีใน BG_OPTIONS และสร้าง CSS ได้');
-ok(shown.length === new Set(shown).size, 'ไม่มีชุดซ้ำในรายการ');
-const total = Object.values(w.BG_OPTIONS).reduce((n, g) => n + g.length, 1);
-ok(shown.length < total && shown.length <= 16, 'จำนวนชุดที่โชว์น้อยลงจากเดิม (' + shown.length + ' จาก ' + total + ')');
-ok(w.document.createElement('div') && (() => { const d = w.document.createElement('div'); d.innerHTML = t.bgShownGroupsHtml(); return d.querySelectorAll('.bg-opt[data-bg-pref]').length === shown.length; })(), 'วาดช่องครบตามรายการ (ค่าปัจจุบันเป็น default)');
+console.log('รูปแบบหน้าเว็บ (เหลือเฉพาะโหมดสี)');
+const view = w.document.createElement('div');
+view.innerHTML = t.settingsLookHtml();
+ok(['auto', 'light', 'dark'].every(m => !!view.querySelector('.theme-opt[data-theme-pref="' + m + '"]')) && view.querySelectorAll('.theme-opt').length === 3, 'มีปุ่มโหมดสี 3 ปุ่ม: ตามระบบ / สว่าง / มืด');
+ok(!view.querySelector('[data-bg-pref],[data-bg-mode],[data-bg-pat],#bg-custom-panel,.bg-opt'), 'ไม่มีช่องเลือก/สร้างพื้นหลังแล้ว');
+ok(!view.querySelector('[data-look-color],[data-look-reset],input[type="range"],input[type="color"],#look-glass'), 'ไม่มีตัวปรับสีหลัก/ความโปร่งใส/กระจกแล้ว');
+ok(!view.querySelector('#preset-name,.preset-list,[data-preset-save]'), 'ไม่มี "ชุดตั้งค่าของฉัน" แล้ว');
+t.bindSettingsLook(view);
+const press = m => view.querySelector('.theme-opt[data-theme-pref="' + m + '"]').getAttribute('aria-pressed');
+ok(press('auto') === 'true' && press('dark') === 'false', 'เริ่มต้น: ปุ่ม "ตามระบบ" ถูกเลือก');
+view.querySelector('.theme-opt[data-theme-pref="dark"]').click();
+ok(w.getThemePref() === 'dark' && w.document.documentElement.dataset.theme === 'dark' && press('dark') === 'true' && press('auto') === 'false', 'กดโหมดมืด → ใช้ทันที และปุ่มอัปเดตสถานะ');
 
-// ผู้ใช้ที่เคยเลือกชุดที่เลิกโชว์ → ยังเห็นช่องของชุดนั้น และค่าไม่หาย
-w.setBgPref('lagoon');
-const d2 = w.document.createElement('div'); d2.innerHTML = t.bgShownGroupsHtml();
-ok(d2.querySelectorAll('.bg-opt[data-bg-pref]').length === shown.length + 1 && !!d2.querySelector('[data-bg-pref="lagoon"]'), 'ชุดเดิมที่เลิกโชว์แต่ผู้ใช้ใช้อยู่ → มีช่องเพิ่มให้เห็น');
-ok(w.getBgPref() === 'lagoon' && !!w.bgPresetCss('lagoon'), 'ค่าที่บันทึกไว้ยังใช้งานได้ตามเดิม');
-
-console.log('สีหลัก');
-const hexes = t.LOOK_COLORS.map(x => x[0]);
-ok(hexes.length === new Set(hexes).size && !hexes.includes('#0381fe'), 'ไม่มีสีน้ำเงินซ้ำกับ "ค่าเริ่มต้น"', hexes);
-
-
-// ---------- เอฟเฟกต์กระจกของการ์ด (theme.js: look.glass · style.css: :root[data-glass="on"] · firestore.rules) ----------
-console.log('เอฟเฟกต์กระจก');
-const gw = new JSDOM('<!doctype html><html><head><meta name="theme-color" content="#fff"></head><body></body></html>', { url: 'https://example.test/', runScripts: 'outside-only' }).window;
-gw.matchMedia = () => ({ matches: false, addEventListener() {} });
-gw.eval(read('js/theme.js'));
-const html = gw.document.documentElement;
-ok(html.dataset.glass === 'on' && gw.getLookPref().glass === null && gw.getLookDefaults().glass === true, 'ค่าเริ่มต้น: เปิด (data-glass="on") · ค่าที่เก็บเป็น null');
-gw.setLookPref({ glass: false });
-ok(html.dataset.glass === undefined && gw.getLookPref().glass === false && gw.getAppearance().look.glass === false, 'ปิดสวิตช์ → เอา data-glass ออก และค่าไปอยู่ใน getAppearance (ซิงค์ขึ้นบัญชี)');
-gw.setLookPref({ pc: '#7b52e6' });
-ok(html.dataset.glass === undefined, 'ปรับค่าอื่นไม่ทำให้สวิตช์กลับมาเปิดเอง');
-gw.setLookPref({ glass: true });
-ok(html.dataset.glass === 'on' && gw.getLookPref().glass === true, 'เปิดสวิตช์ → data-glass="on"');
-gw.setAppearance({ theme: 'auto', bg: 'default', look: { glass: 'yes' }, presets: '[]' });
-ok(gw.getLookPref().glass === null && html.dataset.glass === 'on', 'ค่า glass ที่ไม่ใช่ boolean จากคลาวด์ถูกกรองเป็น null (ใช้ค่าเริ่มต้น)');
-gw.setAppearance({ theme: 'auto', bg: 'default', look: { glass: false }, presets: '[]' });
-ok(html.dataset.glass === undefined, 'รับค่าปิดจากคลาวด์ได้');
-gw.saveLookPreset('ปิดกระจก'); gw.setLookPref({ glass: true }); gw.applyLookPreset(gw.getLookPresets()[0].id);
-ok(gw.getLookPref().glass === false && html.dataset.glass === undefined, 'ชุดตั้งค่าของฉันจำสวิตช์กระจกด้วย');
-gw.resetAppearance();
-ok(html.dataset.glass === 'on', 'คืนค่าเริ่มต้นทั้งหมด → กลับมาเปิด');
-
+console.log('ซอร์สไม่เหลือของระบบธีมเดิม');
 const css = read('css/style.css'), rulesTxt = read('firestore.rules');
+const gone = ['BG_OPTIONS', 'BG_SHOWN', 'bgShownGroupsHtml', 'getBgPref', 'setBgPref', 'setBgCustom', 'getLookPref', 'setLookPref', 'LookPreset', 'initBgCustom', 'initPresets', 'initLook'];
+const appSrc = src + read('js/theme.js') + read('js/auth.js');
+ok(gone.every(n => !appSrc.includes(n)), 'js/app.js · theme.js · auth.js ไม่อ้างถึงฟังก์ชันของระบบธีมเดิม', gone.filter(n => appSrc.includes(n)));
+ok(!/--bgp-|data-bg|\.bg-opt|\.bg-grid|\.preset-|\.look-sw|\.set-bg|\.set-look|\.set-preset/.test(css), 'css/style.css ไม่เหลือสไตล์ของพื้นหลัง/ชุดตั้งค่า/สีหลักที่ผู้ใช้ปรับ');
+
+// ---------- เอฟเฟกต์กระจกของการ์ด (theme.js ตั้ง data-glass="on" ตายตัว · style.css: :root[data-glass="on"]) ----------
+console.log('เอฟเฟกต์กระจก');
 const docsPart = css.slice(css.indexOf('/* @bundle docs'));
+ok(w.document.documentElement.dataset.glass === 'on', 'theme.js ตั้ง data-glass="on" ให้เป็นค่าเริ่มต้น');
 ok(/--card-bf:\s*blur\(/.test(css) && /@media \(prefers-reduced-transparency: reduce\)\s*\{\s*:root\s*\{\s*--card-bf:\s*none/.test(css), 'มีตัวแปร --card-bf และปิดเบลอเมื่อผู้ใช้ตั้ง "ลดความโปร่งใส" ในระบบ');
 ok(/@media print\s*\{\s*:root\s*\{\s*--card-bf:\s*none/.test(css), 'ปิดเบลอตอนพิมพ์');
 ok(/:root\[data-glass="on"\] \.card,[^{]*\.rec-card\s*\{[^}]*var\(--card-glass\)[^}]*backdrop-filter/.test(css), '.card / .rec-card ที่พื้นทึบ → พื้นโปร่ง + เบลอเมื่อเปิดกระจก');
 ok(/:root\[data-glass="on"\] \.doc-section/.test(docsPart) && !/:root\[data-glass="on"\] \.doc-section/.test(css.slice(0, css.indexOf('/* @bundle docs'))), 'การ์ดฟอร์มเอกสารอยู่ในบล็อก docs (ไม่ปนกับ CSS หน้าหลัก)');
-ok(/hasOnly\(\[[^\]]*'glass'[^\]]*\]\)/.test(rulesTxt) && /get\('glass', null\) is bool/.test(rulesTxt), 'firestore.rules ยอมรับ look.glass (boolean/null)');
+ok(/hasOnly\(\[[^\]]*'glass'[^\]]*\]\)/.test(rulesTxt), 'firestore.rules ยังรับ look.glass (ฟิลด์เก่าในเอกสารผู้ใช้เดิม)');
 
 // ---------- ปุ่มติดตั้งแอป (js/pwa.js: PwaInstall · js/app.js: installCardHtml / bindInstallCard) ----------
 console.log('ติดตั้งแอป');

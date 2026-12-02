@@ -34,12 +34,7 @@
   --card-glass: rgb(255 255 255 / 35%);  --card-glass-hover: rgb(255 255 255 / 50%);  /* พื้นการ์ดขาวโปร่ง ให้เห็นพื้นหลังที่ผู้ใช้เลือก (การ์ดสภาพอากาศไม่ใช้) */
   --on-bg: var(--ink);  --on-bg-soft: var(--ink-soft);  --on-bg-hover: var(--sidebar-hover);  --on-bg-halo: transparent;  --on-bg-accent: var(--primary-dark);  /* ตัวหนังสือที่วางบนพื้นหลังหน้าโดยตรง (เมนู หัวหน้า) · เปลี่ยนตามพื้นหลังที่ผู้ใช้เลือกเอง (js/theme.js) */
   --on-brand: var(--ink);  --on-brand-halo: transparent;  /* ชื่อแอป "เวรกรรม.." มุมบนซ้าย · คำนวณแยกจากบริเวณที่ตัวอักษรอยู่ */
-  --page-bg: var(--bg);  /* พื้นหลังหน้า: ค่าเริ่มต้น = --bg · ผู้ใช้เลือกสีทึบ/ไล่สีได้ที่ ตั้งค่า → พื้นหลัง (js/theme.js ตั้งค่านี้) */
-  --bgp-lemon: #FFF0A3;  --bgp-sky: #C4DAFF;  --bgp-lilac: #E4D0FF;  --bgp-mint: #CDEFD9;
-  --bgp-ocean: linear-gradient(180deg, #B9D2FF, #C9F2C4);
-  --bgp-aurora: radial-gradient(circle at 50% 24%, #C8F0B8 0, transparent 58%), linear-gradient(180deg, #9FDCF5, #B8DDF8);
-  --bgp-sunny: linear-gradient(180deg, #FFF3A0, #E4FF8F);
-  --bgp-dusk: linear-gradient(180deg, #BBD1FF, #D9C4FF);
+  --page-bg: var(--bg);  /* พื้นหลังหน้า: ค่าเริ่มต้น = --bg · ธีมสำเร็จรูปที่จะเพิ่มภายหลังกำหนดค่านี้ (ผู้ใช้สร้างเองไม่ได้) */
   --surface: #FFFFFF;  --card: #FFFFFF;
   --surface-sunken: #F6E9DC;
   --primary: #D9602F;  --primary-solid: #B8481F;  --primary-dark: #B8481F;  --primary-tint: #FFE8D0;
@@ -849,7 +844,6 @@ table.sheet :is(th, td).sticky-right-2 { right: 0; width: var(--r2-w); min-width
     box-shadow: var(--shadow);
     --on-bg: var(--ink); --on-bg-soft: var(--ink-soft); --on-bg-hover: var(--sidebar-hover); --on-bg-halo: transparent; --on-bg-accent: var(--primary-dark); --on-brand: var(--ink); --on-brand-halo: transparent;  /* ลิ้นชักลอยทับเนื้อหา ไม่ได้อยู่บนพื้นหลังหน้าโดยตรง จึงใช้สีตัวหนังสือปกติ */
   }
-  :root[data-bg="custom"] .sidebar { background: color-mix(in srgb, var(--sidebar-bg) 86%, transparent); }  /* พื้นหลังกำหนดเอง: ลิ้นชักทึบขึ้น ตัวหนังสืออ่านชัดไม่ว่าด้านหลังเป็นสีอะไร */
   #app.nav-open .sidebar { transform: translateX(0); }
   #app.nav-open .nav-overlay { display: block; }
 
@@ -1258,7 +1252,7 @@ table.sheet tbody tr:nth-child(even) td.grp-sub-total { background: var(--col-co
 .rc-pill { --seg-pill-bg: var(--w, var(--primary)); --seg-pill-shadow: none; }
 .seg-pill { position: absolute; left: 0; top: 0; z-index: 0; border-radius: var(--radius-pill); pointer-events: none; opacity: 0; background: var(--seg-pill-bg, var(--card)); box-shadow: var(--seg-pill-shadow, 0 1px 6px var(--shadow-ink-md)); transition: transform .28s cubic-bezier(.3, .9, .3, 1), width .28s cubic-bezier(.3, .9, .3, 1), height .28s cubic-bezier(.3, .9, .3, 1), background-color .28s ease, opacity .2s ease; }
 .seg-pill.no-anim { transition: none; }
-@media (prefers-reduced-motion: reduce) { .bg-opt { transition: none; } #view.view-enter, #rc-body.rc-swap, #course-tab-body.tab-swap, #profile-tab-body.tab-swap, #settings-tab-body.tab-swap, #doc-tab-body.tab-swap, #doc-tab-body.tab-swap-dim { animation: none; } #view.view-pending { transition: none; } .loader, .loader-cat, .loader-dots i, .sk, .sk-list, .sk-dash { animation: none; } #view.view-enter-fwd, #view.view-enter-back, .is-ios #view.view-enter-back { animation: none; } }
+@media (prefers-reduced-motion: reduce) { #view.view-enter, #rc-body.rc-swap, #course-tab-body.tab-swap, #profile-tab-body.tab-swap, #settings-tab-body.tab-swap, #doc-tab-body.tab-swap, #doc-tab-body.tab-swap-dim { animation: none; } #view.view-pending { transition: none; } .loader, .loader-cat, .loader-dots i, .sk, .sk-list, .sk-dash { animation: none; } #view.view-enter-fwd, #view.view-enter-back, .is-ios #view.view-enter-back { animation: none; } }
 
 /* ----- หน้าแรกแบบ One UI: หัวใหญ่ + การ์ดตัวเลขเล็กสีขาว (แทนปกหนังสือ) ----- */
 
@@ -1307,11 +1301,6 @@ table.sheet tbody tr:last-child td { border-bottom: none; }
   --bg: #1A1210;
   --island-bg: #FFFFFF;  --island-fg: #111111;  --island-shadow: rgba(255, 255, 255, .2);
   --card-glass: rgb(70 70 78 / 40%);  --card-glass-hover: rgb(70 70 78 / 56%);  /* พื้นการ์ดดำโปร่ง */
-  --bgp-lemon: #2E2A0A;  --bgp-sky: #0B1B33;  --bgp-lilac: #1E1230;  --bgp-mint: #0C2418;
-  --bgp-ocean: linear-gradient(180deg, #0F2347, #12301E);
-  --bgp-aurora: radial-gradient(circle at 50% 24%, #1C4A2C 0, transparent 58%), linear-gradient(180deg, #0A2A3C, #0B1E33);
-  --bgp-sunny: linear-gradient(180deg, #332E08, #1F2A06);
-  --bgp-dusk: linear-gradient(180deg, #0F1F3E, #25163F);
   --surface: #261C18;  --card: #261C18;
   --surface-sunken: #31241F;
   --primary: #F0803F;  --primary-solid: #E0703F;  --primary-dark: #FFB38A;  --primary-tint: #4A2415;
@@ -2143,45 +2132,8 @@ table.sheet tbody tr:nth-child(n) td.over-max { background: var(--danger-tint); 
    ========================================================================== */
 /* --glass และ --glass-blur ย้ายขึ้นรวมใน :root {} หลักแล้ว — ไม่ต้องซ้ำที่นี่ */
 
-/* ----- ตั้งค่า → พื้นหลัง: ช่องเลือกสีทึบ/ไล่สี (js/app.js renderSettings · ค่าเก็บใน js/theme.js) ----- */
-.bg-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(72px, 1fr)); gap: 10px; margin-top: 10px; }
-.bg-opt { position: relative; aspect-ratio: 3 / 4; padding: 0; border: 2px solid var(--border); border-radius: var(--radius-m); background: var(--sw); cursor: pointer; transition: transform .12s ease, border-color .2s ease; }
-.bg-opt:active { transform: scale(.96); }
-.bg-opt:focus-visible { outline: 3px solid var(--primary); outline-offset: 2px; }
-.bg-opt[aria-pressed="true"] { border-color: var(--primary); }
-.bg-opt .bg-check { position: absolute; right: 8px; bottom: 8px; display: none; align-items: center; justify-content: center; width: 24px; height: 24px; border-radius: 50%; background: var(--primary-solid); color: var(--on-primary); }
-.bg-opt[aria-pressed="true"] .bg-check { display: flex; }
-.bg-opt .bg-check .ico { width: 16px; height: 16px; }
-.bg-opt-default { --sw: var(--bg); }
-
-/* ----- ตั้งค่า → พื้นหลังกำหนดเอง (สีเดียว / ไล่สี / ลาย) · ตัวควบคุมสร้างใน js/app.js · การคำนวณสีอยู่ที่ js/theme.js ----- */
-.bg-preview { height: 84px; margin-top: 12px; border: 2px solid var(--border); border-radius: var(--radius-m); background: var(--page-bg); }
-.bg-field { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 12px; font-size: 14px; font-weight: 600; }
-.bg-color-wrap { display: flex; align-items: center; gap: 8px; }
-.bg-color { -webkit-appearance: none; appearance: none; width: 52px; height: 36px; padding: 0; border: 2px solid var(--border); border-radius: var(--radius-pill); background: none; overflow: hidden; cursor: pointer; }
-.bg-color::-webkit-color-swatch-wrapper { padding: 0; }
-.bg-color::-webkit-color-swatch { border: none; border-radius: var(--radius-pill); }
-.bg-color::-moz-color-swatch { border: none; border-radius: var(--radius-pill); }
-.bg-color:focus-visible { outline: 3px solid var(--primary); outline-offset: 2px; }
-.bg-hex { width: 64px; font-family: var(--font-mono); font-size: 12px; font-weight: 500; color: var(--ink-soft); text-transform: uppercase; }
-.bg-slider { margin-top: 12px; font-size: 14px; font-weight: 600; }
-.bg-slider-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-.bg-slider-val { font-family: var(--font-mono); font-size: 12px; font-weight: 500; color: var(--ink-soft); }
-.bg-range { width: 100%; margin: 6px 0 0; accent-color: var(--primary-solid); cursor: pointer; }
-.bg-opt-pat { aspect-ratio: 1 / 1; }
-.bg-opt-pat .bg-check { top: 6px; right: 6px; bottom: auto; width: 20px; height: 20px; }
-.bg-cap { position: absolute; left: 6px; bottom: 6px; max-width: calc(100% - 12px); padding: 0 8px; border-radius: var(--radius-pill); background: var(--card); color: var(--ink); font-size: 11px; font-weight: 600; line-height: 1.7; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-
-/* ----- หน้าตั้งค่า 2 แท็บ: รูปแบบหน้าเว็บ (ธีม·สีหลัก·ชุดของฉัน ซ้าย / พื้นหลัง ขวา) · เกี่ยวกับ (เวอร์ชัน|บัญชี แล้วความเป็นส่วนตัวเต็มแถว) · มือถือ 1 คอลัมน์ ----- */
+/* ----- หน้าตั้งค่า 2 แท็บ: รูปแบบหน้าเว็บ (โหมดสี) · เกี่ยวกับ (เวอร์ชัน|บัญชี แล้วความเป็นส่วนตัวเต็มแถว) · มือถือ 1 คอลัมน์ ----- */
 .settings-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; align-items: start; }
-.look-swatches { display: flex; flex-wrap: wrap; gap: 10px; padding: 4px; margin-top: 6px; }
-.look-sw { position: relative; width: 38px; height: 38px; padding: 0; border: 2px solid var(--border); border-radius: 50%; background: var(--sw); cursor: pointer; transition: transform .12s ease, border-color .2s ease; }
-.look-sw:active { transform: scale(.92); }
-.look-sw:focus-visible { outline: 3px solid var(--primary); outline-offset: 3px; }
-.look-sw[aria-pressed="true"] { border-color: var(--ink); }
-.look-sw .bg-check { position: absolute; inset: 0; display: none; align-items: center; justify-content: center; color: var(--white); }
-.look-sw[aria-pressed="true"] .bg-check { display: flex; }
-.look-sw .bg-check .ico { width: 18px; height: 18px; }
 .settings-grid > .card { margin: 0; min-width: 0; }
 .settings-grid .card-title { margin: 0 0 4px; }
 .settings-profile { display: flex; align-items: center; gap: 12px; margin: 10px 0 14px; min-width: 0; }
@@ -2197,23 +2149,17 @@ table.sheet tbody tr:nth-child(n) td.over-max { background: var(--danger-tint); 
 .set-install { margin-bottom: 14px; }
 .install-steps { margin: 12px 0 0; padding-left: 22px; display: grid; gap: 6px; font-size: 14px; line-height: 1.6; }
 @media (min-width: 861px) {
-  .settings-grid-look { grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); grid-template-rows: auto auto 1fr; grid-template-areas: "theme bg" "look bg" "preset bg"; gap: 16px; }
   .settings-grid-info { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-areas: "about acct" "priv priv"; gap: 16px; }
   .set-about { grid-area: about; }
   .set-acct { grid-area: acct; }
-  .set-theme { grid-area: theme; }
-  .set-bg { grid-area: bg; }
-  .set-look { grid-area: look; }
-  .set-preset { grid-area: preset; }
   .set-priv { grid-area: priv; }
 }
 @media (max-width: 480px) {
   .settings-grid .theme-seg { width: 100%; margin-inline: 0; }
   .settings-grid .theme-opt { flex: 1 1 0; justify-content: center; padding-inline: 8px; }
   .settings-actions .btn { flex: 1 1 100%; justify-content: center; }
-  .bg-grid { grid-template-columns: repeat(auto-fill, minmax(64px, 1fr)); }
 }
-/* ----- เอฟเฟกต์กระจกของการ์ด (สวิตช์: ตั้งค่า → รูปแบบหน้าเว็บ → ความโปร่งใส · js/theme.js ตั้ง data-glass บน :root) -----
+/* ----- เอฟเฟกต์กระจกของการ์ด (js/theme.js ตั้ง data-glass="on" บน :root ตายตัว · ไม่มีสวิตช์ให้ผู้ใช้แล้ว) -----
    การ์ดส่วนใหญ่มีพื้น --card-glass โปร่งอยู่แล้ว (สี/ความโปร่งใสปรับที่ตั้งค่า) · ที่นี่เพิ่มเบลอ + เพิ่มความสดของสีที่ลอดผ่าน
    และให้ .card / .rec-card ที่พื้นทึบเป็นพื้นโปร่งเหมือนกัน · ฟอร์มเอกสาร (.doc-section ฯลฯ) อยู่ในบล็อก docs ท้ายไฟล์ */
 :root[data-glass="on"] .section-card, :root[data-glass="on"] .stat-card, :root[data-glass="on"] .chart-card, :root[data-glass="on"] .course-row,
@@ -2486,24 +2432,6 @@ table.tt tr.is-today td.tt-cell { background: color-mix(in srgb, var(--hue-orang
 @media (max-width: 860px) { .to-top { right: 16px; bottom: calc(82px + env(safe-area-inset-bottom, 0px)); } } /* พ้นแถบเมนูล่าง */
 @media (prefers-reduced-motion: reduce) { .to-top { transition: none; } }
 @media print { .to-top { display: none; } }
-
-/* ----- ตั้งค่า → ชุดตั้งค่าของฉัน (preset พื้นหลัง/สีหลัก/ความโปร่งใส) · js/app.js presetsHtml + initPresets ----- */
-.preset-save { display: flex; align-items: flex-start; gap: 8px; margin-top: 12px; }
-.preset-save .field { flex: 1 1 auto; min-width: 0; margin: 0; }
-.preset-save .btn { flex: none; min-height: 44px; }
-.preset-list { display: flex; flex-direction: column; gap: 8px; margin-top: 12px; }
-.preset-empty { padding: 12px 4px; }
-.preset-item { display: flex; align-items: center; gap: 12px; padding: 10px; border: 2px solid var(--border); border-radius: var(--radius-m); min-width: 0; }
-.preset-sw { position: relative; flex: none; width: 48px; height: 48px; border: 2px solid var(--border); border-radius: var(--radius-s, 10px); background: var(--sw); overflow: hidden; }
-.preset-dot { position: absolute; right: 4px; bottom: 4px; width: 14px; height: 14px; border: 2px solid var(--white); border-radius: 50%; background: var(--dot, var(--primary-solid)); box-shadow: 0 0 0 1px rgb(0 0 0 / 25%); }
-.preset-info { flex: 1 1 auto; min-width: 0; }
-.preset-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.preset-actions { display: flex; flex: none; flex-wrap: wrap; justify-content: flex-end; gap: 6px; }
-@media (max-width: 560px) {
-  .preset-item { flex-wrap: wrap; }
-  .preset-info { flex-basis: calc(100% - 64px); }
-  .preset-actions { flex: 1 1 100%; justify-content: flex-start; }
-}
 
 /* ชิ้นงานที่อยู่ใต้หน่วยการเรียนรู้ในตารางโครงสร้างคะแนนแบบอ่านอย่างเดียว (js/structure.js · itemRowRo) — เยื้องเข้าจากแถวหน่วย */
 .struct-table td.in-unit { padding-left: 28px; }

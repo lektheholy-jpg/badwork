@@ -79,7 +79,7 @@ css/style.css         สไตล์ทั้งหมด (style.min.css สร
 js/firebase-config.js ใส่ config + เปิดแคช/คิวออฟไลน์ของ Firestore
 js/pwa.js             ลงทะเบียน sw.js + แจ้งเมื่อมีเวอร์ชันใหม่
 js/island.js          Dynamic Island: showToast, islandSave/Undo/Progress/SetPage
-js/theme.js           ธีมสว่าง/มืด พื้นหลัง สีหลัก ความโปร่งใส
+js/theme.js           โหมดสี สว่าง/มืด/ตามระบบ (ธีมสำเร็จรูปจะเพิ่มภายหลัง · ผู้ใช้สร้างธีมเองไม่ได้)
 js/utils.js           modal, loadModule (lazy), snapshot/restore เลิกทำ, CSV, คำนวณเกรด
 js/auth.js            Google Sign-In / Sign-Out
 js/app.js             router + เมนู
@@ -146,14 +146,11 @@ npx wrangler deploy                      # แล้วนำ URL ที่ไ�
 
 | เรื่อง | ที่เก็บ / จุดแก้ |
 | --- | --- |
-| ธีม ตามระบบ / สว่าง / มืด (ตั้งค่า → ธีม) | `js/theme.js` |
-| พื้นหลังสำเร็จรูป (สีทึบ/ไล่สี) | ตัวแปร `--bgp-*` ใน `:root` (มีชุดมืดแยก) ใช้ผ่าน `--page-bg` · เพิ่มสีใหม่ = เพิ่ม `--bgp-ชื่อ` ทั้งสองธีม + `BG_IDS` / `BG_OPTIONS` แล้ว build |
-| ชุดสีเพิ่มเติม (ไล่สีเส้นตรง) | `PRESET_CFG` + `BG_OPTIONS.preset` ใน `theme.js` (ไม่ต้องเพิ่ม `--bgp-*`) |
-| พื้นหลังปรับเอง (สีเดียว/ไล่สี/ลาย 8 แบบ) | `myscore-bg` (JSON) ตรวจด้วย `cleanCfg` · ลายสร้างจาก CSS gradient ไม่โหลดรูป |
-| สีหลัก + ความโปร่งใสการ์ด/เมนู + ความเบลอ | `myscore-look` (JSON) ตรวจด้วย `cleanLook` · ตั้ง `--primary*` `--on-primary` `--glass` `--glass-blur` `--card-glass*` ทับค่าที่ `applyTone` คำนวณจากพื้นหลัง · ปุ่ม "คืนค่าเริ่มต้น" ล้างทั้งหมด |
-| ชุดสีพื้นหลังสำเร็จรูปไล่เฉด (Classic Blue · One UI Calm Blue / Soft Purple & Pink · สไตล์ One UI พาสเทล 8 ชุด · เข้มและสดใส 6 ชุด) | กำหนดใน `PRESET_CFG` + `BG_OPTIONS` ของ `js/theme.js` · ผ่านระบบคำนวณสีตัวหนังสือเดียวกับพื้นหลังกำหนดเอง · ค่าสีของชุด "สไตล์ One UI" เลือกเองให้ใกล้โทนวอลเปเปอร์ ไม่ใช่ค่าทางการของ Samsung |
-| **ซิงค์หน้าตาตามบัญชี Google** (ธีม · พื้นหลัง · สีหลัก · ความโปร่งใส/เบลอ · ชุดตั้งค่าของฉัน) | เก็บที่ `users/{uid}.appearance` · ตรรกะค่า: `getAppearance` / `setAppearance` / `resetAppearance` ใน `js/theme.js` · ตัวซิงค์: `appearanceSync` ใน `js/auth.js` (ล็อกอิน → ดึง · แก้ → ส่งหลังหยุด 0.8 วินาที · `myscore-appearance-owner` กันหน้าตาของบัญชีอื่นบนเครื่องเดียวกันปนกัน · `myscore-appearance-dirty` กันค่าที่แก้ค้างถูกค่าเก่าบนคลาวด์ทับ) · ฟิลด์ต้องตรงกับ `validAppearance` ใน `firestore.rules` (**แก้ rules แล้วต้อง `firebase deploy --only firestore:rules`**) · ทดสอบ: `npm run test:appearance` |
-| สีตัวหนังสือบนพื้นหลัง | `theme.js` คำนวณคอนทราสต์ (WCAG 4.5:1) แล้วตั้ง `--on-brand` `--on-bg*` · ถ้าพื้นสวนธีมหรือเป็นลาย จะเพิ่มความทึบ `--card-glass` |
+| โหมดสี ตามระบบ / สว่าง / มืด (ตั้งค่า → รูปแบบหน้าเว็บ) | `js/theme.js` · ค่าเก็บที่ `myscore-theme` |
+| เอฟเฟกต์กระจกของการ์ด | `js/theme.js` ตั้ง `data-glass="on"` บน `:root` ตายตัว · สไตล์อยู่ที่ `:root[data-glass="on"]` ใน `css/style.css` (ไม่มีสวิตช์ให้ผู้ใช้แล้ว) |
+| **ซิงค์โหมดสีตามบัญชี Google** | เก็บที่ `users/{uid}.appearance` = `{ theme, updatedAt }` · ตรรกะค่า: `getAppearance` / `setAppearance` / `resetAppearance` ใน `js/theme.js` · ตัวซิงค์: `appearanceSync` ใน `js/auth.js` (ล็อกอิน → ดึง · แก้ → ส่งหลังหยุด 0.8 วินาที · `myscore-appearance-owner` กันหน้าตาของบัญชีอื่นบนเครื่องเดียวกันปนกัน · `myscore-appearance-dirty` กันค่าที่แก้ค้างถูกทับ) · `firestore.rules` ยังรับฟิลด์เก่า `bg` / `look` / `presets` ไว้ เพราะเอกสารผู้ใช้เดิมยังมีฟิลด์เหล่านี้ (ตัวตรวจเห็นทั้ง map หลัง merge) |
+| ธีมสำเร็จรูป (ยังไม่ทำ) | ตัวแปรสีทั้งหมดอยู่ใน `:root` / `:root[data-theme="dark"]` ของ `css/style.css` · `--page-bg` เป็นจุดตั้งพื้นหลังหน้า · `--on-bg*` / `--on-brand*` / `--card-glass*` ยังมีค่าเริ่มต้นไว้ให้ธีมใหม่ทับ · ผู้ใช้สร้างธีมเองไม่ได้ ให้เลือกจากชุดที่ทีมทำเท่านั้น |
+| ค่าเก่าของระบบธีมเดิมที่ค้างในเครื่อง | `theme.js` ล้าง `myscore-bg` / `myscore-look` / `myscore-presets` และตัวแปรสีบน `:root` ตอนเปิดแอป (`clearLegacy`) |
 | สีวิดเจ็ต / ไอคอน | `--w` ต่อการ์ด + ชุด `--hue-*` |
 | สีกราฟ / ตาราง | `--viz-*` · สีระดับชั้น `LEVEL_COLORS` ใน `js/utils.js` (ป.1-ป.6 ใช้ `--viz-red/orange/amber/pink/teal/indigo` · ม.1-ม.6 ใช้ชุดเดิม) |
 
@@ -358,7 +355,7 @@ node tools/new-doc-system.js <id> "<ชื่อระบบ>" --dry-run   # ด
 - ลบรูป `assets/banner*.webp` (ซ้ำกับ `head-cat*.webp` ทุกไฟล์ และโค้ดไม่ได้เรียกใช้) และ `js/score-logic.test.js` (ฉบับเก่า — ใช้ `tests/score-logic.test.js`)
 - กลุ่มหน้า PA (`doc-system.js`, `pa-config.js`, `pa.js`, `badwork-ai-config.js`, `badwork-ai.js`, `pa-ai.js`, `pa-report.js`, `pa-rpt.js`) ย้ายเป็น lazy: `LAZY_MODULES` + `LAZY_BUNDLES.pa` ใน `js/utils.js` โหลดตามลำดับด้วย `loadModules()` — ลด JS ตอนเปิดแอป ~174 KB (ยังอยู่ใน `PRECACHE` ออฟไลน์ได้เหมือนเดิม)
 - ลบ CSS variable ที่ไม่มีใครใช้ 32 ตัว, คลาสที่ไม่มีใครใช้ 9 คลาส, ยุบ `--font-modern` เป็น `--font-head`
-  (อย่าลบ `--bgp-*` — `theme.js` ประกอบชื่อตอนรัน: `'var(--bgp-' + id + ')'`)
+  (`--bgp-*` ถูกลบแล้วตอนถอดระบบธีมที่ผู้ใช้สร้างเอง 2026-12-02 — ดูบันทึกท้ายไฟล์)
 - โลโก้ในหน้าแอปใช้ `assets/icons/logo-128.webp` (PNG 192/512 ยังอยู่สำหรับ manifest / iOS)
 - `css/style.min.css` ถูกสร้างใหม่ด้วยสคริปต์ชั่วคราว (ผลเทียบกับ `style.css` ทีละ declaration ตรงกันทุกค่า) แต่ไม่ได้ผ่าน csso — **รัน `./build-css.sh` หนึ่งครั้งเพื่อให้ `--check` ผ่านและ commit ไฟล์ .min ที่ได้**
 - (เดิม `badwork-ai.js` โหลด Firebase AI Logic SDK ด้วย `import()` — เลิกใช้แล้ว ตอนนี้เรียกผ่านพร็อกซีด้วย `fetch`)
@@ -369,3 +366,11 @@ node tools/new-doc-system.js <id> "<ชื่อระบบ>" --dry-run   # ด
 - **ยังไม่ได้ตรวจ** (ต้องมี `node_modules` — รัน `npm install` ก่อน): `check-css.js` · `./build-css.sh --check` (ยืนยันว่า `style.min.css` ตรงกับ `style.css` และผ่าน csso จริง ตามที่ค้างไว้ในบันทึก 2026-10-08) · ชุดเทสต์ที่ใช้ jsdom ทั้งหมด
 - แก้ README ให้ตรงกับของจริง: เพิ่ม `js/idp.js` · `js/idp-config.js` · `users/{uid}/idp_plans` · คำสั่งเทสต์ที่ขาด · ตาราง lazy (records + กลุ่ม pa/idp/docConfigs) · ข้อความ `docRenderTab` ที่ล้าสมัย · เรื่อง `.githooks/` ที่ไม่มีใน repo
 - ข้อสังเกต: `.DS_Store` อยู่ใน `.gitignore` แล้ว (ไม่ถูก track) · `apiKey` ของ AI ว่างตามกติกา
+
+
+## บันทึกการถอดระบบธีมที่ผู้ใช้สร้างเอง (2026-12-02)
+
+- ถอด: พื้นหลังสำเร็จรูป/กำหนดเอง (สีเดียว·ไล่สี·ลาย) · สีหลัก · ความโปร่งใส/เบลอ · สวิตช์กระจก · "ชุดตั้งค่าของฉัน" · การคำนวณสีตัวหนังสือตามพื้นหลัง (`applyTone`) · ตัวแปร `--bgp-*` และสไตล์ของหน้าตั้งค่าส่วนนั้น
+- เหลือ: โหมดสี สว่าง/มืด/ตามระบบ + ซิงค์ขึ้นบัญชี Google · `data-glass="on"` ตายตัว
+- ต่อไป: ทำธีมสำเร็จรูปให้ผู้ใช้เลือก (ไม่ให้ผู้ใช้สร้างเอง) — เพิ่มการ์ดเลือกธีมในหน้าตั้งค่า → รูปแบบหน้าเว็บ และเก็บ id ธีมใน `appearance` (ต้องเพิ่มฟิลด์ใน `validAppearance` ของ `firestore.rules` ด้วย)
+- หลังแก้ซอร์สต้องรัน `npm run build` (version + CSS + `js/core.bundle.js`) แล้ว commit ไฟล์ที่สร้างขึ้น

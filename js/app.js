@@ -160,288 +160,6 @@ function renderRoute(route) {
   else if (route === 'car-page') return renderDocPage('car');
 }
 
-// ช่องเลือกพื้นหลังในหน้าตั้งค่า: แต่ละช่องส่งสีผ่านตัวแปร --sw (ค่าสีจริงอยู่ที่ --bgp-* ใน css/style.css)
-function bgGroupHtml(title, opts) {
-  const tiles = opts.map(([id, label]) => `
-    <button type="button" class="bg-opt${id === 'default' ? ' bg-opt-default' : ''}" data-bg-pref="${id}" aria-label="${escapeHtml(label)}" title="${escapeHtml(label)}"${id === 'default' ? '' : ` style="--sw:${bgPresetCss(id) || `var(--bgp-${id})`}"`}>
-      <span class="bg-check">${icon('check')}</span>
-    </button>`).join('');
-  return `<div class="u-note u-semibold u-mt-12">${escapeHtml(title)}</div><div class="bg-grid" role="group" aria-label="${escapeHtml(title)}">${tiles}</div>`;
-}
-
-// ---------- พื้นหลังกำหนดเอง: สีเดียว / ไล่สี / ลาย (ตรรกะสีและการบันทึกอยู่ที่ js/theme.js) ----------
-const BG_DEFAULTS = {
-  solid:   { t: 'solid',   c: ['#ffd6e8'] },
-  grad:    { t: 'grad',    c: ['#a1c4fd', '#fbc2eb'], a: 160, k: 'linear' },
-  pattern: { t: 'pattern', c: ['#eef5ff'], a: 160, k: 'linear', p: 'dots', ink: '#0381fe', s: 28, o: 30 }
-};
-const BG_UNITS = { a: '°', s: 'px', o: '%', card: '%', menu: '%', blur: 'px' };
-
-function hslToHex(h, s, l) {
-  s /= 100; l /= 100;
-  const k = n => (n + h / 30) % 12, a = s * Math.min(l, 1 - l);
-  const f = n => l - a * Math.max(-1, Math.min(k(n) - 3, Math.min(9 - k(n), 1)));
-  return '#' + [f(0), f(8), f(4)].map(v => Math.round(v * 255).toString(16).padStart(2, '0')).join('');
-}
-const randInt = (lo, hi) => lo + Math.floor(Math.random() * (hi - lo + 1));
-
-function bgColorField(key, label, value) {
-  return `<div class="bg-field"><span>${escapeHtml(label)}</span><span class="bg-color-wrap"><span class="bg-hex" data-hex="${key}">${value}</span><input type="color" class="bg-color" data-key="${key}" value="${value}" aria-label="${escapeHtml(label)}"></span></div>`;
-}
-function bgSlider(key, label, min, max, step, value) {
-  return `<div class="bg-slider"><div class="bg-slider-head"><span>${escapeHtml(label)}</span><span class="bg-slider-val" data-val="${key}">${value}${BG_UNITS[key]}</span></div><input type="range" class="bg-range" data-key="${key}" min="${min}" max="${max}" step="${step}" value="${value}" aria-label="${escapeHtml(label)}"></div>`;
-}
-function bgPanelHtml(mode, cfg) {
-  const preview = '<div class="bg-preview" aria-hidden="true"></div>';
-  const btn = (act, label) => `<button type="button" class="btn btn-ghost btn-sm" data-bg-act="${act}">${label}</button>`;
-  if (mode === 'solid') {
-    return `${preview}${bgColorField('c0', 'สีพื้นหลัง', cfg.c[0])}<div class="u-flex u-gap-8 u-wrap u-mt-12">${btn('random', 'สุ่มสี')}</div>`;
-  }
-  if (mode === 'grad') {
-    const kinds = [['linear', 'เส้นตรง'], ['radial', 'วงกลม']].map(([k, l]) =>
-      `<button type="button" class="theme-opt" data-bg-kind="${k}" aria-pressed="${cfg.k === k}">${l}</button>`).join('');
-    const colors = cfg.c.map((c, i) => bgColorField('c' + i, 'สีที่ ' + (i + 1), c)).join('');
-    return `${preview}<div class="theme-seg bg-kind u-mt-12" role="group" aria-label="รูปแบบไล่สี">${kinds}</div>${colors}`
-      + (cfg.k === 'linear' ? bgSlider('a', 'ทิศทาง', 0, 360, 5, cfg.a) : '')
-      + `<div class="u-flex u-gap-8 u-wrap u-mt-12">${btn('random', 'สุ่มสี')}${btn('swap', 'สลับสี')}${btn('third', cfg.c.length === 3 ? 'เอาสีที่ 3 ออก' : 'เพิ่มสีที่ 3')}</div>`;
-  }
-  const tiles = BG_PATTERNS.map(([id, label]) => `
-    <button type="button" class="bg-opt bg-opt-pat" data-bg-pat="${id}" aria-label="${escapeHtml(label)}" aria-pressed="${cfg.p === id}" style="--sw:${bgCssOf({ ...cfg, p: id }, 0.6)}">
-      <span class="bg-check">${icon('check')}</span><span class="bg-cap">${escapeHtml(label)}</span>
-    </button>`).join('');
-  return `${preview}<div class="bg-grid" role="group" aria-label="ลายพื้นหลัง">${tiles}</div>`
-    + bgColorField('c0', 'สีพื้น', cfg.c[0])
-    + (cfg.c.length === 2 ? bgColorField('c1', 'สีพื้นที่ 2 (ไล่สี)', cfg.c[1]) : '')
-    + bgColorField('ink', 'สีลาย', cfg.ink)
-    + bgSlider('s', 'ขนาดลาย', 12, 72, 2, cfg.s)
-    + bgSlider('o', 'ความเข้มลาย', 8, 100, 2, cfg.o)
-    + `<div class="u-flex u-gap-8 u-wrap u-mt-12">${btn('random', 'สุ่มลายและสี')}${btn('mix', cfg.c.length === 2 ? 'ใช้สีพื้นสีเดียว' : 'ผสมสีพื้น (ไล่สี)')}</div>`;
-}
-
-// ---------- สีหลัก + ความโปร่งใสของส่วนต่างๆ (ตรรกะสี/การบันทึกอยู่ที่ js/theme.js: getLookPref / setLookPref / resetLookPref) ----------
-const LOOK_COLORS = [['#7b52e6', 'ม่วง'], ['#0f9f88', 'เขียวอมฟ้า'], ['#f0731f', 'ส้ม'], ['#e83e7a', 'ชมพู'], ['#e5484d', 'แดง']];
-const LOOK_SLIDERS = [['card', 'การ์ดและกล่องเนื้อหา', 0, 90], ['menu', 'เมนูข้างและแถบเมนูล่าง', 0, 90]];
-
-function lookHtml() {
-  const sw = LOOK_COLORS.map(([hex, label]) =>
-    `<button type="button" class="look-sw" data-look-color="${hex}" aria-pressed="false" aria-label="${escapeHtml(label)}" title="${escapeHtml(label)}" style="--sw:${hex}"><span class="bg-check">${icon('check')}</span></button>`).join('');
-  const sliders = LOOK_SLIDERS.map(([key, label, lo, hi]) => bgSlider(key, label, lo, hi, 5, 0)).join('')
-    + bgSlider('blur', 'ความเบลอหลังเมนู', 0, 40, 2, 0);
-  return `
-    <div class="card card-pad set-look">
-      <h2 class="card-title">สีหลักและความโปร่งใส</h2>
-      <div class="u-note">เลือกสีหลักของแอป (ปุ่ม เมนูที่เลือก ไฮไลต์) และปรับความโปร่งใสของแต่ละส่วน 0% = ทึบ ยิ่งมากยิ่งเห็นพื้นหลังทะลุ</div>
-      <div class="u-note u-semibold u-mt-12">สีหลัก</div>
-      <div class="look-swatches" role="group" aria-label="สีหลัก">
-        <button type="button" class="look-sw" data-look-color="" aria-pressed="false" aria-label="ค่าเริ่มต้น" title="ค่าเริ่มต้น" style="--sw:var(--hue-blue)"><span class="bg-check">${icon('check')}</span></button>
-        ${sw}
-      </div>
-      ${bgColorField('pc', 'เลือกสีเอง', '#0381fe')}
-      <div class="u-note u-semibold u-mt-16">ความโปร่งใส</div>
-      <label class="bg-field"><span>เอฟเฟกต์กระจก (เบลอพื้นหลังหลังการ์ด)</span><span class="switch"><input type="checkbox" id="look-glass" role="switch" aria-label="เอฟเฟกต์กระจก"><span class="switch-slider"></span></span></label>
-      ${sliders}
-      <div class="u-flex u-gap-8 u-wrap u-mt-12"><button type="button" class="btn btn-ghost btn-sm" data-look-reset>คืนค่าเริ่มต้น</button></div>
-    </div>`;
-}
-
-function initLook(view) {
-  const box = view.querySelector('.set-look');
-  const isDark = () => document.documentElement.dataset.theme === 'dark';
-  const sync = () => {
-    const L = getLookPref(), D = getLookDefaults();
-    const pc = L.pc || (isDark() ? '#3e91ff' : '#0381fe');
-    box.querySelectorAll('[data-look-color]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.lookColor === (L.pc || ''))));
-    box.querySelector('#look-glass').checked = L.glass ?? D.glass;
-    const inp = box.querySelector('.bg-color[data-key="pc"]'); inp.value = pc;
-    box.querySelector('[data-hex="pc"]').textContent = pc;
-    ['card', 'menu', 'blur'].forEach(k => {
-      const v = L[k] ?? D[k];
-      box.querySelector(`.bg-range[data-key="${k}"]`).value = v;
-      box.querySelector(`[data-val="${k}"]`).textContent = v + BG_UNITS[k];
-    });
-  };
-  box.addEventListener('input', e => {
-    const key = e.target.dataset.key; if (!key) return;
-    if (key === 'pc') setLookPref({ pc: e.target.value });
-    else setLookPref({ [key]: Number(e.target.value) });
-    sync();
-  });
-  box.addEventListener('change', e => {
-    if (e.target.id === 'look-glass') { setLookPref({ glass: e.target.checked }); sync(); }
-  });
-  box.addEventListener('click', e => {
-    const c = e.target.closest('[data-look-color]');
-    if (c) { setLookPref({ pc: c.dataset.lookColor || null }); sync(); return; }
-    if (e.target.closest('[data-look-reset]')) { resetLookPref(); sync(); }
-  });
-  sync();
-  return { sync };
-}
-
-// ---------- ชุดตั้งค่าของฉัน: บันทึก/ใช้/อัปเดต/ลบ preset ของพื้นหลัง + สีหลัก + ความโปร่งใสเมนู·การ์ด (ตรรกะอยู่ที่ js/theme.js: getLookPresets / saveLookPreset / applyLookPreset / deleteLookPreset) ----------
-function presetsHtml() {
-  return `
-    <div class="card card-pad set-preset">
-      <h2 class="card-title">ชุดตั้งค่าของฉัน</h2>
-      <div class="u-note">บันทึกพื้นหลัง สีหลัก ความโปร่งใสของการ์ดและแถบเมนู ความเบลอ และเอฟเฟกต์กระจก ณ ตอนนี้ไว้เป็นชุดของตัวเอง แล้วกดใช้ได้ในครั้งเดียว (เก็บตามบัญชี Google ของคุณ ใช้ได้ทุกเครื่องที่ล็อกอิน · ไม่รวมโหมดสว่าง-มืด)</div>
-      <div class="preset-save">
-        <div class="field"><input type="text" id="preset-name" maxlength="${LOOK_PRESET_NAME_MAX}" autocomplete="off" placeholder="ตั้งชื่อชุด เช่น โปร่งใสมาก, กลางคืน" aria-label="ชื่อชุดตั้งค่า"></div>
-        <button type="button" class="btn btn-primary btn-sm" id="preset-save-btn">บันทึกชุดนี้</button>
-      </div>
-      <div class="preset-list" id="preset-list"></div>
-    </div>`;
-}
-
-function initPresets(view, onApplied) {
-  const box = view.querySelector('.set-preset');
-  const list = box.querySelector('#preset-list'), nameEl = box.querySelector('#preset-name');
-  const D = () => getLookDefaults();
-  const render = () => {
-    const items = getLookPresets();
-    if (!items.length) { list.innerHTML = '<div class="u-note-sm preset-empty">ยังไม่มีชุดที่บันทึกไว้ · ปรับพื้นหลังและความโปร่งใสให้ถูกใจ แล้วตั้งชื่อด้านบนเพื่อบันทึก</div>'; return; }
-    list.innerHTML = items.map(p => {
-      const d = D(), card = p.look.card ?? d.card, menu = p.look.menu ?? d.menu, blur = p.look.blur ?? d.blur;
-      const dot = p.look.pc ? ` style="--dot:${p.look.pc}"` : '';
-      return `
-      <div class="preset-item" data-preset="${escapeHtml(p.id)}">
-        <span class="preset-sw" style="--sw:${presetBgCss(p.bg)}" aria-hidden="true"><i class="preset-dot${p.look.pc ? '' : ' is-default'}"${dot}></i></span>
-        <div class="preset-info">
-          <div class="u-semibold preset-name">${escapeHtml(p.name)}</div>
-          <div class="u-note-sm">โปร่งใส: การ์ด ${card}% · เมนู ${menu}% · เบลอ ${blur}px</div>
-        </div>
-        <div class="preset-actions">
-          <button type="button" class="btn btn-primary btn-sm" data-preset-act="apply">ใช้</button>
-          <button type="button" class="btn btn-ghost btn-sm" data-preset-act="update" title="เขียนทับด้วยค่าที่ตั้งอยู่ตอนนี้">อัปเดต</button>
-          <button type="button" class="btn btn-danger-ghost btn-sm" data-preset-act="delete">ลบ</button>
-        </div>
-      </div>`;
-    }).join('');
-  };
-  const REASONS = {
-    name: ['กรุณาตั้งชื่อชุดก่อนบันทึก', 'warn'],
-    dup: ['มีชื่อนี้อยู่แล้ว · ตั้งชื่อใหม่ หรือกด “อัปเดต” ที่ชุดนั้น', 'warn'],
-    full: ['บันทึกได้สูงสุด ' + LOOK_PRESET_MAX + ' ชุด · ลบชุดเก่าก่อน', 'warn'],
-    missing: ['ไม่พบชุดนี้แล้ว', 'warn'],
-    storage: ['บันทึกไม่สำเร็จ (เบราว์เซอร์ไม่อนุญาตให้เก็บข้อมูล)', 'error']
-  };
-  const save = () => {
-    const r = saveLookPreset(nameEl.value);
-    if (!r.ok) { nameEl.focus(); showToast(...REASONS[r.reason]); return; }
-    nameEl.value = '';
-    render();
-    showToast('บันทึกชุด “' + r.preset.name + '” แล้ว', 'success');
-  };
-  box.querySelector('#preset-save-btn').addEventListener('click', save);
-  nameEl.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); save(); } });
-  list.addEventListener('click', e => {
-    const btn = e.target.closest('[data-preset-act]'); if (!btn) return;
-    const id = btn.closest('[data-preset]').dataset.preset, act = btn.dataset.presetAct;
-    const p = getLookPresets().find(x => x.id === id);
-    if (!p) { render(); showToast(...REASONS.missing); return; }
-    if (act === 'apply') {
-      applyLookPreset(id);
-      onApplied(); // วาดหน้าตั้งค่าใหม่ ให้ปุ่มพื้นหลัง/แถบเลื่อนตรงกับชุดที่ใช้
-      showToast('ใช้ชุด “' + p.name + '” แล้ว', 'success');
-    } else if (act === 'update') {
-      openConfirmModal({
-        title: 'อัปเดตชุดนี้?',
-        body: 'เขียนทับชุด “' + escapeHtml(p.name) + '” ด้วยพื้นหลังและความโปร่งใสที่ตั้งอยู่ตอนนี้',
-        confirmLabel: 'อัปเดต',
-        onConfirm: () => {
-          const r = saveLookPreset(null, id);
-          if (!r.ok) throw new Error(r.reason);
-          render();
-          showToast('อัปเดตชุด “' + p.name + '” แล้ว', 'success');
-        }
-      });
-    } else if (act === 'delete') {
-      openConfirmModal({
-        title: 'ลบชุดนี้?',
-        body: 'ลบชุด “' + escapeHtml(p.name) + '” ออกจากรายการ (ไม่กระทบการตั้งค่าที่ใช้อยู่ตอนนี้)',
-        confirmLabel: 'ลบ',
-        danger: true,
-        onConfirm: () => {
-          if (!deleteLookPreset(id)) throw new Error('delete');
-          render();
-          showToast('ลบชุด “' + p.name + '” แล้ว', 'success');
-        }
-      });
-    }
-  });
-  render();
-}
-
-// ผูกตัวควบคุมพื้นหลังกำหนดเองในหน้าตั้งค่า · onChange = เรียกเมื่อมีการใช้พื้นหลังกำหนดเอง (ให้ช่องสำเร็จรูปเลิกติ๊กถูก)
-function initBgCustom(view, onChange) {
-  const saved = getBgCustom();
-  const clone = o => JSON.parse(JSON.stringify(o));
-  const draft = { solid: clone(BG_DEFAULTS.solid), grad: clone(BG_DEFAULTS.grad), pattern: clone(BG_DEFAULTS.pattern) };
-  if (saved) draft[saved.t] = saved;
-  let mode = saved ? saved.t : null;
-  const seg = view.querySelector('.bg-mode');
-  const panel = view.querySelector('#bg-custom-panel');
-
-  const syncMode = () => {
-    seg.querySelectorAll('[data-bg-mode]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.bgMode === mode)));
-    panel.classList.toggle('hidden', !mode);
-  };
-  const renderPanel = () => {
-    if (!mode) return;
-    panel.innerHTML = bgPanelHtml(mode, draft[mode]);
-    const kind = panel.querySelector('.bg-kind');
-    if (kind) initNavPill(kind, '.theme-opt', 'seg-pill', { activeSel: '[aria-pressed="true"]', watch: true });
-  };
-  const commit = () => { setBgCustom(draft[mode]); onChange(); };
-  const refreshTiles = () => {
-    panel.querySelectorAll('[data-bg-pat]').forEach(t => t.style.setProperty('--sw', bgCssOf({ ...draft.pattern, p: t.dataset.bgPat }, 0.6)));
-  };
-  const select = m => { mode = m; syncMode(); renderPanel(); commit(); };
-
-  seg.querySelectorAll('[data-bg-mode]').forEach(b => b.addEventListener('click', () => select(b.dataset.bgMode)));
-  initNavPill(seg, '[data-bg-mode]', 'seg-pill', { activeSel: '[aria-pressed="true"]', watch: true });
-
-  panel.addEventListener('input', e => {
-    const el = e.target, key = el.dataset.key, cfg = draft[mode];
-    if (!key) return;
-    if (key === 'ink') cfg.ink = el.value;
-    else if (key[0] === 'c') cfg.c[Number(key.slice(1))] = el.value;
-    else cfg[key] = Number(el.value);
-    const hex = panel.querySelector(`[data-hex="${key}"]`); if (hex) hex.textContent = el.value;
-    const val = panel.querySelector(`[data-val="${key}"]`); if (val) val.textContent = el.value + (BG_UNITS[key] || '');
-    commit();
-    if (mode === 'pattern') refreshTiles();
-  });
-  panel.addEventListener('click', e => {
-    const cfg = draft[mode];
-    const pat = e.target.closest('[data-bg-pat]'), kind = e.target.closest('[data-bg-kind]'), act = e.target.closest('[data-bg-act]');
-    if (pat) {
-      cfg.p = pat.dataset.bgPat;
-      panel.querySelectorAll('[data-bg-pat]').forEach(t => t.setAttribute('aria-pressed', String(t === pat)));
-      commit();
-    } else if (kind) {
-      cfg.k = kind.dataset.bgKind; commit(); renderPanel();
-    } else if (act) {
-      const a = act.dataset.bgAct;
-      if (a === 'swap') cfg.c.reverse();
-      else if (a === 'third') { if (cfg.c.length === 3) cfg.c.pop(); else cfg.c.push(hslToHex(randInt(0, 359), 80, 82)); }
-      else if (a === 'mix') { if (cfg.c.length === 2) cfg.c.pop(); else cfg.c.push(hslToHex(randInt(0, 359), 80, 86)); }
-      else if (a === 'random') {
-        const h = randInt(0, 359);
-        if (mode === 'solid') cfg.c = [hslToHex(h, randInt(60, 95), randInt(68, 90))];
-        else if (mode === 'grad') cfg.c = cfg.c.map((_, i) => hslToHex((h + i * randInt(40, 110)) % 360, randInt(65, 95), randInt(62, 86))), cfg.a = randInt(0, 72) * 5;
-        else {
-          cfg.c = cfg.c.map((_, i) => hslToHex((h + i * randInt(30, 90)) % 360, randInt(60, 90), randInt(82, 94)));
-          cfg.ink = hslToHex((h + randInt(0, 40)) % 360, randInt(55, 90), randInt(32, 52));
-          cfg.p = BG_PATTERNS[randInt(0, BG_PATTERNS.length - 1)][0]; cfg.s = randInt(8, 30) * 2; cfg.o = randInt(12, 40) * 2;
-        }
-      }
-      commit(); renderPanel();
-    }
-  });
-  syncMode(); renderPanel();
-  return { reset() { mode = null; syncMode(); } }; // เลือกชุดสำเร็จรูปแล้ว → พับแผงกำหนดเอง
-}
-
 // ---------- เกี่ยวกับ (บนสุดของหน้าตั้งค่า): เวอร์ชันเว็บ · ผู้สร้าง ----------
 // version รูปแบบ v<รุ่นใหญ่>.<ฟีเจอร์>.<วันเวลา> เช่น v1.15.26OC201912 — **ห้ามแก้มือ**
 //   npm run build:version (รวมใน npm run build) เขียนให้ทั้งตรงนี้และ VERSION ใน sw.js · รายละเอียดดู tools/version.js
@@ -464,31 +182,12 @@ function aboutHtml() {
 // แท็บ "เกี่ยวกับ" รวมเรื่องที่ไม่เกี่ยวกับหน้าตา: เวอร์ชัน/ผู้สร้าง · บัญชี · ความเป็นส่วนตัว
 const SETTINGS_TABS = [['look', 'รูปแบบหน้าเว็บ'], ['about', 'เกี่ยวกับ']];
 
-// พื้นหลังที่โชว์ให้เลือก — คัดจาก BG_OPTIONS (js/theme.js) ให้แต่ละช่องต่างโทนกันชัด ไม่มีสีใกล้เคียงซ้ำ
-// id อื่นใน BG_OPTIONS ยังใช้งานได้ตามเดิม (ค่าที่เคยบันทึก/ซิงค์ไว้ไม่หาย) แค่ไม่โชว์ให้เลือกใหม่
-// One UI 9 · 5 pastel / iOS 27 · 5 vivid gradient / Dark · 5 deep — ประเภทละ 5 รูปแบบ
-const BG_SHOWN = [
-  ['สว่างและนุ่ม', ['ou9ice', 'ou9seafoam', 'ou9cream', 'ou9lilac', 'ou9blossom']],
-  ['ไล่สี', ['i27aura', 'i27dusk', 'i27tidal', 'i27spring', 'i27nebula']],
-  ['เข้ม', ['ou9abyss', 'ou9jungle', 'i27eclipse', 'i27ember', 'ou9steel']]
-];
-
-function bgShownGroupsHtml() {
-  const label = { default: 'ค่าเริ่มต้น' };
-  Object.values(BG_OPTIONS).forEach(g => g.forEach(([id, l]) => { label[id] = l; }));
-  const groups = BG_SHOWN.map(([title, ids]) => [title, ids.map(id => [id, label[id]])]);
-  const cur = getBgPref();
-  // ผู้ใช้ที่เคยเลือกชุดที่เลิกโชว์แล้ว: เพิ่มช่องนั้นให้ยังเห็นว่าใช้อยู่ (ไม่ให้เลือกใหม่ได้ ถ้าเปลี่ยนไปแล้ว)
-  if (label[cur] && !BG_SHOWN.some(g => g[1].includes(cur))) groups.push(['ชุดเดิมที่ใช้อยู่', [[cur, label[cur]]]]);
-  return groups.map(([title, opts]) => bgGroupHtml(title, opts)).join('');
-}
-
+// หน้าตั้งค่า > รูปแบบหน้าเว็บ: เหลือเฉพาะโหมดสว่าง/มืด (ธีมสำเร็จรูปให้เลือกจะเพิ่มที่นี่ภายหลัง · ผู้ใช้สร้างธีมเองไม่ได้)
 function settingsLookHtml() {
   return `
-    <div class="u-note u-mb-12">การตั้งค่าหน้าตาทั้งหมดบันทึกตามบัญชี Google ของคุณ จึงเหมือนเดิมเมื่อเปิดจากเครื่องอื่น</div>
     <div class="settings-grid settings-grid-look">
     <div class="card card-pad set-theme">
-      <h2 class="card-title">ธีม</h2>
+      <h2 class="card-title">โหมดสี</h2>
       <div class="u-note">เลือกโหมดสว่าง โหมดมืด หรือให้ตามการตั้งค่าของอุปกรณ์</div>
       <div class="theme-seg" role="group" aria-label="ธีม">
         <button type="button" class="theme-opt" data-theme-pref="auto">${icon('contrast')}ตามระบบ</button>
@@ -496,22 +195,9 @@ function settingsLookHtml() {
         <button type="button" class="theme-opt" data-theme-pref="dark">${icon('moon')}มืด</button>
       </div>
     </div>
-    <div class="card card-pad set-bg">
-      <h2 class="card-title">พื้นหลัง</h2>
-      <div class="u-note">เลือกชุดสำเร็จรูป หรือสร้างเองด้านล่าง ตัวหนังสือบนพื้นจะปรับสีให้อ่านชัดเอง</div>
-      ${bgShownGroupsHtml()}
-      <div class="u-note u-semibold u-mt-16">สร้างพื้นหลังเอง</div>
-      <div class="theme-seg bg-mode u-mt-6" role="group" aria-label="ชนิดพื้นหลังที่สร้างเอง">
-        <button type="button" class="theme-opt" data-bg-mode="solid" aria-pressed="false">สีเดียว</button>
-        <button type="button" class="theme-opt" data-bg-mode="grad" aria-pressed="false">ไล่สี</button>
-        <button type="button" class="theme-opt" data-bg-mode="pattern" aria-pressed="false">ลาย</button>
-      </div>
-      <div id="bg-custom-panel" class="hidden"></div>
-    </div>
-    ${lookHtml()}
-    ${presetsHtml()}
     </div>`;
 }
+
 
 // ---------- ติดตั้งแอป (แท็บเกี่ยวกับ · เฉพาะมือถือ) ตรรกะอยู่ที่ js/pwa.js: PwaInstall ----------
 function installCardHtml(mode) {
@@ -619,25 +305,11 @@ function bindSettingsLook(root) {
     const cur = getThemePref();
     root.querySelectorAll('.theme-opt[data-theme-pref]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.themePref === cur)));
   };
-  const look = initLook(root);
   root.querySelectorAll('.theme-opt[data-theme-pref]').forEach(b => b.addEventListener('click', () => {
     setThemePref(b.dataset.themePref);
     syncThemeButtons();
-    look.sync(); // ค่าเริ่มต้นของการ์ด/สีหลักต่างกันตามโหมดสว่าง-มืด
   }));
   syncThemeButtons();
-  const syncBgButtons = () => {
-    const cur = getBgPref();
-    root.querySelectorAll('.bg-opt[data-bg-pref]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.bgPref === cur)));
-  };
-  const bgCustom = initBgCustom(root, syncBgButtons);
-  root.querySelectorAll('.bg-opt[data-bg-pref]').forEach(b => b.addEventListener('click', () => {
-    setBgPref(b.dataset.bgPref);
-    syncBgButtons();
-    bgCustom.reset();
-  }));
-  syncBgButtons();
-  initPresets(root, renderSettings);
   initNavPill(root.querySelector('.theme-seg[aria-label="ธีม"]'), '.theme-opt', 'seg-pill', { activeSel: '[aria-pressed="true"]', watch: true });
 }
 
