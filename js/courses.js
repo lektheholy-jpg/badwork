@@ -557,8 +557,10 @@ async function renderCoursesList() {
   const startVersion = cc.version;
   const toCourses = docs => docs.map(d => ({ id: d.id, ...d.data }));
   const pageHtml = courses => `
-    <div class="page-header u-flex u-items-start u-between u-wrap u-gap-10">
+    <div class="page-header">
       <h1>รายวิชาของฉัน</h1>
+    </div>
+    <div class="page-actions">
       <button class="btn btn-primary btn-sm" id="courses-new-btn">+ สร้างรายวิชา</button>
     </div>
     ${courses.length === 0 ? `

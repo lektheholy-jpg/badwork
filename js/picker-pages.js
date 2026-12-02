@@ -67,11 +67,11 @@ async function renderStructureList(view) {
   courses.forEach(c => { if (c.templateId) usage.set(c.templateId, (usage.get(c.templateId) || 0) + 1); });
 
   view.innerHTML = `
-    <div class="page-header u-flex u-items-start u-between u-wrap u-gap-10">
-      <div>
-        <h1>ตั้งค่าโครงสร้างวิชา</h1>
-        <div class="sub">สร้างโครงสร้างคะแนนของแต่ละวิชาไว้ครั้งเดียว (ไม่ระบุเทอม) — แล้วไปเลือกเปิดสอนที่หน้า "รายวิชาของฉัน"</div>
-      </div>
+    <div class="page-header">
+      <h1>ตั้งค่าโครงสร้างวิชา</h1>
+      <div class="sub">สร้างโครงสร้างคะแนนของแต่ละวิชาไว้ครั้งเดียว (ไม่ระบุเทอม) — แล้วไปเลือกเปิดสอนที่หน้า "รายวิชาของฉัน"</div>
+    </div>
+    <div class="page-actions">
       <button class="btn btn-primary btn-sm" id="struct-new-course-btn">+ สร้างวิชาใหม่</button>
     </div>
     ${templates.length === 0 ? `

@@ -250,13 +250,11 @@ function pageHeaderHtml(title) {
 function courseHeaderHtml({ crumbId, crumbLabel, crumbCurrent, title, badge = '', sub = '', actions = '' }) {
   return `
     <div class="crumb"><a href="#" id="${crumbId}" class="u-link-plain">${escapeHtml(crumbLabel)}</a> / <b>${escapeHtml(crumbCurrent)}</b></div>
-    <div class="page-header u-flex u-items-start u-between u-wrap u-gap-16">
-      <div>
-        <h1>${escapeHtml(title)} ${badge}</h1>
-        <div class="sub">${escapeHtml(sub)}</div>
-      </div>
-      ${actions ? `<div>${actions}</div>` : ''}
-    </div>`;
+    <div class="page-header">
+      <h1>${escapeHtml(title)} ${badge}</h1>
+      <div class="sub">${escapeHtml(sub)}</div>
+    </div>
+    ${actions ? `<div class="page-actions">${actions}</div>` : ''}`;
 }
 function levelSelectOptionsHtml(selected) {
   return `<option value="">— เลือกระดับชั้น —</option>` +

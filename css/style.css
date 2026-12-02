@@ -1167,6 +1167,8 @@ table.sheet tbody tr:nth-child(even) td.grp-sub-total { background: var(--col-co
 .page-header { text-align: left; border-bottom: none; padding: 20px calc(var(--wx-gap) + 112px) 0 0; margin-bottom: 24px; }  /* ขวา = เว้นที่ปุ่มอากาศ 46px + ช่อง 10px + วงกลม Island 46px + 10px (+ ระยะขอบปุ่มอากาศ) ไม่ให้ทับปุ่มมุมขวาของหัวหน้า */
 .page-header h1 { font-size: 34px; font-weight: 700; line-height: 1.35; letter-spacing: 0; color: var(--on-bg); text-shadow: 0 0 8px var(--on-bg-halo); }
 .page-header .sub { font-style: normal; font-size: 15px; color: var(--on-bg-soft); margin-top: 6px; }
+/* แถวปุ่มของหน้า: อยู่ใต้หัวเรื่อง (แถวบนมีแค่ชื่อหน้า + Island + อากาศ) */
+.page-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: -8px 0 20px; }
 /* หัวข้อย่อยของส่วนในหน้า (นอกการ์ด) = .section-title · หัวข้อในการ์ด = .card-title (ระยะห่างใส่ u-mb-* ตามบริบท) */
 .section-title { font-size: 20px; border-bottom: none; padding-bottom: 0; margin: 0 0 14px; color: var(--on-bg); text-shadow: 0 0 8px var(--on-bg-halo); }
 .card-title { font-size: 14.5px; }
