@@ -1547,8 +1547,8 @@ button.brand:hover .mark { transform: rotate(-6deg) scale(1.04); }
   .tab-item[data-route="more"] { --w: var(--hue-violet); }
   .tab-ico { display: grid; place-items: center; width: 40px; height: 40px; position: relative; isolation: isolate; color: var(--on-w); }
   .tab-ico svg { width: 28px; height: 28px; display: block; }
-  .tab-item.is-mid .tab-ico { width: 72px; height: 72px; margin-top: -42px; }
-  .tab-mid-img { display: block; width: 72px; height: 72px; filter: drop-shadow(0 4px 6px var(--shadow-ink-md)); }
+  .tab-item.is-mid .tab-ico { width: 72px; }  /* พระอยู่กึ่งกลางแถบ (ไม่ลอยขึ้นเหนือแถบแล้ว) ขนาดภาพอยู่ที่ .tab-mid-img */
+  .tab-mid-img { position: absolute; left: 50%; top: 50%; display: block; width: 82px; height: 82px; transform: translate(-50%, -50%); filter: drop-shadow(0 4px 6px var(--shadow-ink-md)); }  /* ใหญ่กว่าแถบ ~9px ทั้งบนล่าง = เลยขอบนิดหน่อย */
   .tab-item:active { transform: scale(.95); }
   .tab-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
@@ -1584,6 +1584,7 @@ button.brand:hover .mark { transform: rotate(-6deg) scale(1.04); }
   .tab-item.active { color: var(--on-bg); }
   .tab-pill { position: absolute; left: 0; top: 0; z-index: 0; border-radius: var(--radius-m); pointer-events: none; opacity: 0; background: color-mix(in srgb, var(--on-bg) 10%, transparent); transition: transform .3s cubic-bezier(.3, .9, .3, 1), width .3s cubic-bezier(.3, .9, .3, 1), background-color .3s ease, box-shadow .3s ease, opacity .2s ease; }
   .tab-pill.no-anim { transition: none; }
+  .tabbar:has(.tab-item.is-mid.active) .tab-pill { background: transparent; }  /* หน้าหลัก (พระ) ไม่มีพื้นหลังรอบ */
   .tab-item.active .tab-label { font-weight: 800; }
   .tab-item:not(.active) { background: transparent; }
 }
