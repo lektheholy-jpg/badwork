@@ -120,6 +120,16 @@ function env(local = {}) {
     Object.entries(spec[id].D).forEach(([k, v]) => { if ((D[k] || '').toUpperCase() !== v) bad.push('D' + k); });
     ok(bad.length === 0, `${id}: สีหลักตรงกับรูปตัวอย่าง`, bad);
   });
+  // ช่องตัวอย่างสีที่หน้าตั้งค่า (ครึ่งสว่าง/ครึ่งมืด) ต้องตรงกับบล็อกสีของธีมนั้น
+  IDS.forEach(id => {
+    const L = id === 'lucky' ? blockOf(':root') : blockOf(`:root[data-monk="${id}"]`);
+    const D = id === 'lucky' ? blockOf(':root[data-theme="dark"]') : blockOf(`:root[data-monk="${id}"][data-theme="dark"]`);
+    const m = css.match(new RegExp(`\\.monk-skin-opt\\[data-monk-skin="${id}"\\] \\{([^}]*)\\}`));
+    const pv = {}; if (m) m[1].replace(/(--pv-[a-z0-9]+):\s*([^;]+);/g, (_, k, v) => { pv[k] = v.trim(); });
+    const want = { '--pv-l1': L['--sky1'], '--pv-l2': L['--sky2'], '--pv-lp': L['--primary-solid'], '--pv-d1': D['--sky1'], '--pv-d2': D['--sky2'], '--pv-dp': D['--primary-solid'] };
+    ok(m && Object.keys(want).every(k => (pv[k] || '').toUpperCase() === want[k].toUpperCase()), `${id}: ช่องตัวอย่างสีในหน้าตั้งค่าตรงกับสีธีม (สว่าง/มืด)`, pv);
+  });
+  ok(/monk-skin-sw/.test(read('js/app.js')), 'การ์ดสีพระใช้ช่องตัวอย่างครึ่งสว่าง/ครึ่งมืด (.monk-skin-sw)');
   ok(/\.monk-skin-opt\[aria-pressed="true"\]/.test(css) && /\.monk-skin-grid/.test(css), 'มี CSS ของตัวเลือกสีพระที่หน้าตั้งค่า');
   ok(!/monk-skin/.test(read('css/monk-scroll.css')), 'CSS ตัวเลือกสีพระอยู่ที่ style.css ที่เดียว (ไม่ซ้ำใน monk-scroll.css)');
 })();

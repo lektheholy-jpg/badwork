@@ -163,7 +163,7 @@ function renderRoute(route) {
 // ---------- เกี่ยวกับ (บนสุดของหน้าตั้งค่า): เวอร์ชันเว็บ · ผู้สร้าง ----------
 // version รูปแบบ v<รุ่นใหญ่>.<ฟีเจอร์>.<วันเวลา> เช่น v1.15.26OC201912 — **ห้ามแก้มือ**
 //   npm run build:version (รวมใน npm run build) เขียนให้ทั้งตรงนี้และ VERSION ใน sw.js · รายละเอียดดู tools/version.js
-const APP_INFO = { version: 'v1.15.26DE031055', creator: 'lektheholy', email: 'lektheholy@gmail.com' };
+const APP_INFO = { version: 'v1.15.26DE031108', creator: 'lektheholy', email: 'lektheholy@gmail.com' };
 
 function aboutHtml() {
   const a = APP_INFO;
@@ -185,7 +185,7 @@ const SETTINGS_TABS = [['look', 'รูปแบบหน้าเว็บ'], [
 // หน้าตั้งค่า > รูปแบบหน้าเว็บ: โหมดสว่าง/มืด + สีพระ (เลือกจากชุดที่ทีมทำเท่านั้น · ผู้ใช้สร้างธีมเองไม่ได้ · ตรรกะ/รายชื่อสีอยู่ที่ js/monk-theme.js)
 function monkSkinCardHtml() {
   if (typeof MONK_SKIN_IDS === 'undefined' || !MONK_SKIN_IDS.length) return '';
-  const opts = MONK_SKIN_IDS.map(id => `<button type="button" class="monk-skin-opt" data-monk-skin="${id}" aria-pressed="false"><img class="monk-skin-img" src="${MONK_SKINS[id].logo}" alt="" width="52" height="52"><span class="monk-skin-label">${MONK_SKINS[id].label}</span></button>`).join('');
+  const opts = MONK_SKIN_IDS.map(id => `<button type="button" class="monk-skin-opt" data-monk-skin="${id}" aria-pressed="false"><span class="monk-skin-sw"><img class="monk-skin-img" src="${MONK_SKINS[id].logo}" alt="" width="52" height="52"></span><span class="monk-skin-label">${MONK_SKINS[id].label}</span></button>`).join('');
   return `
     <div class="card card-pad set-monk">
       <h2 class="card-title">สีพระ</h2>
