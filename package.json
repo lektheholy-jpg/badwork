@@ -48,6 +48,7 @@
     "test:island": "node tests/island-ambient.test.js",
     "test:islandclass": "node tests/island-class.test.js",
     "test:islandpage": "node tests/island-page.test.js",
+    "test:islandcompact": "node tests/island-compact.test.js",
     "test:settings": "node tests/settings-tabs.test.js",
     "test:push": "node tests/push.test.js",
     "test:cdesc": "node tests/course-desc.test.js",

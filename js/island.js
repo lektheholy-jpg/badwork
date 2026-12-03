@@ -77,6 +77,7 @@ const IslandUI = (() => {
   let cur = null;        // ข้อความที่แสดงอยู่ { key, kind, text, prio }
   let timer = 0;
   let actionFn = null;
+  let compact = false;   // โหมดวงกลมล้วน (ดู setCompact ด้านล่าง) — ประกาศไว้ต้นฟังก์ชันกัน TDZ
   let offline = typeof navigator !== 'undefined' && navigator.onLine === false;
 
   // ---------- ตอนพัก: ชิป (จับเวลา/คาบสอน/ออฟไลน์) | ไอคอน ชื่อหน้า — ไม่แสดงวันที่/เวลา ----------
@@ -272,10 +273,11 @@ const IslandUI = (() => {
   }
 
   // วงกลม (.is-dot): พักเฉยๆ ไม่มีอะไรต้องอ่าน · มีชิป/แจ้งเตือน/ออฟไลน์ → ยืดเป็นแคปซูลเหมือนเดิม · ชี้เมาส์ดูชื่อหน้าได้จากทูลทิป
+  // compact = บังคับให้เป็นวงกลมเฉยๆ ไม่ยืดเป็นแคปซูล (ใช้ตอนอยู่บนสุดหน้าแรก ไม่ให้ชนแถบ "สวัสดี" · js/monk-scroll.js สั่งผ่าน setCompact) — วงกลมยังแสดงอยู่ แค่ไม่ขยาย · เลื่อนลงแล้วค่อยขยายได้
   function syncDot() {
     if (!dotEl) return;
     const c = el.classList;
-    const dot = !c.contains('open') && !c.contains('has-timer') && !c.contains('has-class') && !c.contains('is-offline');
+    const dot = !c.contains('open') && (compact || (!c.contains('has-timer') && !c.contains('has-class') && !c.contains('is-offline')));
     c.toggle('is-dot', dot);
     if (dot) {
       const ic = pageIcon || ISLAND_ICONS.classroom;
@@ -287,7 +289,7 @@ const IslandUI = (() => {
   // ประกาศชื่อหน้าตอนเปลี่ยนหน้า: ตอนพักเป็นวงกลมไอคอนเฉยๆ → ยืดเป็นแคปซูล "ไอคอน ชื่อหน้า" ~2.2 วิ แล้วหดกลับ (เห็นชื่อหน้าทุกครั้งที่เปลี่ยน ทั้งหน้าหลัก)
   //   ไม่ทำเมื่อแคปซูลพักโชว์ชื่อหน้าอยู่แล้ว (มีชิปจับเวลา/ชิปคาบ/ออฟไลน์) หรือมีข้อความสำคัญกว่าแสดงอยู่ (PRIO) · เปลี่ยนหน้ารัวๆ = เปลี่ยนข้อความในแคปซูลเดิม
   function announcePage(info) {
-    if (!info || !info.label) return false;
+    if (!info || !info.label || compact) return false;   // compact = อยู่บนสุดหน้าแรก ห้ามยืดไปชน "สวัสดี"
     if (!el.classList.contains('is-dot') && !(cur && cur.key === 'page')) return false;
     return present({ key: 'page', kind: 'page', text: info.label, icon: info.icon || '', prio: 'page', ms: 2200 });
   }
@@ -388,7 +390,16 @@ const IslandUI = (() => {
   // ปิดข้อความของ key นั้นทันที (ใช้เมื่องานจบแล้วแต่ไม่อยากขึ้นข้อความซ้ำ)
   function clear(key) { if (cur && cur.key === key) end(); }
 
-  return { present, clear, setPage, announcePage, setTimer, setClass, idle: () => !cur };
+  // เปิด/ปิดโหมดวงกลมล้วน — เปิดแล้วชิป/ชื่อหน้าหดเป็นวงกลม · ปิดแล้วยืดเป็นแคปซูลตามสถานะจริง (แจ้งเตือนที่กำลังแสดงไม่ถูกตัด ยกเว้นประกาศชื่อหน้าที่เบาสุด)
+  function setCompact(on) {
+    on = !!on;
+    if (on === compact) return;
+    compact = on;
+    if (on && cur && cur.key === 'page') end();
+    sizeIdle();
+  }
+
+  return { present, clear, setPage, announcePage, setTimer, setClass, setCompact, idle: () => !cur };
 })();
 
 // ---------- ชื่อ/ไอคอนหน้าที่เปิดอยู่ (แสดงตลอด) — ดึงจากปุ่มเมนูข้างตาม data-route จึงตรงกับเมนูเสมอ ----------
