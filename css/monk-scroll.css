@@ -14,7 +14,16 @@ body.monk-docked .hero-cat {
   pointer-events: none;
 }
 
-/* ── 2. ปุ่มพระใน tabbar (.monk-top-btn) ── */
+/* ── 2. Island + hero-wx: ซ่อนเมื่ออยู่บนสุดหน้าแรก ── */
+/* body.island-top-hidden = scroll < 80px บน dashboard */
+body.island-top-hidden .island,
+body.island-top-hidden .hero-wx {
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity .2s ease;
+}
+
+/* ── 3. ปุ่มพระใน tabbar (.monk-top-btn) ── */
 @media (max-width: 639px) {
   /* ซ่อนไว้ก่อน scroll: โปร่งใส + เลื่อนลง + ห้ามคลิก */
   .monk-top-btn {
