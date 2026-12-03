@@ -255,19 +255,17 @@ function buildRoomsHtml(sectionCards) {
       </div>
     </section>`;
 }
-// โน้ตและงาน: ใส่หน้าตาไว้ก่อน — ยังไม่ต่อข้อมูล (ปุ่ม/ช่องกรอกปิดอยู่)
+// โน้ตและงาน (โพสต์อิต): โครงอยู่ตรงนี้ · ข้อมูลกับการทำงานอยู่ใน js/notes.js (lazy · initNotesBoard) — แสดงตามวันที่เลือกในวิดเจ็ตตารางสอน
 function buildNotesHtml() {
   return `
-    <section class="notes" aria-label="โน้ตและงาน">
-      <h2 class="section-title">โน้ตและงาน<span class="pi-soon">เร็วๆ นี้</span></h2>
-      <div class="pi-board">
-        <div class="pi-card">
-          <h3>โน้ตใหม่</h3>
-          <input type="text" disabled placeholder="หัวข้อ เช่น เตรียมสอบกลางภาค" aria-label="หัวข้อโน้ตใหม่">
-          <div class="pi-sw" aria-hidden="true"><span></span><span></span><span></span><span></span></div>
-          <button type="button" class="btn btn-primary btn-sm" disabled>สร้างโน้ต</button>
+    <section class="notes" id="notes" aria-label="โน้ตและงาน">
+      <div class="notes-head">
+        <h2 class="section-title">โน้ตและงาน <span class="notes-day" id="notes-day"></span></h2>
+        <div class="pi-filter" id="notes-filter" role="group" aria-label="กรองรายการ">
+          ${[['all', 'ทั้งหมด'], ['todo', 'ยังไม่ทำ'], ['done', 'ทำแล้ว']].map(([k, t]) => `<button type="button" class="pi-fb" data-f="${k}" aria-pressed="${k === 'all'}">${t}</button>`).join('')}
         </div>
       </div>
+      <div class="pi-board" id="notes-board"></div>
     </section>`;
 }
 
@@ -326,6 +324,11 @@ async function renderDashboard() {
   view.querySelectorAll('[data-go]').forEach(el => el.addEventListener('click', () => navigate(el.dataset.go)));
   wireRoomCompare(courses);
   initWeather();
+  // โน้ตและงาน: โหลด js/notes.js แบบ lazy แล้วค่อยวาด — ไม่หน่วงการแสดงหน้าแรก
+  loadModule('notes').then(() => {
+    const n = document.getElementById('notes');
+    if (n && n.isConnected) return initNotesBoard(n);
+  }).catch(err => console.error(err));
   // วิดเจ็ตตารางสอน: โหลด js/timetable.js แบบ lazy แล้วค่อยวาด — ไม่หน่วงการแสดงหน้าแรก
   loadModule('timetable').then(() => {
     const w = document.getElementById('tt-widget');

@@ -1734,17 +1734,46 @@ button.brand:hover .mark { transform: rotate(-6deg) scale(1.04); }
 .rr-dial { display: grid; place-items: center; width: 68px; height: 68px; margin: 0 auto 4px; border-radius: 50%; background: conic-gradient(var(--c) calc(var(--p) * 1%), var(--viz-track) 0); }
 .rr-in { display: grid; place-items: center; width: 54px; height: 54px; padding: 0 4px; border-radius: 50%; background: var(--card); font-size: 14px; font-weight: 700; overflow: hidden; }
 .room-ring small { display: block; font-size: 13px; font-weight: 700; color: var(--ink); }
+.notes-head { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px 12px; margin: 0 0 10px 4px; }
+.notes-head .section-title { margin: 0; }
+.notes-day { font-size: 15px; font-weight: 500; color: var(--on-bg-soft); }
+.pi-filter { display: flex; gap: 8px; position: relative; --seg-pill-bg: var(--primary); --seg-pill-shadow: none; }
+.pi-fb { position: relative; z-index: 1; padding: 6px 16px; border: none; border-radius: var(--radius-pill); background: var(--card-glass); color: var(--ink-soft); font: inherit; font-size: 14px; font-weight: 700; cursor: pointer; transition: color .2s ease; }
+.pi-fb[aria-pressed="true"] { background: transparent; color: var(--on-primary); }
 .pi-board { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 20px; padding: 6px 4px 10px; }
-.pi-card { display: flex; flex-direction: column; gap: 10px; min-height: 160px; padding: 16px 16px 14px; border-radius: 6px 6px var(--radius-m) 6px; background: color-mix(in srgb, var(--card) 65%, transparent); border: 2px dashed var(--border); color: var(--ink); }
-.pi-card h3 { font-size: 17px; line-height: 1.3; }
-.pi-card input { height: 42px; padding: 0 12px; border: 1.5px solid var(--border); border-radius: var(--radius-xs); background: var(--card); color: var(--ink); font: inherit; }
-.pi-card input:disabled, .pi-card .btn:disabled { opacity: .6; cursor: not-allowed; }
+.pi-empty { grid-column: 1 / -1; font-size: 14px; color: var(--on-bg-soft); }
+.pi-c-y { --pc: var(--pi-y); }
+.pi-c-p { --pc: var(--pi-p); }
+.pi-c-m { --pc: var(--pi-m); }
+.pi-c-b { --pc: var(--pi-b); }
+.pi-note { --pc: var(--pi-y); position: relative; display: flex; flex-direction: column; gap: 8px; min-height: 200px; padding: 16px 16px 12px; border-radius: 6px 6px var(--radius-m) 6px; background: var(--pc); color: var(--pi-ink); box-shadow: 0 10px 18px var(--shadow-ink-md); }
+.pi-note:nth-child(odd) { transform: rotate(-1deg); }
+.pi-note:nth-child(even) { transform: rotate(1.2deg); }
+.pi-note h3 { font-size: 17px; line-height: 1.3; overflow-wrap: anywhere; }
+.pi-note-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
+.pi-x { flex: none; display: grid; place-items: center; width: 28px; height: 28px; padding: 0; border: none; border-radius: 50%; background: transparent; color: inherit; opacity: .55; cursor: pointer; }
+.pi-x:hover, .pi-x:focus-visible { opacity: 1; background: color-mix(in srgb, var(--pi-ink) 12%, transparent); }
+.pi-x-sm { width: 24px; height: 24px; }
+.pi-items { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.pi-item { display: flex; align-items: flex-start; gap: 8px; font-size: 15px; }
+.pi-t { flex: 1; min-width: 0; padding-top: 2px; overflow-wrap: anywhere; }
+.pi-t.is-done { text-decoration: line-through; opacity: .55; }
+.pi-ck { flex: none; display: grid; place-items: center; width: 26px; height: 26px; padding: 0; border: 2px solid var(--pi-ink); border-radius: 50%; background: color-mix(in srgb, var(--card) 55%, transparent); color: var(--on-primary); cursor: pointer; }
+.pi-ck[aria-checked="true"] { border-color: var(--primary-solid); background: var(--primary-solid); }
+.pi-ck svg { width: 16px; height: 16px; }
+.pi-count { margin-top: auto; font-size: 13px; opacity: .75; }
+.pi-add input { width: 100%; padding: 4px 0; font: inherit; color: inherit; border: none; border-bottom: 1.5px dashed color-mix(in srgb, var(--pi-ink) 45%, transparent); background: transparent; font-size: 14px; }
+.pi-add input::placeholder { color: color-mix(in srgb, var(--pi-ink) 70%, transparent); }
+.pi-new { gap: 10px; background: color-mix(in srgb, var(--card) 65%, transparent); border: 2px dashed var(--border); box-shadow: none; color: var(--ink); }
+.pi-note.pi-new { transform: none; }
+.pi-new input[type="text"] { width: 100%; font: inherit; color: inherit; height: 42px; padding: 0 12px; border: 1.5px solid var(--border); border-radius: var(--radius-xs); background: var(--card); }
+.pi-new .btn { align-self: flex-start; }
 .pi-sw { display: flex; gap: 10px; }
-.pi-sw span { width: 30px; height: 30px; border-radius: 50%; border: 3px solid var(--card); box-shadow: 0 0 0 1px var(--shadow-ink-md); background: var(--pi-y); }
-.pi-sw span:nth-child(2) { background: var(--pi-p); }
-.pi-sw span:nth-child(3) { background: var(--pi-m); }
-.pi-sw span:nth-child(4) { background: var(--pi-b); }
-.pi-soon { display: inline-block; margin-left: 8px; padding: 1px 10px; border-radius: var(--radius-xs); background: var(--primary-tint); color: var(--primary-dark); font-size: 13px; font-weight: 700; vertical-align: middle; }
+.pi-sw label { position: relative; cursor: pointer; }
+.pi-sw input { position: absolute; opacity: 0; }
+.pi-sw span { display: block; width: 30px; height: 30px; border-radius: 50%; border: 3px solid var(--card); background: var(--pc); box-shadow: 0 0 0 1px var(--shadow-ink-md); }
+.pi-sw input:checked + span { box-shadow: 0 0 0 2px var(--ink); }
+.pi-sw input:focus-visible + span { outline: 2px solid var(--primary); outline-offset: 3px; }
 
 /* ===== จอคอม: ขยายเนื้อหาให้เต็มพื้นที่ แทนที่จะเหลือขอบว่างสองข้าง ===== */
 /* จอกว้าง (≥1360px): หน้าแรกแบ่ง 2 คอลัมน์ "เท่ากัน" — รอยแบ่งอยู่กึ่งกลางเนื้อหาพอดี ตรงกับ Dynamic Island (.island อยู่กึ่งกลางเนื้อหาเช่นกัน) · ห้ามใช้สัดส่วนไม่เท่ากัน (เช่น 1.25fr / 1fr) · ซ้าย: นาฬิกา/อากาศ + กราฟ · ขวา: ความคืบหน้า */

@@ -105,6 +105,17 @@ service cloud.firestore {
         && (d.get('file', null) == null || (d.file is map && d.file.keys().hasOnly(['path', 'name', 'size', 'type'])));
     }
 
+    // โน้ตและงานหน้าแรก (users/{uid}/notes/{docId}) · ฟิลด์ดูที่ js/notes.js
+    // items = รายการย่อยไม่เกิน 40 ([{t, d}]) · ข้อความยาวจำกัดฝั่งแอป (หัวข้อ ≤100 · รายการ ≤200)
+    function validNote() {
+      let d = request.resource.data;
+      return d.keys().hasOnly(['title', 'color', 'date', 'items', 'createdAt', 'updatedAt'])
+        && d.get('title', '') is string && d.get('title', '').size() > 0 && d.get('title', '').size() <= 100
+        && d.get('color', 'y') in ['y', 'p', 'm', 'b']
+        && d.get('date', '') is string && d.get('date', '').size() == 10
+        && d.get('items', []) is list && d.get('items', []).size() <= 40;
+    }
+
     // เอกสารใต้รายวิชา: จำกัดจำนวนฟิลด์ (เอกสาร scores เก็บคะแนนต่อชิ้นงานจึงเผื่อไว้มากกว่า)
     function validDoc(maxKeys) {
       return request.resource.data.keys().size() <= maxKeys;
@@ -122,6 +133,11 @@ service cloud.firestore {
       match /records/{docId} {
         allow read, delete: if isOwner(uid);
         allow create, update: if isOwner(uid) && validRecord();
+      }
+
+      match /notes/{docId} {
+        allow read, delete: if isOwner(uid);
+        allow create, update: if isOwner(uid) && validNote();
       }
 
       // ข้อตกลง PA (หน้า "ข้อตกลง PA" → users/{uid}/pa_agreements/{docId}) · ฟิลด์ดูที่ js/pa.js

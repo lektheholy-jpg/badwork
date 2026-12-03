@@ -613,6 +613,7 @@ const LAZY_MODULES = {
   tools: 'js/tools.js',     // เครื่องมือในห้องเรียน
   profile: 'js/profile.js', // หน้าข้อมูลส่วนตัวของครู (ตำแหน่ง/สังกัด/ผู้ลงนามในเอกสาร)
   timetable: 'js/timetable.js', // แท็บตารางสอนในหน้าข้อมูลส่วนตัว
+  notes: 'js/notes.js', // โน้ตและงาน (โพสต์อิต) ท้ายหน้าแรก — users/{uid}/notes · เรียก initNotesBoard จาก dashboard.js
   records: 'js/records.js', // แท็บอบรม/เกียรติบัตร/รางวัล (รูปย่อใน Firestore + ต้นฉบับใน Storage)
   'course-desc': 'js/course-desc.js', // ฟอร์มคำอธิบายรายวิชา (แท็บในหน้า "ตั้งค่าโครงสร้างวิชา") — ใช้ตัวช่วย/สไตล์ของ doc-shell
   'course-desc-ai': 'js/course-desc-ai.js', // ตัวต่อผู้ช่วย AI ของฟอร์มคำอธิบายรายวิชา (registerDocAi 'cdesc') — โหลดหลัง course-desc + badwork-ai · เฉพาะตอนเปิดแท็บฟอร์ม

@@ -1,6 +1,7 @@
 // ==========================================================================
 // ความเป็นส่วนตัว: ส่งออกข้อมูลทั้งหมดของครู / ลบบัญชีและข้อมูลทั้งหมด
 // โครงสร้าง: users/{uid}/records/{id} (อบรม/เกียรติบัตร/รางวัล · ต้นฉบับไฟล์อยู่ใน Storage users/{uid}/records/...)
+//            users/{uid}/notes/{id} (โน้ตและงานหน้าแรก)
 //            users/{uid}/timetable/{ปี}-{ภาค} (ตารางสอนแยกภาคเรียน เช่น 2569-1 · main = แบบเดิม)
 //            users/{uid}/courses/{id}/{assessments,settings,sections}
 //            และ sections/{id}/{students,scores}
@@ -24,9 +25,9 @@ async function _collectAll(uid, onProgress) {
 
   // อ่านอย่างเดียว จึงขนานได้ปลอดภัย — วิชา/ห้องโหลดพร้อมกันแบบจำกัดจำนวน (mapLimit ใน dashboard.js) ผลเรียงตามลำดับเดิม
   const docCols = await _docCollections(uid);
-  const [profileSnap, courseSnap, timetable, records, docData] = await Promise.all([userRef.get(), userRef.collection('courses').get(), plain(userRef.collection('timetable')), plain(userRef.collection('records')), Promise.all(docCols.map(c => plain(c.ref)))]);
+  const [profileSnap, courseSnap, timetable, records, notes, docData] = await Promise.all([userRef.get(), userRef.collection('courses').get(), plain(userRef.collection('timetable')), plain(userRef.collection('records')), plain(userRef.collection('notes')), Promise.all(docCols.map(c => plain(c.ref)))]);
   // records มีรูปย่อ + ข้อมูลไฟล์ (path/ชื่อ) — ไฟล์ต้นฉบับใน Storage ไม่ได้รวมในไฟล์ส่งออก (เปิดดู/ดาวน์โหลดได้จากแท็บอบรม/เกียรติบัตร)
-  const out = { exportedAt: new Date().toISOString(), profile: profileSnap.exists ? profileSnap.data() : null, timetable, records, courses: [] };
+  const out = { exportedAt: new Date().toISOString(), profile: profileSnap.exists ? profileSnap.data() : null, timetable, records, notes, courses: [] };
   docCols.forEach((c, i) => { out[c.name] = docData[i]; }); // เอกสารของทุกระบบ (PA ฯลฯ) ใต้ชื่อ collection เดิม
 
   let coursesDone = 0;
@@ -156,7 +157,7 @@ async function _restoreBackup(uid, data, onProgress) {
     tick();
   }
 
-  const groups = [{ name: 'ตารางสอน', ref: userRef.collection('timetable'), rows: data.timetable }, { name: 'อบรม/เกียรติบัตร', ref: userRef.collection('records'), rows: data.records }]
+  const groups = [{ name: 'ตารางสอน', ref: userRef.collection('timetable'), rows: data.timetable }, { name: 'อบรม/เกียรติบัตร', ref: userRef.collection('records'), rows: data.records }, { name: 'โน้ตและงาน', ref: userRef.collection('notes'), rows: data.notes }]
     .concat(docCols.map(c => ({ name: c.name, ref: c.ref, rows: data[c.name] })));
   for (const g of groups) {
     const docs = _rowsToDocs(g.rows);
@@ -237,6 +238,7 @@ function deleteMyAccount() {
         }
         await deleteCollectionDocs(userRef.collection('courses'));
         await deleteCollectionDocs(userRef.collection('timetable'));
+        await deleteCollectionDocs(userRef.collection('notes'));
         for (const c of docCols) await deleteCollectionDocs(c.ref);
         await loadModule('records');
         await recDeleteAllFiles(user.uid); // ไฟล์ต้นฉบับใน Storage — พลาดแล้วหยุดทั้งหมด (ไม่ลบบัญชีทิ้งไฟล์ค้าง)
