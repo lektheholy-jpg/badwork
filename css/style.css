@@ -220,7 +220,7 @@ a { color: inherit; }
 
 .card {
   background: var(--surface);
-  border-radius: var(--radius-m);
+  border-radius: var(--radius-ui);
 }
 
 .course-list { display: flex; flex-direction: column; gap: 10px; }
@@ -228,7 +228,7 @@ a { color: inherit; }
   display: flex; align-items: center; gap: 14px;
   padding: 15px 18px;
   background: var(--surface);
-  border-radius: var(--radius-m);
+  border-radius: var(--radius-ui);
   cursor: pointer; border: 2px solid transparent;
 }
 .course-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--c, var(--primary)); flex-shrink: 0; box-shadow: 0 4px 10px -5px currentColor; }
@@ -249,7 +249,7 @@ a { color: inherit; }
 
 /* ---------- Dashboard: per-section course cards ---------- */
 .section-card-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 14px; }
-.section-card { padding: 16px; cursor: pointer; transition: border-color .15s, box-shadow .15s; border-radius: var(--radius-m); box-shadow: none; border: 2px solid transparent; background: var(--card-glass); }
+.section-card { padding: 16px; cursor: pointer; transition: border-color .15s, box-shadow .15s; border-radius: var(--radius-ui); box-shadow: none; border: 2px solid transparent; background: var(--card-glass); }
 .section-card-top { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
 .section-card-room { font-size: 12px; font-weight: 700; color: var(--ink-soft); background: var(--surface-sunken); padding: 3px 9px; border-radius: var(--radius-pill); }
 .section-card-name { font-weight: 700; color: var(--ink); margin-bottom: 3px; font-size: 16px; }
@@ -467,7 +467,7 @@ option { background: var(--card); color: var(--ink); }
 .sheet-wrap {
   overflow: auto;
   -webkit-overflow-scrolling: touch;
-  max-height: 74vh; border-radius: var(--radius-l); box-shadow: inset 0 0 0 1px var(--border); background: var(--card);
+  max-height: 74vh; border-radius: var(--radius-ui); box-shadow: inset 0 0 0 1px var(--border); background: var(--card);
 }
 table.sheet { border-collapse: separate; border-spacing: 0; width: 100%; font-size: 13.5px;
   --c1-w: 44px; --c2-w: 80px; --c3-w: 176px; --r1-w: 64px; --r2-w: 58px;  /* ความกว้างคอลัมน์ที่ตรึง (เลขที่/รหัส/นักเรียน | รวม/เกรด) — มือถือกำหนดใหม่ในบล็อก @media */
@@ -604,7 +604,7 @@ table.sheet :is(th, td).sticky-right-2 { right: 0; width: var(--r2-w); min-width
   display: flex; align-items: center; gap: 8px;
   padding: 13px 18px;
   font-weight: 700; font-size: 13.5px;
-  border-radius: var(--radius-m) var(--radius-m) 0 0; background: var(--th-bg); color: var(--th-ink); border-bottom: 2px solid var(--th-line);
+  border-radius: var(--radius-ui) var(--radius-ui) 0 0; background: var(--th-bg); color: var(--th-ink); border-bottom: 2px solid var(--th-line);
 }
 
 .struct-table { width: 100%; border-collapse: collapse; font-size: 13px; }
@@ -667,11 +667,11 @@ table.sheet :is(th, td).sticky-right-2 { right: 0; width: var(--r2-w); min-width
   min-height: 100vh; display: flex; align-items: center; justify-content: center;
   padding: 20px; background: var(--login-b);
 }
-.login-card { width: 360px; max-width: 100%; text-align: center; border-radius: var(--radius-xl); padding: 52px 36px; background: var(--card); box-shadow: var(--shadow);
+.login-card { width: 360px; max-width: 100%; text-align: center; border-radius: var(--radius-ui); padding: 52px 36px; background: var(--card); box-shadow: var(--shadow);
 }
 .login-card .mark-lg { background: var(--surface-sunken);
   object-fit: contain; padding: 8px;
-  margin: 0 auto 18px; border-radius: var(--radius-m); width: 72px; height: 72px;
+  margin: 0 auto 18px; border-radius: var(--radius-ui); width: 72px; height: 72px;
 }
 .login-card h1 { margin-bottom: 7px; font-size: 24px; }
 .login-card p { color: var(--ink-soft); font-size: 13.5px; margin-bottom: 28px; }
@@ -688,7 +688,7 @@ table.sheet :is(th, td).sticky-right-2 { right: 0; width: var(--r2-w); min-width
   padding: 16px; background: var(--scrim);
 }
 .modal { width: 480px; max-width: 100%;
-  max-height: 86vh; overflow-y: auto; border-radius: var(--radius-xl); padding: 30px 30px 26px; box-shadow: var(--shadow); background: var(--card);
+  max-height: 86vh; overflow-y: auto; border-radius: var(--radius-ui); padding: 30px 30px 26px; box-shadow: var(--shadow); background: var(--card);
 }
 .modal h2 { margin-bottom: 4px; font-size: 20px; }
 .modal .modal-sub { font-size: 13px; color: var(--ink-soft); margin-bottom: 20px; }
@@ -858,7 +858,7 @@ table.sheet :is(th, td).sticky-right-2 { right: 0; width: var(--r2-w); min-width
   .search-box input { width: 100%; }
 
   .sheet-scroll-hint { display: flex; }
-  .sheet-wrap { touch-action: pan-x pan-y; border-radius: var(--radius-m); max-height: 70vh; }
+  .sheet-wrap { touch-action: pan-x pan-y; border-radius: var(--radius-ui); max-height: 70vh; }
   .sheet .sticky-col-1 { display: none; }
   table.sheet { --c1-w: 0px; --c2-w: 48px; --c3-w: 92px; --r1-w: 52px; --r2-w: 46px; }
   table.sheet td.name-cell.sticky-col-3 { white-space: normal; overflow-wrap: anywhere; line-height: 1.25; }  /* ชื่อ-นามสกุลขึ้นบรรทัดใหม่ได้ ช่องจึงแคบลงโดยไม่ตัดชื่อ (ความสูงแถวไม่เปลี่ยน เพราะช่องกรอกสูง 40px อยู่แล้ว) */
@@ -879,7 +879,7 @@ table.sheet :is(th, td).sticky-right-2 { right: 0; width: var(--r2-w); min-width
 
 /* ---------- Dashboard: สรุปผลการเรียน (ตารางตามแบบฟอร์ม) ---------- */
 .gs-select, .grade-room-filter { font-size: 13px; min-height: 40px; padding-block: 8px; }
-.gs-wrap { overflow-x: auto; border: none; border-radius: var(--radius-l); box-shadow: inset 0 0 0 1px var(--border); background: var(--card); }
+.gs-wrap { overflow-x: auto; border: none; border-radius: var(--radius-ui); box-shadow: inset 0 0 0 1px var(--border); background: var(--card); }
 .gs-table { border-collapse: collapse; width: 100%; min-width: 760px; font-size: 13.5px; }
 .gs-table th, .gs-table td { text-align: center; line-height: 1.35; background: var(--card); border: none; border-bottom: 1px solid var(--border); padding: 9px 8px; color: var(--ink); font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
 .gs-table thead th { white-space: nowrap; padding: 8px 6px; font-family: var(--font);
@@ -898,7 +898,7 @@ table.sheet :is(th, td).sticky-right-2 { right: 0; width: var(--r2-w); min-width
 .gs-details > summary { cursor: pointer; padding: 2px 0; list-style-position: inside; font-style: normal; font-weight: 700; color: var(--ink); font-size: 14px; }
 .gs-details[open] > summary { margin-bottom: 8px; }
 .grade-stat-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 8px; }
-.grade-stat-card { padding: 8px 10px; border: none; border-radius: var(--radius-m); box-shadow: none; background: var(--card-glass); }
+.grade-stat-card { padding: 8px 10px; border: none; border-radius: var(--radius-ui); box-shadow: none; background: var(--card-glass); }
 .gsc-head { display: flex; align-items: center; justify-content: space-between; gap: 6px; margin-bottom: 4px; }
 .gsc-title { display: flex; align-items: center; gap: 6px; min-width: 0; font-size: 12.5px; font-weight: 600; }
 .gsc-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -910,7 +910,7 @@ table.sheet :is(th, td).sticky-right-2 { right: 0; width: var(--r2-w); min-width
 .grade-stat-card .dist-row .g-count { width: 20px; }
 /* ---------- แปลงคะแนน SGS (พรีวิวในหน้ารายงาน) ---------- */
 .modal.modal-wide { width: 880px; }
-.ns-table-wrap { max-height: 320px; overflow: auto; border: 1px solid var(--border); margin-top: 8px; border-color: var(--border); border-radius: var(--radius-m); background: var(--card); }
+.ns-table-wrap { max-height: 320px; overflow: auto; border: 1px solid var(--border); margin-top: 8px; border-color: var(--border); border-radius: var(--radius-ui); background: var(--card); }
 .ns-table { width: 100%; border-collapse: collapse; font-size: 13px; }
 .ns-table th { position: sticky; top: 0; padding: 8px 8px; text-align: center; white-space: nowrap;
   background: var(--th-bg); color: var(--th-ink); font-weight: 700;
@@ -920,7 +920,7 @@ table.sheet :is(th, td).sticky-right-2 { right: 0; width: var(--r2-w); min-width
 .ns-table .ns-left { text-align: left; }
 
 /* ---------- หมวดหมู่หลักของคะแนนเก็บ (หน้าโครงสร้างคะแนน) ---------- */
-.group-creator { padding: 12px 14px; margin-bottom: 14px; border: none; border-radius: var(--radius-m); box-shadow: none; background: var(--card-glass);
+.group-creator { padding: 12px 14px; margin-bottom: 14px; border: none; border-radius: var(--radius-ui); box-shadow: none; background: var(--card-glass);
 }
 .group-creator-label { font-size: 13px; font-weight: 700; margin-bottom: 8px; }
 .group-creator-label span { font-weight: 400; font-size: 12px; color: var(--ink-soft); margin-left: 6px; }
@@ -995,7 +995,7 @@ table.sheet tbody tr:nth-child(even) td.grp-sub-total { background: var(--col-co
 
 /* การ์ดกลายเป็นส่วนของเอกสาร: ไม่มีเงา ไม่มีพื้นหลังแยก ใช้เส้นบางๆ คั่นแทน */
 .main .card {
-  margin-bottom: 22px; border: none; border-radius: var(--radius-m); box-shadow: none; background: var(--card-glass);
+  margin-bottom: 22px; border: none; border-radius: var(--radius-ui); box-shadow: none; background: var(--card-glass);
 }
 .main .card-pad { padding: 20px 22px; }
 .main .struct-panel-header {
@@ -1005,7 +1005,7 @@ table.sheet tbody tr:nth-child(even) td.grp-sub-total { background: var(--col-co
 .main .group-creator { border-radius: 4px; }
 
 /* ตารางบันทึกคะแนนกว้างกว่ากระดาษ → ให้เลื่อนในกรอบตัวเอง ไม่ดันแผ่นกระดาษให้ล้น */
-.main .sheet-wrap { border: 1px solid var(--paper-rule); border-radius: var(--radius-l); box-shadow: none; max-width: 100%; }
+.main .sheet-wrap { border: 1px solid var(--paper-rule); border-radius: var(--radius-ui); box-shadow: none; max-width: 100%; }
 
 /* เฉพาะจอกลาง: บนมือถือ (<=860px) ให้ใช้ระยะขอบของกฎมือถือด้านบน ไม่ให้กฎนี้มาทับ */
 @media (min-width: 861px) and (max-width: 1100px) {
@@ -1040,7 +1040,7 @@ table.sheet tbody tr:nth-child(even) td.grp-sub-total { background: var(--col-co
 }
 
 /* ---------- หน้ารายงาน ---------- */
-.report-room-list { display: flex; flex-direction: column; border: 1px solid var(--border); border-radius: var(--radius-m); overflow: hidden; box-shadow: none; background: var(--card-glass); }
+.report-room-list { display: flex; flex-direction: column; border: 1px solid var(--border); border-radius: var(--radius-ui); overflow: hidden; box-shadow: none; background: var(--card-glass); }
 .report-room-row {
   display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; background: transparent; border-bottom: 1px solid var(--border); padding: 12px 18px;
 }
@@ -1051,7 +1051,7 @@ table.sheet tbody tr:nth-child(even) td.grp-sub-total { background: var(--col-co
 .report-room-actions { display: flex; gap: 8px; flex-wrap: wrap; }
 .rp-item { cursor: pointer; }
 /* เอกสารที่ต้องส่ง: แถบสรุป + การ์ดกริด (แถบสีซ้ายตามสถานะ) */
-.rp-summary { display: flex; align-items: center; gap: 18px; flex-wrap: wrap; padding: 16px 20px; margin-bottom: 12px; border-radius: var(--radius-m); background: var(--card-glass); box-shadow: inset 0 0 0 1px var(--border); }
+.rp-summary { display: flex; align-items: center; gap: 18px; flex-wrap: wrap; padding: 16px 20px; margin-bottom: 12px; border-radius: var(--radius-ui); background: var(--card-glass); box-shadow: inset 0 0 0 1px var(--border); }
 .rp-summary-text { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; min-width: 0; }
 .rp-summary-num { font-family: var(--font-head); font-size: 34px; font-weight: 700; line-height: 1; color: var(--ink); }
 .rp-summary-num small { font-size: 17px; font-weight: 600; color: var(--ink-soft); }
@@ -1059,7 +1059,7 @@ table.sheet tbody tr:nth-child(even) td.grp-sub-total { background: var(--col-co
 .rp-summary-sub { font-size: 13px; color: var(--ink-soft); }
 .rp-summary-bar { flex: 1 1 200px; min-width: 160px; --c: var(--success); }
 .rp-doc-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 12px; }
-.rp-doc { --st: var(--border); position: relative; display: flex; flex-direction: column; gap: 6px; padding: 14px 16px 14px 20px; border-radius: var(--radius-m); background: var(--card-glass); box-shadow: inset 0 0 0 1px var(--border); overflow: hidden; transition: background .15s ease, box-shadow .15s ease; }
+.rp-doc { --st: var(--border); position: relative; display: flex; flex-direction: column; gap: 6px; padding: 14px 16px 14px 20px; border-radius: var(--radius-ui); background: var(--card-glass); box-shadow: inset 0 0 0 1px var(--border); overflow: hidden; transition: background .15s ease, box-shadow .15s ease; }
 .rp-doc::before { content: ''; position: absolute; inset: 0 auto 0 0; width: 5px; background: var(--st); }
 .rp-doc.is-ok { --st: var(--success); }
 .rp-doc.is-draft { --st: var(--warning); }
@@ -1076,7 +1076,7 @@ table.sheet tbody tr:nth-child(even) td.grp-sub-total { background: var(--col-co
 
 .report-section { margin-bottom: 34px; }
 /* แบ่งหน้ารายงานเป็นโซน: คะแนน (ฟ้า) / เอกสาร (ม่วง) — แต่ละโซนมีหัวโซนและพื้นกรอบของตัวเอง */
-.rp-zone { --zc: var(--hue-blue); margin-bottom: 28px; padding: 20px 22px 6px; border-radius: var(--radius-l); background: color-mix(in srgb, var(--zc) 7%, transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--zc) 28%, transparent); scroll-margin-top: 16px; }
+.rp-zone { --zc: var(--hue-blue); margin-bottom: 28px; padding: 20px 22px 6px; border-radius: var(--radius-ui); background: color-mix(in srgb, var(--zc) 7%, transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--zc) 28%, transparent); scroll-margin-top: 16px; }
 .rp-zone-docs { --zc: var(--hue-violet); }
 .rp-zone-head { display: flex; align-items: center; gap: 14px; margin-bottom: 18px; }
 .rp-zone-icon { display: grid; place-items: center; flex: none; width: 44px; height: 44px; border-radius: var(--radius-s); background: var(--zc); color: var(--on-w); }
@@ -1086,7 +1086,7 @@ table.sheet tbody tr:nth-child(even) td.grp-sub-total { background: var(--col-co
 .rp-zone .section-title { font-size: 16px; }
 .rp-jump .btn { gap: 6px; }
 .rp-jump .ico { width: 16px; height: 16px; }
-@media (max-width: 640px) { .rp-zone { padding: 16px 14px 2px; border-radius: var(--radius-m); } .rp-jump { width: 100%; } .rp-jump .btn { flex: 1; justify-content: center; } }
+@media (max-width: 640px) { .rp-zone { padding: 16px 14px 2px; border-radius: var(--radius-ui); } .rp-jump { width: 100%; } .rp-jump .btn { flex: 1; justify-content: center; } }
 
 /* ==========================================================================
    โหมดหนังสือ: ฟอนต์เซริฟแบบหนังสือเล่ม กระดาษสีนวล หัวข้อแบบบท ปุ่มเรียบแบบตัวพิมพ์
@@ -1167,9 +1167,9 @@ table.sheet tbody tr:nth-child(even) td.grp-sub-total { background: var(--col-co
 .card-title { font-size: 14.5px; }
 
 /* ----- การ์ด: ขาว มุมโค้งใหญ่ ไม่มีเส้นขอบ ----- */
-.main .struct-summary-box { border: none; border-radius: var(--radius-m); box-shadow: none; background: var(--card-glass);
+.main .struct-summary-box { border: none; border-radius: var(--radius-ui); box-shadow: none; background: var(--card-glass);
 }
-.stat-card { border: none; box-shadow: none; padding: 20px 22px; border-radius: var(--radius-m);
+.stat-card { border: none; box-shadow: none; padding: 20px 22px; border-radius: var(--radius-ui);
   background: var(--card-glass); --w: var(--hue-blue); --wmix: var(--wmix-soft);
 }
 .card-pad { padding: 24px 26px; }
@@ -1192,7 +1192,7 @@ table.sheet tbody tr:nth-child(even) td.grp-sub-total { background: var(--col-co
 @media (max-width: 1100px) { .book-inside { padding: 28px 0 0; } }
 @media (max-width: 860px) {
   .page-header h1 { font-size: 28px; }
-  .modal { border-radius: var(--radius-l); }
+  .modal { border-radius: var(--radius-ui); }
   .card-pad { padding: 14px 12px; }
   .main .card-pad { padding: 14px 12px; }
   .main .doc-section { padding: 14px 12px; --ai-bleed: 12px; }
@@ -1229,15 +1229,15 @@ table.sheet tbody tr:nth-child(even) td.grp-sub-total { background: var(--col-co
 .loader-dots i:nth-child(3) { animation-delay: .3s; }
 .sk { display: block; border-radius: var(--radius-s); background: linear-gradient(90deg, var(--surface-sunken) 25%, color-mix(in srgb, var(--surface-sunken) 50%, var(--card)) 50%, var(--surface-sunken) 75%); background-size: 200% 100%; animation: sk-shimmer 1.5s linear infinite; }
 .sk-list, .sk-dash { display: flex; flex-direction: column; gap: 12px; animation: view-enter .2s ease-out; }
-.sk-row { display: flex; align-items: center; gap: 16px; padding: 16px 20px; border-radius: var(--radius-l); background: var(--card-glass); }
+.sk-row { display: flex; align-items: center; gap: 16px; padding: 16px 20px; border-radius: var(--radius-ui); background: var(--card-glass); }
 .sk-chip { width: 44px; height: 44px; flex: none; border-radius: 50%; }
 .sk-lines { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 8px; }
 .sk-line { width: 55%; height: 14px; }
 .sk-short { width: 32%; height: 11px; }
 .sk-btn { width: 88px; height: 36px; flex: none; border-radius: var(--radius-pill); }
-.sk-banner { height: 170px; border-radius: var(--radius-l); }
+.sk-banner { height: 170px; border-radius: var(--radius-ui); }
 .sk-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px; }
-.sk-card { height: 110px; border-radius: var(--radius-l); }
+.sk-card { height: 110px; border-radius: var(--radius-ui); }
 .sk-card-lg { height: 220px; }
 /* แถบเลื่อนของแท็บ/ห้อง/ตัวเลือกสลับภายในหน้า (initNavPill ใน app.js) */
 .theme-seg, .rc-tabs { position: relative; display: flex; gap: 6px; padding: 4px; margin-top: 10px; background: var(--surface-sunken); border-radius: var(--radius-pill); width: fit-content; max-width: 100%; margin: 2px -4px 12px; overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
@@ -1254,7 +1254,7 @@ table.sheet tbody tr:nth-child(even) td.grp-sub-total { background: var(--col-co
 
 /* ----- ไอคอนแทนอีโมจิ ----- */
 .ico { width: 24px; height: 24px; flex-shrink: 0; }
-.empty-state .icon { display: grid; place-items: center; width: 72px; height: 72px; margin: 0 auto 16px; font-size: 0; border-radius: var(--radius-m); background: var(--hue-blue); color: var(--on-w); }
+.empty-state .icon { display: grid; place-items: center; width: 72px; height: 72px; margin: 0 auto 16px; font-size: 0; border-radius: var(--radius-ui); background: var(--hue-blue); color: var(--on-w); }
 .empty-state .icon .ico { width: 32px; height: 32px; }
 .group-icon .ico { width: 20px; height: 20px; }
 
@@ -1623,7 +1623,7 @@ table.sheet tbody tr:last-child td { border-bottom: none; }
 /* ----- พื้นการ์ดวิดเจ็ต: สี --w ผสมเข้าพื้นการ์ด ----- */
 .main .course-row, .main .section-card, .chart-row .chart-card {
   border: none; box-shadow: none;
-  transition: transform .12s ease, filter .15s ease; border-radius: var(--radius-m); padding: 16px 20px; gap: 16px;
+  transition: transform .12s ease, filter .15s ease; border-radius: var(--radius-ui); padding: 16px 20px; gap: 16px;
   background: var(--card-glass); --wmix: var(--wmix-soft);
 }
 .main .course-row:hover, .main .section-card:hover {
@@ -1672,7 +1672,7 @@ table.sheet tbody tr:last-child td { border-bottom: none; }
 
 /* ----- มือถือ ----- */
 @media (max-width: 860px) {
-  .main .course-row, .main .section-card { border-radius: var(--radius-m); }
+  .main .course-row, .main .section-card { border-radius: var(--radius-ui); }
 }
 
 /* ==========================================================================
@@ -1706,10 +1706,10 @@ table.sheet td input.score-input:hover { background: var(--hover-wash); box-shad
 .cw-row { display: grid; grid-template-columns: 1fr; gap: clamp(10px, 1.1vw, 20px); margin-bottom: clamp(12px, 1.2vw, 22px); }
 .cw-card {
   display: flex; align-items: center; gap: 18px;
-  background: color-mix(in oklab, var(--w) var(--wmix), var(--card)); color: var(--ink); border-radius: var(--radius-l); box-shadow: none; --wmix: var(--wmix-main); min-height: 136px; padding: 18px 26px;
+  background: color-mix(in oklab, var(--w) var(--wmix), var(--card)); color: var(--ink); border-radius: var(--radius-ui); box-shadow: none; --wmix: var(--wmix-main); min-height: 136px; padding: 18px 26px;
 }
 :root[data-theme="dark"] .cw-card { }
-.cw-wx-ico { display: grid; place-items: center; flex-shrink: 0; width: 68px; height: 68px; border-radius: var(--radius-m); font-size: 36px; background: var(--w); box-shadow: 0 6px 14px -6px var(--w); }
+.cw-wx-ico { display: grid; place-items: center; flex-shrink: 0; width: 68px; height: 68px; border-radius: var(--radius-ui); font-size: 36px; background: var(--w); box-shadow: 0 6px 14px -6px var(--w); }
 .cw-wx-main { min-width: 0; }
 .cw-temp { font-family: var(--font-head); line-height: 1.2; font-size: 46px; font-weight: 800; }
 
@@ -1731,7 +1731,7 @@ table.sheet td input.score-input:hover { background: var(--hover-wash); box-shad
 :root:not([data-theme="dark"]) .progress-chart-row .progress-pct { filter: none; }
 
 @media (max-width: 640px) {
-  .cw-card { border-radius: var(--radius-m); min-height: 104px; padding: 14px 18px; }
+  .cw-card { border-radius: var(--radius-ui); min-height: 104px; padding: 14px 18px; }
   .cw-temp { font-size: 36px; }
   .cw-wx-ico { width: 58px; height: 58px; font-size: 30px; }
 }
@@ -1871,7 +1871,7 @@ button.brand:hover .mark { transform: rotate(-6deg) scale(1.04); }
 
 /* ===== กราฟเส้นรายห้อง: พื้นหลังโปร่งใส เห็นสีรองพื้นรางๆ ===== */
 .main .rc-card {
-  margin: 4px 0 22px; padding: 18px 20px 12px; border-radius: var(--radius-l); position: relative;                                   /* ขาวโปร่ง (ธีมสว่าง) */
+  margin: 4px 0 22px; padding: 18px 20px 12px; border-radius: var(--radius-ui); position: relative;                                   /* ขาวโปร่ง (ธีมสว่าง) */
   border: 0;
   -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px);
   box-shadow: none; --rc-max: var(--viz-green); --rc-avg: var(--viz-blue); --rc-min: var(--viz-purple); background: var(--card-glass);
@@ -1913,7 +1913,7 @@ button.brand:hover .mark { transform: rotate(-6deg) scale(1.04); }
 .rc-table th, .rc-table td { padding: 5px 8px; text-align: right;
   background: var(--th-bg); color: var(--th-ink); font-weight: 700; text-shadow: none; border-bottom: 1px solid var(--border); }
 .rc-table th:first-child, .rc-table td:first-child { text-align: left; }
-@media (max-width: 640px) { .main .rc-card { padding: 14px 12px 8px; border-radius: var(--radius-m); } .rc-note { margin-left: 0; } }
+@media (max-width: 640px) { .main .rc-card { padding: 14px 12px 8px; border-radius: var(--radius-ui); } .rc-note { margin-left: 0; } }
 
 /* แท็บเลือกวิชาของกราฟ */
 .rc-tabs::-webkit-scrollbar { display: none; }
@@ -1946,7 +1946,7 @@ button.brand:hover .mark { transform: rotate(-6deg) scale(1.04); }
 .hero-pin { position: sticky; top: var(--main-pt); z-index: 4; height: 0; }
 .hero-av { position: absolute; left: 13px; top: 13px; display: grid; place-items: center; width: 54px; height: 54px; overflow: hidden; border: 3px solid var(--card); border-radius: 20px; background: var(--card); box-shadow: 0 4px 12px var(--shadow-ink-sm); color: var(--primary-dark); font-size: 20px; font-weight: 700; }
 .hero-av img { display: block; width: 100%; height: 100%; object-fit: cover; }
-.hero-top { display: flex; align-items: center; min-height: 80px; padding: 14px 76px 14px 81px; border-radius: var(--radius-xl) var(--radius-xl) 0 0; background: var(--sky1); }
+.hero-top { display: flex; align-items: center; min-height: 80px; padding: 14px 76px 14px 81px; border-radius: var(--radius-ui) var(--radius-ui) 0 0; background: var(--sky1); }
 .hero-hi { min-width: 0; display: flex; flex-direction: column; gap: 4px; }
 .hero-hi h1 { font-size: 22px; line-height: 1.2; color: var(--ink); }
 .hero-chip { display: inline-flex; align-items: center; align-self: flex-start; gap: 6px; padding: 2px 12px 2px 8px; border-radius: var(--radius-xs); background: color-mix(in srgb, var(--card) 72%, transparent); font-size: 13px; font-weight: 500; color: var(--ink); }
@@ -1957,7 +1957,7 @@ button.brand:hover .mark { transform: rotate(-6deg) scale(1.04); }
 .hero-wx-ico { display: grid; place-items: center; font-size: 17px; line-height: 1; }
 .hero-wx b { display: grid; place-items: center; font-size: 12.5px; line-height: 1; white-space: nowrap; }
 .hero-wx-desc { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; } /* ข้อความอธิบายอากาศอ่านด้วยโปรแกรมอ่านจอ/ทูลทิป */
-.hero-sky { position: relative; --mascot-size: clamp(116px, 9.5cqi, 220px); --mascot-bottom: clamp(20px, 1.6cqi, 36px); height: clamp(400px, 26cqi, 600px); overflow: hidden; border-radius: 0 0 var(--radius-xl) var(--radius-xl); background: linear-gradient(180deg, var(--sky1), var(--sky2) 72%, var(--card)); }
+.hero-sky { position: relative; --mascot-size: clamp(116px, 9.5cqi, 220px); --mascot-bottom: clamp(20px, 1.6cqi, 36px); height: clamp(400px, 26cqi, 600px); overflow: hidden; border-radius: 0 0 var(--radius-ui) var(--radius-ui); background: linear-gradient(180deg, var(--sky1), var(--sky2) 72%, var(--card)); }
 .hero-cl { position: absolute; border-radius: 50%; background: var(--card); }
 .hero-cl.c1 { left: -12%; bottom: -120px; width: 58%; height: 210px; }
 .hero-cl.c2 { left: 30%; bottom: -150px; width: 50%; height: 210px; }
@@ -2016,7 +2016,7 @@ button.brand:hover .mark { transform: rotate(-6deg) scale(1.04); }
 .pi-c-p { --pc: var(--pi-p); }
 .pi-c-m { --pc: var(--pi-m); }
 .pi-c-b { --pc: var(--pi-b); }
-.pi-note { --pc: var(--pi-y); position: relative; display: flex; flex-direction: column; gap: 8px; min-height: 200px; padding: 16px 16px 12px; border-radius: 6px 6px var(--radius-m) 6px; background: var(--pc); color: var(--pi-ink); box-shadow: 0 10px 18px var(--shadow-ink-md); }
+.pi-note { --pc: var(--pi-y); position: relative; display: flex; flex-direction: column; gap: 8px; min-height: 200px; padding: 16px 16px 12px; border-radius: 6px 6px var(--radius-ui) 6px; background: var(--pc); color: var(--pi-ink); box-shadow: 0 10px 18px var(--shadow-ink-md); }
 .pi-note:nth-child(odd) { transform: rotate(-1deg); }
 .pi-note:nth-child(even) { transform: rotate(1.2deg); }
 .pi-note h3 { font-size: 17px; line-height: 1.3; overflow-wrap: anywhere; }
@@ -2100,7 +2100,7 @@ button.brand:hover .mark { transform: rotate(-6deg) scale(1.04); }
 }
 
 @media (max-width: 640px) {
-  .cw-row .cw-card { min-height: 118px; padding: 16px 20px; border-radius: var(--radius-m); }
+  .cw-row .cw-card { min-height: 118px; padding: 16px 20px; border-radius: var(--radius-ui); }
   .cw-row .cw-temp { font-size: clamp(38px, 14cqi, 60px); }
   .cw-row .cw-wx-desc { font-size: 16px; }
   .cw-row .cw-wx-meta { font-size: 12.5px; }
@@ -2228,7 +2228,7 @@ table.sheet tbody tr:nth-child(n) td.over-max { background: var(--danger-tint); 
 .tools-grid { display: grid; flex: 1; align-items: stretch; grid-template-columns: minmax(260px, 28%) minmax(0, 1fr); gap: 18px; }
 @media (max-width: 860px) { .tools-tabs { width: 100%; } .tools-tabs .theme-opt { flex: 1; justify-content: center; padding: 8px 10px; } }
 
-.tools-card { padding: 20px 22px; border: none; border-radius: var(--radius-l); --wmix: var(--wmix-soft);
+.tools-card { padding: 20px 22px; border: none; border-radius: var(--radius-ui); --wmix: var(--wmix-soft);
   background: var(--card-glass); display: flex; flex-direction: column; min-width: 0; }
 .tools-card-head { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; }
 .tools-ico { display: grid; place-items: center; width: 46px; height: 46px; border-radius: var(--radius-s); flex: none;
@@ -2246,7 +2246,7 @@ table.sheet tbody tr:nth-child(n) td.over-max { background: var(--danger-tint); 
   background: var(--surface-sunken); border: 1.5px solid transparent; border-radius: var(--radius-s); color: var(--ink); font: inherit; padding: 11px 14px; width: 100%; margin-top: 10px; line-height: 1.6; flex: 1 1 0; min-height: 200px; resize: none; }
 .tools-names select:focus, .tools-names textarea:focus, .tools-input:focus { outline: none; background: var(--card); border-color: var(--w); box-shadow: 0 0 0 4px color-mix(in oklab, var(--w) 20%, transparent); }
 
-.tools-display { display: grid; place-items: center; min-height: 150px; margin-bottom: 16px; border-radius: var(--radius-m); background: var(--card);
+.tools-display { display: grid; place-items: center; min-height: 150px; margin-bottom: 16px; border-radius: var(--radius-ui); background: var(--card);
   box-shadow: inset 0 0 0 1.5px color-mix(in oklab, var(--w) 22%, transparent); }
 .tools-big { font-size: clamp(32px, 6.5vw, 54px); font-weight: 700; text-align: center; padding: 16px 12px; line-height: 1.3; word-break: break-word;
   font-variant-numeric: tabular-nums; color: color-mix(in oklab, var(--w) 80%, var(--ink)); }
@@ -2268,11 +2268,11 @@ table.sheet tbody tr:nth-child(n) td.over-max { background: var(--danger-tint); 
 .tools-preset[aria-pressed="true"] { background: var(--w); color: var(--on-w); }
 
 .tools-groups { display: grid; gap: 10px; margin-top: 16px; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); align-content: start; }
-.tools-group { border-radius: var(--radius-m); padding: 12px 14px; background: color-mix(in oklab, var(--w) var(--wmix-head), var(--card)); --wmix: var(--wmix-soft); }
+.tools-group { border-radius: var(--radius-ui); padding: 12px 14px; background: color-mix(in oklab, var(--w) var(--wmix-head), var(--card)); --wmix: var(--wmix-soft); }
 .tools-group-title { display: flex; align-items: center; gap: 8px; font-weight: 700; font-size: 14px; margin-bottom: 8px; }
 .tools-dot { width: 11px; height: 11px; border-radius: 50%; background: var(--w); flex: none; }
 .tools-name { padding: 5px 10px; margin-top: 4px; border-radius: var(--radius-xs); font-size: 13.5px; background: var(--card); }
-.tools-empty { margin-top: 16px; padding: 28px 12px; text-align: center; border-radius: var(--radius-m); color: var(--ink-soft); background: var(--card); }
+.tools-empty { margin-top: 16px; padding: 28px 12px; text-align: center; border-radius: var(--radius-ui); color: var(--ink-soft); background: var(--card); }
 
 .tools-timer { text-align: center; max-width: none; margin: 0; flex: 1; align-items: center; justify-content: center; gap: 22px; }
 .tools-timer[data-state="done"] { --w: var(--danger); }
@@ -2528,7 +2528,7 @@ table.sheet tbody tr:nth-child(n) td.over-max { background: var(--danger-tint); 
   .pf-edu-row { grid-template-columns: minmax(0, 1fr); }
 }
 @media (max-width: 480px) { .profile-actions .btn { flex: 1 1 100%; justify-content: center; } }
-@media (max-width: 860px) { .main .sheet-wrap { border-radius: var(--radius-m); } }
+@media (max-width: 860px) { .main .sheet-wrap { border-radius: var(--radius-ui); } }
 
 /* ----- ตารางสอน (แท็บในหน้าข้อมูลส่วนตัว) · แถว = วัน, คอลัมน์ = คาบ · สีคาบส่งผ่าน --w (จาก --hue-*) ----- */
 .tt-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-bottom: 14px; }
@@ -2539,7 +2539,7 @@ table.sheet tbody tr:nth-child(n) td.over-max { background: var(--danger-tint); 
 .tt-toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; margin-bottom: 8px; }
 .tt-toolbar .card-title { margin: 0; }
 .tt-toolbar-actions { display: flex; flex-wrap: wrap; gap: 8px; }
-.tt-wrap { overflow: auto; -webkit-overflow-scrolling: touch; max-height: 76vh; border-radius: var(--radius-l); box-shadow: inset 0 0 0 1px var(--border); background: var(--card); }
+.tt-wrap { overflow: auto; -webkit-overflow-scrolling: touch; max-height: 76vh; border-radius: var(--radius-ui); box-shadow: inset 0 0 0 1px var(--border); background: var(--card); }
 table.tt { border-collapse: separate; border-spacing: 0; width: 100%; min-width: 1040px; table-layout: fixed; font-size: 13px; }
 table.tt th { position: sticky; top: 0; z-index: 2; padding: 10px 6px; font-size: 12.5px; font-weight: 700; line-height: 1.4; text-align: center; white-space: nowrap; background: var(--th-bg); color: var(--th-ink); border-bottom: 2px solid var(--th-line); }
 table.tt th small { display: block; font-size: 11px; font-weight: 500; opacity: .85; }
@@ -2634,7 +2634,7 @@ table.tt tr.is-today td.tt-cell { background: color-mix(in srgb, var(--hue-orang
 .rec-stats { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 .rec-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px; }
 .rec-grid > .card { grid-column: 1 / -1; }
-.rec-card { display: flex; flex-direction: column; padding: 0; border: none; border-radius: var(--radius-l); background: var(--card); box-shadow: inset 0 0 0 1px var(--border); color: var(--ink); font: inherit; text-align: left; cursor: pointer; overflow: hidden; }
+.rec-card { display: flex; flex-direction: column; padding: 0; border: none; border-radius: var(--radius-ui); background: var(--card); box-shadow: inset 0 0 0 1px var(--border); color: var(--ink); font: inherit; text-align: left; cursor: pointer; overflow: hidden; }
 .rec-card:hover { box-shadow: inset 0 0 0 2px var(--w); }
 .rec-card:focus-visible { outline: 3px solid var(--primary); outline-offset: 2px; }
 .rec-thumb { display: grid; place-items: center; aspect-ratio: 4 / 3; background: var(--surface-sunken); color: var(--ink-soft); font-size: 13px; font-weight: 700; overflow: hidden; }
@@ -2643,7 +2643,7 @@ table.tt tr.is-today td.tt-cell { background: color-mix(in srgb, var(--hue-orang
 .rec-type { align-self: flex-start; padding: 2px 10px; border-radius: var(--radius-pill); background: var(--w); color: var(--on-w); font-size: 11.5px; font-weight: 700; }
 .rec-title { font-size: 14px; font-weight: 700; line-height: 1.35; overflow-wrap: anywhere; }
 .rec-meta { font-size: 12.5px; color: var(--ink-soft); overflow-wrap: anywhere; }
-.rec-big { display: block; width: 100%; max-height: 55vh; margin: 0 auto 10px; border-radius: var(--radius-m); background: var(--surface-sunken); object-fit: contain; }
+.rec-big { display: block; width: 100%; max-height: 55vh; margin: 0 auto 10px; border-radius: var(--radius-ui); background: var(--surface-sunken); object-fit: contain; }
 .rec-nopic { display: grid; place-items: center; min-height: 120px; color: var(--ink-soft); font-weight: 700; }
 .rec-note { padding: 10px 12px; border-radius: var(--radius-s); background: var(--surface-sunken); font-size: 13.5px; white-space: pre-wrap; overflow-wrap: anywhere; }
 .rec-pick { display: block; width: 120px; max-width: 100%; margin-top: 8px; border-radius: var(--radius-s); box-shadow: inset 0 0 0 1px var(--border); }
@@ -2954,11 +2954,11 @@ td.doc-ai-target::before { inset: 0; }
 .doc-error { padding: 16px; color: var(--danger); }
 
 .doc-form { display: flex; flex-direction: column; gap: 16px; }
-.doc-form-header { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 12px; padding: 16px 18px; background: var(--card-glass); border-radius: var(--radius-m); }
+.doc-form-header { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 12px; padding: 16px 18px; background: var(--card-glass); border-radius: var(--radius-ui); }
 .doc-form-meta { display: flex; flex-wrap: wrap; gap: 12px; }
 .doc-form-meta label { display: flex; flex-direction: column; gap: 5px; color: var(--ink-soft); font-weight: 600; font-size: 13.5px; }
 .doc-form-meta .field-hint { margin-top: 0; font-weight: 400; }
-.doc-section { --ai-bleed: 20px; padding: 18px 20px; background: var(--card-glass); border-radius: var(--radius-m); }
+.doc-section { --ai-bleed: 20px; padding: 18px 20px; background: var(--card-glass); border-radius: var(--radius-ui); }
 .doc-sec-title { margin: 0 0 12px; font-size: 16px; font-weight: 700; color: var(--ink); }
 /* การ์ดยาวที่ย่อ/ขยายได้ (.doc-section.doc-fold = <details open>) — ใช้เฉพาะหน้าที่การ์ดเยอะและยาว (CAR · SAR · PA · ID-Plan) · หน้าสั้นแสดงเต็มไม่ต้องพับ · หัวข้อ h2 อยู่ใน summary เพื่อคงสไตล์ .doc-sec-title */
 .doc-fold-h { display: flex; align-items: center; justify-content: space-between; gap: 12px; list-style: none; cursor: pointer; }
@@ -3104,7 +3104,7 @@ td.doc-ai-target::before { inset: 0; }
 .doc-preview-actions { display: flex; gap: 8px; }
 .doc-preview-actions .ico { width: 16px; height: 16px; }
 .doc-preview-hint { margin-bottom: 12px; }
-.doc-preview-frame-wrap { overflow: hidden; border-radius: var(--radius-m); background: var(--surface-sunken); }
+.doc-preview-frame-wrap { overflow: hidden; border-radius: var(--radius-ui); background: var(--surface-sunken); }
 .doc-preview-frame { display: block; width: 100%; height: 80vh; border: 0; background: var(--white); }
 .doc-preview-frame.is-fit { height: var(--fit-h, 80vh); }
 .parp-legacy { margin-top: 14px; }
