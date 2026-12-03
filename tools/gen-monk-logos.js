@@ -15,6 +15,10 @@ const SKINS = {
   rich:  { head: '#3B3B3F', dots: '#8A8A92', dotsOp: .35, face: '#6F7680', line: '#1B1B1E', eye: null, mouth: '#1B1B1E', dot: '#F5C400', hl: '#B4B9C2', glasses: '#F5C400', lens: '#1B1B1E' },
   work:  { head: '#B6B9BA', dots: '#FFFFFF', dotsOp: .35, face: '#F4D31A', line: '#5C5A32', eye: '#D79A00', mouth: '#B5472A', dot: '#D79A00', hl: '#FFF6B5' },
   love:  { head: '#F6AAC6', dots: '#FFFFFF', dotsOp: .4, face: '#C5CAD0', line: '#A64A72', eye: '#E8749E', mouth: '#2B2B30', dot: '#E8749E', hl: '#F4F6F9' },
+  free:   { head: '#CFEDEC', dots: '#FFFFFF', dotsOp: .4, face: '#BFC4CA', line: '#4F8A93', eye: '#25A5D8', mouth: '#1E1E22', dot: '#1E1E22', hl: '#F4F6F9' },
+  joy:    { head: '#A9D6EF', dots: '#FFFFFF', dotsOp: .4, face: '#F47A1E', line: '#A5470A', eye: '#2E8FD2', mouth: '#FFFFFF', dot: '#FFF4E6', hl: '#FFD3A8' },
+  peace:  { head: '#F5F0E6', dots: '#FFFFFF', dotsOp: .4, face: '#6B4128', line: '#3C2210', eye: '#E8D687', mouth: '#E8892B', dot: '#E8892B', hl: '#C9A27E' },
+  health: { head: '#2E9F7D', dots: '#FFFFFF', dotsOp: .3, face: '#F6A08C', line: '#14624D', eye: '#38B2D7', mouth: '#F0861F', dot: '#F0861F', hl: '#FFE3DA' },
 };
 
 function svg(s) {

@@ -1,6 +1,6 @@
 // ==========================================================================
 // ธีมสีพระ — โหลดใน <head> ถัดจาก theme.js (ก่อนวาดหน้า กันสีวาบ)
-//   เลือกสีพระ 1 ใน 4 (โชคดี · ร่ำรวย · การงาน · ความรัก) → ทั้งหน้าเว็บเปลี่ยนตามโทนของพระตัวนั้น ทั้งโหมดสว่างและมืด (โหมดมืด = สีเดียวกันเวอร์ชันมืด)
+//   เลือกสีพระ 1 ใน 8 (โชคดี · ร่ำรวย · การงาน · ความรัก · อิสระ · ความสุข · สงบ · สุขภาพ) → ทั้งหน้าเว็บเปลี่ยนตามโทนของพระตัวนั้น ทั้งโหมดสว่างและมืด (โหมดมืด = สีเดียวกันเวอร์ชันมืด)
 //   ไฟล์นี้ไม่มีสีและไม่เขียน CSS: แค่ตั้ง html[data-monk="<id>"] แล้วให้ css/style.css (:root[data-monk="…"]) กำหนดตัวแปรสีเอง
 //   รูปพระ: assets/icons/logo-monk*.svg (สร้างด้วย tools/gen-monk-logos.js) · <img data-monk-logo> ทุกตัวสลับตามสีที่เลือก · เทมเพลต JS ใช้ monkLogoSrc()
 //   เก็บใน localStorage 'myscore-monk-skin' แล้วซิงค์ขึ้นบัญชี Google พร้อมโหมดสี (getAppearance / setAppearance / resetAppearance ที่ theme.js ประกาศไว้)
@@ -14,7 +14,11 @@
     lucky: { label: 'โชคดี',   logo: 'assets/icons/logo-monk.svg' },
     rich:  { label: 'ร่ำรวย',  logo: 'assets/icons/logo-monk-rich.svg' },
     work:  { label: 'การงาน',  logo: 'assets/icons/logo-monk-work.svg' },
-    love:  { label: 'ความรัก', logo: 'assets/icons/logo-monk-love.svg' }
+    love:  { label: 'ความรัก', logo: 'assets/icons/logo-monk-love.svg' },
+    free:  { label: 'อิสระ',   logo: 'assets/icons/logo-monk-free.svg' },
+    joy:   { label: 'ความสุข', logo: 'assets/icons/logo-monk-joy.svg' },
+    peace: { label: 'สงบ',     logo: 'assets/icons/logo-monk-peace.svg' },
+    health:{ label: 'สุขภาพ',  logo: 'assets/icons/logo-monk-health.svg' }
   };
   var SKIN_IDS = Object.keys(SKINS);
 

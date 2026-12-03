@@ -16,7 +16,7 @@
 // ตัวหน้าเว็บ (js/pwa.js) จะแจ้ง "มีเวอร์ชันใหม่" ให้กดอัปเดตเอง ไม่รีโหลดกลางคันตอนครูกำลังกรอกคะแนน
 // ==========================================================================
 
-const VERSION = 'v1.15.26DE031011';
+const VERSION = 'v1.15.26DE031055';
 const CORE = `myscore-core-${VERSION}`; // ไฟล์แอป (เปลี่ยนเวอร์ชัน = ทิ้งของเก่า)
 const RUNTIME = 'myscore-rt';           // รูป/ไฟล์ที่แคชตอนใช้งาน (คงอยู่ข้ามเวอร์ชัน)
 
@@ -79,6 +79,10 @@ const PRECACHE = [
   'assets/icons/logo-monk-rich.svg',
   'assets/icons/logo-monk-work.svg',
   'assets/icons/logo-monk-love.svg',
+  'assets/icons/logo-monk-free.svg',
+  'assets/icons/logo-monk-joy.svg',
+  'assets/icons/logo-monk-peace.svg',
+  'assets/icons/logo-monk-health.svg',
   'assets/icons/notification-badge-96.png',
   'assets/icons/android-chrome-512x512.png',
   'assets/icons/apple-touch-icon.png',

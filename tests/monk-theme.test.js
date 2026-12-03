@@ -9,7 +9,7 @@ const root = path.join(__dirname, '..');
 const read = (f) => fs.readFileSync(path.join(root, f), 'utf8');
 const exists = (f) => fs.existsSync(path.join(root, f));
 
-const IDS = ['lucky', 'rich', 'work', 'love'];
+const IDS = ['lucky', 'rich', 'work', 'love', 'free', 'joy', 'peace', 'health'];
 const logoOf = (id) => id === 'lucky' ? 'assets/icons/logo-monk.svg' : `assets/icons/logo-monk-${id}.svg`;
 
 function env(local = {}) {
@@ -29,7 +29,7 @@ function env(local = {}) {
   console.log('monk-theme.js');
   const w = env();
   const root_ = w.document.documentElement;
-  ok(JSON.stringify(w.MONK_SKIN_IDS) === JSON.stringify(IDS), 'มีสี 4 แบบ: โชคดี · ร่ำรวย · การงาน · ความรัก (แถวบนของรูปตัวอย่าง)', w.MONK_SKIN_IDS);
+  ok(JSON.stringify(w.MONK_SKIN_IDS) === JSON.stringify(IDS), 'มีสี 8 แบบ: โชคดี · ร่ำรวย · การงาน · ความรัก · อิสระ · ความสุข · สงบ · สุขภาพ (4 สีแรกแถวบน · 4 สีหลังแถวที่ 3 ของรูปตัวอย่าง)', w.MONK_SKIN_IDS);
   ok(w.getMonkSkin() === 'lucky' && root_.dataset.monk === 'lucky', 'เริ่มต้น = โชคดี (ค่าตั้งต้นเดิมของแอป)');
   ok(IDS.every(id => w.MONK_SKINS[id].logo === logoOf(id) && w.MONK_SKINS[id].label), 'ทุกสีมีชื่อและรูปพระของตัวเอง');
 
@@ -108,6 +108,10 @@ function env(local = {}) {
     rich: { L: { '--primary-solid': '#232326', '--sky1': '#FFE57A', '--bg': '#FBF7E4' }, D: { '--primary-solid': '#F5C414', '--bg': '#16150E', '--card': '#232015' } },
     work: { L: { '--primary-solid': '#D9B000', '--sky1': '#DADCDB', '--bg': '#F3F4F2' }, D: { '--primary-solid': '#F0CA1A', '--bg': '#121311', '--card': '#1C1E1A' } },
     love: { L: { '--primary-solid': '#CC4580', '--sky1': '#F8C3D9', '--bg': '#FFF4F8' }, D: { '--primary-solid': '#DF2A72', '--bg': '#160E11', '--card': '#23151A' } },
+    free: { L: { '--primary-solid': '#1387B5', '--sky1': '#C8EDEF', '--bg': '#F1FAFA' }, D: { '--primary-solid': '#32A9D7', '--bg': '#0E1616', '--card': '#152323' } },
+    joy: { L: { '--primary-solid': '#D4600A', '--sky1': '#BADDF1', '--bg': '#F2F9FD' }, D: { '--primary-solid': '#F27817', '--bg': '#0E1316', '--card': '#151E23' } },
+    peace: { L: { '--primary-solid': '#6A3F1F', '--sky1': '#E6CDB3', '--bg': '#FBF6EE' }, D: { '--primary-solid': '#BC7B4E', '--bg': '#16130E', '--card': '#231E15' } },
+    health: { L: { '--primary-solid': '#17795E', '--sky1': '#BDEAD7', '--bg': '#F2FAF6' }, D: { '--primary-solid': '#36D3A7', '--bg': '#0E1612', '--card': '#15231C' } },
   };
   skins.forEach(id => {
     const L = blockOf(`:root[data-monk="${id}"]`), D = blockOf(`:root[data-monk="${id}"][data-theme="dark"]`);

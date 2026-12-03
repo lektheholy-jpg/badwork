@@ -1431,6 +1431,155 @@ table.sheet tbody tr:last-child td { border-bottom: none; }
   --monk-line: #A64A72;
   --island-bg: #FFFFFF;
 }
+/* ===== แถวที่ 3–4 ของรูปตัวอย่าง: อิสระ · ความสุข · สงบ · สุขภาพ ===== */
+/* อิสระ · สว่าง */
+:root[data-monk="free"] {
+  --bg: #F1FAFA;
+  --surface-sunken: #DCEEEF;
+  --primary: #2096C4;  --primary-solid: #1387B5;  --primary-dark: #0E6F96;  --primary-tint: #DCF1F8;
+  --on-primary: #FFFFFF;
+  --ink: #1B2F36;  --ink-soft: #52707A;
+  --border: #CBE4E6;  --paper-rule: #CBE4E6;
+  --hover-wash: rgba(16, 17, 20, .05);  --tip-bg: #1B2F36;
+  --sidebar-hover: #E0F3F6;  --login-b: #F1FAFA;
+  --sky1: #C8EDEF;  --sky2: #E4EBEE;
+  --hue-blue: #1387B5;
+  --th-bg: #D3E8EA;  --th-ink: #1B2F36;  --th-line: #BDD9DC;
+  --zebra: #EEF8F9;  --row-on: #DCF1F8;
+  --viz-track: #D2E8EB;
+  --monk-line: #4F8A93;
+  --island-bg: #1B2F36;
+}
+/* อิสระ · มืด */
+:root[data-monk="free"][data-theme="dark"] {
+  --bg: #0E1616;
+  --surface: #152323;  --card: #152323;
+  --surface-sunken: #1C2E2E;
+  --primary: #32A9D7;  --primary-solid: #32A9D7;  --primary-dark: #ACDAEC;  --primary-tint: #1B323B;
+  --on-primary: #081A21;
+  --ink: #ECF9F9;  --ink-soft: #A9C6C6;
+  --border: #273F3F;  --paper-rule: #273F3F;
+  --hover-wash: rgba(255, 255, 255, .07);  --tip-bg: #2E4444;
+  --sidebar-bg: #111C1C;  --sidebar-hover: #182828;  --login-b: #0E1616;
+  --sky1: #1B363F;  --sky2: #172C2D;
+  --hue-blue: #5EC0E6;
+  --th-bg: #203434;  --th-ink: #ECF9F9;  --th-line: #3A5656;
+  --zebra: #182828;  --row-on: #1B323B;
+  --viz-track: #2D4545;
+  --monk-line: #4F8A93;
+  --island-bg: #FFFFFF;
+}
+/* ความสุข · สว่าง */
+:root[data-monk="joy"] {
+  --bg: #F2F9FD;
+  --surface-sunken: #DCEBF5;
+  --primary: #E8731A;  --primary-solid: #D4600A;  --primary-dark: #B34E08;  --primary-tint: #FFE5CF;
+  --on-primary: #FFFFFF;
+  --ink: #1D2E3D;  --ink-soft: #526B7F;
+  --border: #C8E0EF;  --paper-rule: #C8E0EF;
+  --hover-wash: rgba(16, 17, 20, .05);  --tip-bg: #1D2E3D;
+  --sidebar-hover: #FFEBDA;  --login-b: #F2F9FD;
+  --sky1: #BADDF1;  --sky2: #F6E2CF;
+  --hue-blue: #D4600A;
+  --th-bg: #D2E4F0;  --th-ink: #1D2E3D;  --th-line: #B9D3E5;
+  --zebra: #EDF6FB;  --row-on: #FFE5CF;
+  --viz-track: #D3E5F1;
+  --monk-line: #A5470A;
+  --island-bg: #1D2E3D;
+}
+/* ความสุข · มืด */
+:root[data-monk="joy"][data-theme="dark"] {
+  --bg: #0E1316;
+  --surface: #151E23;  --card: #151E23;
+  --surface-sunken: #1C272E;
+  --primary: #F27817;  --primary-solid: #F27817;  --primary-dark: #F7C7A1;  --primary-tint: #412916;
+  --on-primary: #211308;
+  --ink: #ECF4F9;  --ink-soft: #A9BBC6;
+  --border: #27363F;  --paper-rule: #27363F;
+  --hover-wash: rgba(255, 255, 255, .07);  --tip-bg: #2F414C;
+  --sidebar-bg: #11181C;  --sidebar-hover: #182329;  --login-b: #0E1316;
+  --sky1: #422B19;  --sky2: #1C2428;
+  --hue-blue: #F79A4F;
+  --th-bg: #212F38;  --th-ink: #ECF4F9;  --th-line: #3A4D5A;
+  --zebra: #182229;  --row-on: #412916;
+  --viz-track: #2D3F4A;
+  --monk-line: #A5470A;
+  --island-bg: #FFFFFF;
+}
+/* สงบ · สว่าง */
+:root[data-monk="peace"] {
+  --bg: #FBF6EE;
+  --surface-sunken: #F0E5D6;
+  --primary: #7C4A27;  --primary-solid: #6A3F1F;  --primary-dark: #6A3F1F;  --primary-tint: #F0E2D2;
+  --on-primary: #FFFFFF;
+  --ink: #35211A;  --ink-soft: #7B6353;
+  --border: #E6D8C5;  --paper-rule: #E6D8C5;
+  --hover-wash: rgba(16, 17, 20, .05);  --tip-bg: #35211A;
+  --sidebar-hover: #F5E9DA;  --login-b: #FBF6EE;
+  --sky1: #E6CDB3;  --sky2: #FCF1DE;
+  --hue-blue: #6A3F1F;
+  --th-bg: #EBDDCB;  --th-ink: #35211A;  --th-line: #D8C7B1;
+  --zebra: #F9F1E5;  --row-on: #F0E2D2;
+  --viz-track: #EADCC8;
+  --monk-line: #3C2210;
+  --island-bg: #35211A;
+}
+/* สงบ · มืด */
+:root[data-monk="peace"][data-theme="dark"] {
+  --bg: #16130E;
+  --surface: #231E15;  --card: #231E15;
+  --surface-sunken: #2E271C;
+  --primary: #BC7B4E;  --primary-solid: #BC7B4E;  --primary-dark: #E0C9B8;  --primary-tint: #362A21;
+  --on-primary: #211208;
+  --ink: #F9F4EC;  --ink-soft: #C6BBA9;
+  --border: #3F3627;  --paper-rule: #3F3627;
+  --hover-wash: rgba(255, 255, 255, .07);  --tip-bg: #453B2E;
+  --sidebar-bg: #1C1812;  --sidebar-hover: #272017;  --login-b: #16130E;
+  --sky1: #3B2E1F;  --sky2: #2D2418;
+  --hue-blue: #D39A70;
+  --th-bg: #312A1F;  --th-ink: #F9F4EC;  --th-line: #574B3A;
+  --zebra: #272017;  --row-on: #362A21;
+  --viz-track: #473E2E;
+  --monk-line: #3C2210;
+  --island-bg: #FFFFFF;
+}
+/* สุขภาพ · สว่าง */
+:root[data-monk="health"] {
+  --bg: #F2FAF6;
+  --surface-sunken: #DCEFE6;
+  --primary: #1F8C6E;  --primary-solid: #17795E;  --primary-dark: #11634D;  --primary-tint: #D3F1E6;
+  --on-primary: #FFFFFF;
+  --ink: #17332B;  --ink-soft: #4F7266;
+  --border: #C9E5D9;  --paper-rule: #C9E5D9;
+  --hover-wash: rgba(16, 17, 20, .05);  --tip-bg: #17332B;
+  --sidebar-hover: #DDF3EA;  --login-b: #F2FAF6;
+  --sky1: #BDEAD7;  --sky2: #F5DBCF;
+  --hue-blue: #17795E;
+  --th-bg: #D3EADF;  --th-ink: #17332B;  --th-line: #B9D8CA;
+  --zebra: #EDF8F2;  --row-on: #D3F1E6;
+  --viz-track: #D0E8DC;
+  --monk-line: #14624D;
+  --island-bg: #17332B;
+}
+/* สุขภาพ · มืด */
+:root[data-monk="health"][data-theme="dark"] {
+  --bg: #0E1612;
+  --surface: #15231C;  --card: #15231C;
+  --surface-sunken: #1C2E25;
+  --primary: #36D3A7;  --primary-solid: #36D3A7;  --primary-dark: #AEEAD9;  --primary-tint: #1C3B32;
+  --on-primary: #08211A;
+  --ink: #ECF9F2;  --ink-soft: #A9C6B8;
+  --border: #273F33;  --paper-rule: #273F33;
+  --hover-wash: rgba(255, 255, 255, .07);  --tip-bg: #2E4439;
+  --sidebar-bg: #111C16;  --sidebar-hover: #182820;  --login-b: #0E1612;
+  --sky1: #1F3B31;  --sky2: #182D23;
+  --hue-blue: #5FE0BB;
+  --th-bg: #203428;  --th-ink: #ECF9F2;  --th-line: #3A5646;
+  --zebra: #182820;  --row-on: #1C3B32;
+  --viz-track: #2D4538;
+  --monk-line: #14624D;
+  --island-bg: #FFFFFF;
+}
 
 /* ----- พื้นผิวที่เดิมฮาร์ดโค้ดสีขาว → ใช้ตัวแปรเพื่อให้สลับโหมดได้ ----- */
 
