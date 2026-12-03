@@ -1024,16 +1024,29 @@ var Tt=Object.defineProperty,At=Object.defineProperties;var Bt=Object.getOwnProp
         <div><dt class="u-note">\u0E1C\u0E39\u0E49\u0E2A\u0E23\u0E49\u0E32\u0E07</dt><dd class="u-semibold">${escapeHtml(t.creator)}</dd></div>
         <div><dt class="u-note">\u0E2D\u0E35\u0E40\u0E21\u0E25</dt><dd class="u-semibold"><a href="mailto:${escapeHtml(t.email)}">${escapeHtml(t.email)}</a></dd></div>
       </dl>
-    </div>`}const SETTINGS_TABS=[["look","\u0E23\u0E39\u0E1B\u0E41\u0E1A\u0E1A\u0E2B\u0E19\u0E49\u0E32\u0E40\u0E27\u0E47\u0E1A"],["about","\u0E40\u0E01\u0E35\u0E48\u0E22\u0E27\u0E01\u0E31\u0E1A"]];function settingsLookHtml(){return`
+    </div>`}const SETTINGS_TABS=[["look","\u0E23\u0E39\u0E1B\u0E41\u0E1A\u0E1A\u0E2B\u0E19\u0E49\u0E32\u0E40\u0E27\u0E47\u0E1A"],["about","\u0E40\u0E01\u0E35\u0E48\u0E22\u0E27\u0E01\u0E31\u0E1A"]];function settingsLookHtml(){
+  const skinOpts = typeof MONK_SKIN_IDS !== 'undefined' ? MONK_SKIN_IDS.map(id => {
+    const s = MONK_SKINS[id];
+    return `<button type="button" class="monk-skin-opt" data-skin="${id}" title="${s.label}" aria-label="${s.label}">
+      <span class="monk-skin-swatch" data-skin="${id}"></span>
+      <span class="monk-skin-label">${s.label}</span>
+    </button>`;
+  }).join('') : '';
+  return`
     <div class="settings-grid settings-grid-look">
     <div class="card card-pad set-theme">
-      <h2 class="card-title">\u0E42\u0E2B\u0E21\u0E14\u0E2A\u0E35</h2>
-      <div class="u-note">\u0E40\u0E25\u0E37\u0E2D\u0E01\u0E42\u0E2B\u0E21\u0E14\u0E2A\u0E27\u0E48\u0E32\u0E07 \u0E42\u0E2B\u0E21\u0E14\u0E21\u0E37\u0E14 \u0E2B\u0E23\u0E37\u0E2D\u0E43\u0E2B\u0E49\u0E15\u0E32\u0E21\u0E01\u0E32\u0E23\u0E15\u0E31\u0E49\u0E07\u0E04\u0E48\u0E32\u0E02\u0E2D\u0E07\u0E2D\u0E38\u0E1B\u0E01\u0E23\u0E13\u0E4C</div>
-      <div class="theme-seg" role="group" aria-label="\u0E18\u0E35\u0E21">
-        <button type="button" class="theme-opt" data-theme-pref="auto">${icon("contrast")}\u0E15\u0E32\u0E21\u0E23\u0E30\u0E1A\u0E1A</button>
-        <button type="button" class="theme-opt" data-theme-pref="light">${icon("sun")}\u0E2A\u0E27\u0E48\u0E32\u0E07</button>
-        <button type="button" class="theme-opt" data-theme-pref="dark">${icon("moon")}\u0E21\u0E37\u0E14</button>
+      <h2 class="card-title">โหมดสี</h2>
+      <div class="u-note">เลือกโหมดสว่าง โหมดมืด หรือให้ตามการตั้งค่าของอุปกรณ์</div>
+      <div class="theme-seg" role="group" aria-label="ธีม">
+        <button type="button" class="theme-opt" data-theme-pref="auto">${icon("contrast")}ตามระบบ</button>
+        <button type="button" class="theme-opt" data-theme-pref="light">${icon("sun")}สว่าง</button>
+        <button type="button" class="theme-opt" data-theme-pref="dark">${icon("moon")}มืด</button>
       </div>
+    </div>
+    <div class="card card-pad set-monk-skin">
+      <h2 class="card-title">ธีมสีพระ</h2>
+      <div class="u-note">เปลี่ยนสีหลักของแอปตามสีจีวรพระ</div>
+      <div class="monk-skin-grid" role="group" aria-label="ธีมสีพระ">${skinOpts}</div>
     </div>
     </div>`}function installCardHtml(t){const e=t==="ios";return`
     <div class="card card-pad set-install">
@@ -1076,7 +1089,26 @@ var Tt=Object.defineProperty,At=Object.defineProperties;var Bt=Object.getOwnProp
         <button type="button" class="btn btn-danger-ghost btn-sm" id="privacy-delete-btn">\u0E25\u0E1A\u0E1A\u0E31\u0E0D\u0E0A\u0E35\u0E41\u0E25\u0E30\u0E02\u0E49\u0E2D\u0E21\u0E39\u0E25\u0E17\u0E31\u0E49\u0E07\u0E2B\u0E21\u0E14</button>
       </div>
     </div>
-    </div>`}function refreshBackupNote(){const t=document.getElementById("backup-note");if(!t)return;let e=null;try{e=localStorage.getItem("myscore_last_backup")}catch(n){}const s=e?new Date(e):null;t.textContent=s&&!isNaN(s.getTime())?"\u0E2A\u0E33\u0E23\u0E2D\u0E07\u0E02\u0E49\u0E2D\u0E21\u0E39\u0E25\u0E25\u0E48\u0E32\u0E2A\u0E38\u0E14\u0E08\u0E32\u0E01\u0E40\u0E04\u0E23\u0E37\u0E48\u0E2D\u0E07\u0E19\u0E35\u0E49: "+s.toLocaleDateString("th-TH",{day:"numeric",month:"long",year:"numeric"}):'\u0E22\u0E31\u0E07\u0E44\u0E21\u0E48\u0E40\u0E04\u0E22\u0E2A\u0E33\u0E23\u0E2D\u0E07\u0E02\u0E49\u0E2D\u0E21\u0E39\u0E25\u0E08\u0E32\u0E01\u0E40\u0E04\u0E23\u0E37\u0E48\u0E2D\u0E07\u0E19\u0E35\u0E49 \u0E41\u0E19\u0E30\u0E19\u0E33\u0E43\u0E2B\u0E49\u0E01\u0E14 "\u0E2A\u0E48\u0E07\u0E2D\u0E2D\u0E01\u0E02\u0E49\u0E2D\u0E21\u0E39\u0E25\u0E02\u0E2D\u0E07\u0E09\u0E31\u0E19" \u0E40\u0E01\u0E47\u0E1A\u0E44\u0E1F\u0E25\u0E4C\u0E44\u0E27\u0E49\u0E40\u0E1B\u0E47\u0E19\u0E23\u0E30\u0E22\u0E30 \u0E42\u0E14\u0E22\u0E40\u0E09\u0E1E\u0E32\u0E30\u0E01\u0E48\u0E2D\u0E19\u0E1B\u0E34\u0E14\u0E20\u0E32\u0E04\u0E40\u0E23\u0E35\u0E22\u0E19'}function bindSettingsAbout(t){const e=s=>async()=>{try{await loadModule("privacy")}catch(n){showToast(n.message);return}window[s]()};t.querySelector("#privacy-export-btn").addEventListener("click",e("exportMyData")),t.querySelector("#privacy-import-btn").addEventListener("click",e("importMyData")),t.querySelector("#privacy-delete-btn").addEventListener("click",e("deleteMyAccount")),refreshBackupNote(),bindInstallCard(t.querySelector("#install-slot"))}function bindSettingsLook(t){const e=()=>{const s=getThemePref();t.querySelectorAll(".theme-opt[data-theme-pref]").forEach(n=>n.setAttribute("aria-pressed",String(n.dataset.themePref===s)))};t.querySelectorAll(".theme-opt[data-theme-pref]").forEach(s=>s.addEventListener("click",()=>{setThemePref(s.dataset.themePref),e()})),e(),initNavPill(t.querySelector('.theme-seg[aria-label="\u0E18\u0E35\u0E21"]'),".theme-opt","seg-pill",{activeSel:'[aria-pressed="true"]',watch:!0})}function renderSettings(){const t=document.getElementById("view");SETTINGS_TABS.some(a=>a[0]===AppState.settingsTab)||(AppState.settingsTab="look"),t.innerHTML=`
+    </div>`}function refreshBackupNote(){const t=document.getElementById("backup-note");if(!t)return;let e=null;try{e=localStorage.getItem("myscore_last_backup")}catch(n){}const s=e?new Date(e):null;t.textContent=s&&!isNaN(s.getTime())?"\u0E2A\u0E33\u0E23\u0E2D\u0E07\u0E02\u0E49\u0E2D\u0E21\u0E39\u0E25\u0E25\u0E48\u0E32\u0E2A\u0E38\u0E14\u0E08\u0E32\u0E01\u0E40\u0E04\u0E23\u0E37\u0E48\u0E2D\u0E07\u0E19\u0E35\u0E49: "+s.toLocaleDateString("th-TH",{day:"numeric",month:"long",year:"numeric"}):'\u0E22\u0E31\u0E07\u0E44\u0E21\u0E48\u0E40\u0E04\u0E22\u0E2A\u0E33\u0E23\u0E2D\u0E07\u0E02\u0E49\u0E2D\u0E21\u0E39\u0E25\u0E08\u0E32\u0E01\u0E40\u0E04\u0E23\u0E37\u0E48\u0E2D\u0E07\u0E19\u0E35\u0E49 \u0E41\u0E19\u0E30\u0E19\u0E33\u0E43\u0E2B\u0E49\u0E01\u0E14 "\u0E2A\u0E48\u0E07\u0E2D\u0E2D\u0E01\u0E02\u0E49\u0E2D\u0E21\u0E39\u0E25\u0E02\u0E2D\u0E07\u0E09\u0E31\u0E19" \u0E40\u0E01\u0E47\u0E1A\u0E44\u0E1F\u0E25\u0E4C\u0E44\u0E27\u0E49\u0E40\u0E1B\u0E47\u0E19\u0E23\u0E30\u0E22\u0E30 \u0E42\u0E14\u0E22\u0E40\u0E09\u0E1E\u0E32\u0E30\u0E01\u0E48\u0E2D\u0E19\u0E1B\u0E34\u0E14\u0E20\u0E32\u0E04\u0E40\u0E23\u0E35\u0E22\u0E19'}function bindSettingsAbout(t){const e=s=>async()=>{try{await loadModule("privacy")}catch(n){showToast(n.message);return}window[s]()};t.querySelector("#privacy-export-btn").addEventListener("click",e("exportMyData")),t.querySelector("#privacy-import-btn").addEventListener("click",e("importMyData")),t.querySelector("#privacy-delete-btn").addEventListener("click",e("deleteMyAccount")),refreshBackupNote(),bindInstallCard(t.querySelector("#install-slot"))}function bindSettingsLook(t){const e=()=>{const s=getThemePref();t.querySelectorAll(".theme-opt[data-theme-pref]").forEach(n=>n.setAttribute("aria-pressed",String(n.dataset.themePref===s)))};t.querySelectorAll(".theme-opt[data-theme-pref]").forEach(s=>s.addEventListener("click",()=>{setThemePref(s.dataset.themePref),e()})),e(),initNavPill(t.querySelector('.theme-seg[aria-label="ธีม"]'),".theme-opt","seg-pill",{activeSel:'[aria-pressed="true"]',watch:!0});
+  // monk skin picker
+  if(typeof setMonkSkin === 'function') {
+    const refreshSkin = () => {
+      const cur = typeof getMonkSkin === 'function' ? getMonkSkin() : 'default';
+      t.querySelectorAll('.monk-skin-opt').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.skin === cur)));
+    };
+    t.querySelectorAll('.monk-skin-opt').forEach(b => b.addEventListener('click', () => { setMonkSkin(b.dataset.skin); refreshSkin(); }));
+    // สร้างสี swatch แบบ dynamic จาก token ของแต่ละ skin
+    t.querySelectorAll('.monk-skin-swatch[data-skin]').forEach(sw => {
+      const id = sw.dataset.skin;
+      if(typeof MONK_SKINS === 'undefined' || !MONK_SKINS[id]) return;
+      const isDark = document.documentElement.dataset.theme === 'dark';
+      const vars = isDark ? MONK_SKINS[id].dark : MONK_SKINS[id].light;
+      sw.style.background = vars['--primary-solid'] || vars['--primary'];
+      sw.style.borderColor = vars['--monk-line'];
+    });
+    refreshSkin();
+  }
+}function renderSettings(){const t=document.getElementById("view");SETTINGS_TABS.some(a=>a[0]===AppState.settingsTab)||(AppState.settingsTab="look"),t.innerHTML=`
     ${pageHeaderHtml("\u0E15\u0E31\u0E49\u0E07\u0E04\u0E48\u0E32")}
     <div class="tabs" id="settings-tabs">
       ${SETTINGS_TABS.map(([a,i])=>`<div class="tab ${AppState.settingsTab===a?"active":""}" data-tab="${a}">${i}</div>`).join("")}

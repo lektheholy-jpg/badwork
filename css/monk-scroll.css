@@ -45,3 +45,73 @@ body.island-top-hidden .hero-wx {
     transition: opacity .38s ease .04s, transform .42s cubic-bezier(.3, 1.5, .4, 1) .04s;
   }
 }
+
+/* ============================================================
+   Monk skin picker — หน้าตั้งค่า
+   ============================================================ */
+.set-monk-skin { margin-top: 0; }
+
+.monk-skin-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 10px;
+  margin-top: 14px;
+}
+
+.monk-skin-opt {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 10px 6px 8px;
+  border: 2px solid transparent;
+  border-radius: var(--radius-m);
+  background: var(--surface-sunken);
+  cursor: pointer;
+  font: inherit;
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--ink-soft);
+  transition: border-color .15s ease, background .15s ease, color .15s ease, transform .12s ease;
+  -webkit-tap-highlight-color: transparent;
+  position: relative;
+}
+.monk-skin-opt:active { transform: scale(.95); }
+
+/* swatch วงกลมสีพระ */
+.monk-skin-swatch {
+  display: block;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  border: 3px solid transparent;
+  box-shadow: 0 2px 6px var(--shadow-ink-sm);
+  transition: transform .2s cubic-bezier(.3, 1.4, .4, 1), box-shadow .15s ease;
+}
+
+/* active state */
+.monk-skin-opt[aria-pressed="true"] {
+  border-color: var(--primary-solid);
+  background: color-mix(in srgb, var(--primary-solid) 10%, var(--surface-sunken));
+  color: var(--ink);
+}
+.monk-skin-opt[aria-pressed="true"] .monk-skin-swatch {
+  transform: scale(1.15);
+  box-shadow: 0 4px 12px var(--shadow-ink-md);
+}
+
+/* label */
+.monk-skin-label {
+  line-height: 1.2;
+  text-align: center;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+}
+
+@media (max-width: 360px) {
+  .monk-skin-grid { grid-template-columns: repeat(4, 1fr); gap: 6px; }
+  .monk-skin-swatch { width: 28px; height: 28px; }
+  .monk-skin-label { font-size: 10px; }
+}
