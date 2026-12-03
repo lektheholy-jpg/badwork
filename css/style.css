@@ -2024,6 +2024,10 @@ button.brand:hover .mark { transform: rotate(-6deg) scale(1.04); }
 .pi-x { flex: none; display: grid; place-items: center; width: 28px; height: 28px; padding: 0; border: none; border-radius: 50%; background: transparent; color: inherit; opacity: .55; cursor: pointer; }
 .pi-x:hover, .pi-x:focus-visible { opacity: 1; background: color-mix(in srgb, var(--pi-ink) 12%, transparent); }
 .pi-x-sm { width: 24px; height: 24px; }
+.pi-head-btns { flex: none; display: flex; gap: 2px; }
+.pi-x.is-on { opacity: .9; }
+.pi-link { color: inherit; text-decoration: underline; text-decoration-thickness: 1.5px; text-underline-offset: 3px; }
+.pi-link:hover, .pi-link:focus-visible { text-decoration-thickness: 2.5px; }
 .pi-items { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
 .pi-item { display: flex; align-items: flex-start; gap: 8px; font-size: 15px; }
 .pi-t { flex: 1; min-width: 0; padding-top: 2px; overflow-wrap: anywhere; }

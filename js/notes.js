@@ -2,7 +2,7 @@
 // โน้ตและงาน (โพสต์อิต) — กล่องล่างสุดของหน้าแรก (js/dashboard.js buildNotesHtml วางโครง · initNotesBoard เติมข้อมูล)
 // สร้างโน้ตใหม่: ปุ่ม "สร้างโน้ต" (ใส่ให้ใน .notes-tools) → เด้ง modal (openModal ใน utils.js) กรอกหัวข้อ/วันที่/สี
 // เก็บที่ users/{uid}/notes/{id}
-//   { title, color: 'y'|'p'|'m'|'b', date (YYYY-MM-DD วันที่ของโน้ต · '' = ไม่กำหนดวัน), items: [{ t: ข้อความ, d: 0|1 ทำแล้ว }], createdAt, updatedAt }
+//   { title, link (URL https/http ของหัวข้อ · ไม่มี = ไม่เก็บฟิลด์นี้), color: 'y'|'p'|'m'|'b', date (YYYY-MM-DD วันที่ของโน้ต · '' = ไม่กำหนดวัน), items: [{ t: ข้อความ, d: 0|1 ทำแล้ว }], createdAt, updatedAt }
 // แสดงเป็นรายการเดียว (ไม่แยกตามวัน/ทั่วไป): โน้ตที่มีวันที่ขึ้นก่อน เรียงจากใกล้วันนี้ที่สุด (เลยกำหนดแล้วก็นับว่าใกล้) · ที่เหลือ (ไม่กำหนดวัน) ตามลำดับที่สร้าง — noteSort
 // โหลดครั้งเดียว: โน้ตที่มีวันที่ตั้งแต่ย้อนหลัง 60 วันไปจนถึงล่วงหน้าทั้งหมด + ไม่กำหนดวัน แล้วกรอง/เรียงในเครื่อง
 // ฟิลด์ต้องตรงกับ validNote ใน firestore.rules · ไฟล์นี้ต้องใช้งานเดี่ยวได้ (privacy.js อ่าน/ลบทั้ง collection โดยไม่ผ่านไฟล์นี้)
@@ -14,6 +14,7 @@ const NOTE_FILTERS = { all: 'ทั้งหมด', todo: 'ยังไม่�
 const NOTE_MAX_TITLE = 100;
 const NOTE_MAX_ITEM = 200;
 const NOTE_MAX_ITEMS = 40;
+const NOTE_MAX_LINK = 500;
 const NOTE_MAX_PER_DAY = 30;
 const NOTE_BACK_DAYS = 60; // โน้ตที่เลยกำหนดมาแล้วไม่เกินกี่วันที่ยังโหลดมาแสดง
 const NOTE_MONTHS = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
@@ -24,6 +25,13 @@ function noteText(v, max) {
 }
 function noteDateKey(d) {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+// ลิงก์ของหัวข้อ: รับเฉพาะ http/https (ใช้ attSafeUrl ใน utils.js · เติม https:// ให้ถ้าพิมพ์ไม่ครบ) · ผิดรูปแบบ/ยาวเกิน = '' · คืน null เมื่อพิมพ์มาแต่ใช้ไม่ได้ (ให้ผู้เรียกแจ้งเตือน)
+function noteLink(v) {
+  const raw = String(v == null ? '' : v).trim();
+  if (!raw) return '';
+  const u = typeof attSafeUrl === 'function' ? attSafeUrl(raw) : (/^https?:\/\/\S+$/i.test(raw) ? raw : '');
+  return u && u.length <= NOTE_MAX_LINK ? u : null;
 }
 // ผลต่างจำนวนวันของสองวันที่ (YYYY-MM-DD): บวก = a อยู่หลัง b · ลบ = a ผ่านมาแล้ว
 function noteDayDiff(a, b) {
@@ -81,7 +89,7 @@ function noteClean(raw, id) {
   if (!title || (!date && !undated)) return null; // date '' = ไม่กำหนดวัน · ค่าอื่นที่อ่านไม่ได้ = ทิ้ง
   const items = (Array.isArray(raw.items) ? raw.items : []).map(x => ({ t: noteText(x && x.t, NOTE_MAX_ITEM), d: x && x.d ? 1 : 0 }))
     .filter(x => x.t).slice(0, NOTE_MAX_ITEMS);
-  return { id, title, date, color: NOTE_COLORS.includes(raw.color) ? raw.color : 'y', items, createdAt: raw.createdAt || null };
+  return { id, title, link: noteLink(raw.link) || '', date, color: NOTE_COLORS.includes(raw.color) ? raw.color : 'y', items, createdAt: raw.createdAt || null };
 }
 
 // โหลดครั้งเดียว: ทุกโน้ตที่มีวันที่ตั้งแต่ NOTE_BACK_DAYS วันก่อนไปข้างหน้า + ที่ไม่กำหนดวัน (ใช้ range/== บนฟิลด์ date อย่างเดียว ไม่ต้องมี composite index)
@@ -101,6 +109,7 @@ async function noteSave(n) {
   try {
     await noteCol().doc(n.id).set({
       title: n.title, color: n.color, date: n.date, items: n.items,
+      ...(n.link ? { link: n.link } : {}), // ไม่มีลิงก์ = ไม่เขียนฟิลด์ (โน้ตทั่วไปยังบันทึกได้แม้ยังไม่ได้อัปเดต firestore.rules)
       createdAt: n.createdAt || firebase.firestore.FieldValue.serverTimestamp(),
       updatedAt: firebase.firestore.FieldValue.serverTimestamp(),
     });
@@ -127,6 +136,10 @@ function noteIconX() {
   return '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
 }
 
+function noteIconLink() {
+  return '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3A4 4 0 0 0 11 18.7l1-1"/></svg>';
+}
+
 function noteCardHtml(n, todayKey) {
   const done = n.items.filter(x => x.d).length;
   const late = n.date && n.date < todayKey && noteIsOpen(n); // เลยกำหนดและยังไม่เสร็จ
@@ -134,8 +147,11 @@ function noteCardHtml(n, todayKey) {
   return `
     <article class="pi-note pi-c-${n.color}" data-note="${escapeHtml(n.id)}">
       <div class="pi-note-head">
-        <h3>${escapeHtml(n.title)}</h3>
-        <button type="button" class="pi-x" data-del-note aria-label="ลบโน้ต ${escapeHtml(n.title)}" title="ลบโน้ต">${noteIconX()}</button>
+        <h3>${n.link ? `<a class="pi-link" href="${escapeHtml(n.link)}" target="_blank" rel="noopener noreferrer" title="เปิดลิงก์ในแท็บใหม่">${escapeHtml(n.title)}</a>` : escapeHtml(n.title)}</h3>
+        <span class="pi-head-btns">
+          <button type="button" class="pi-x${n.link ? ' is-on' : ''}" data-edit-link aria-label="${n.link ? 'แก้ลิงก์' : 'แนบลิงก์'}โน้ต ${escapeHtml(n.title)}" title="${n.link ? 'แก้/ล้างลิงก์' : 'แนบลิงก์'}">${noteIconLink()}</button>
+          <button type="button" class="pi-x" data-del-note aria-label="ลบโน้ต ${escapeHtml(n.title)}" title="ลบโน้ต">${noteIconX()}</button>
+        </span>
       </div>
       ${due}
       <ul class="pi-items">${n.items.map((x, i) => `
@@ -161,6 +177,8 @@ function noteModalHtml() {
     <form id="note-new-form" novalidate>
       <div class="field"><label for="note-new-title">หัวข้อ</label>
         <input type="text" id="note-new-title" name="title" maxlength="${NOTE_MAX_TITLE}" placeholder="เช่น เตรียมสอบกลางภาค" autocomplete="off"></div>
+      <div class="field"><label for="note-new-link">ลิงก์ของหัวข้อ (ไม่ใส่ก็ได้)</label>
+        <input type="text" id="note-new-link" name="link" maxlength="${NOTE_MAX_LINK}" inputmode="url" placeholder="วาง URL เช่น https://forms.gle/..." autocomplete="off"></div>
       <div class="field"><label for="note-new-date">วันที่ (ไม่ใส่ก็ได้)</label>
         <input type="date" id="note-new-date" name="date"></div>
       <div class="pi-pick">
@@ -172,6 +190,21 @@ function noteModalHtml() {
       <div class="modal-actions">
         <button type="button" class="btn btn-ghost" data-note-cancel>ยกเลิก</button>
         <button type="submit" class="btn btn-primary">สร้างโน้ต</button>
+      </div>
+    </form>`;
+}
+
+// modal แนบ/แก้ลิงก์ของโน้ตที่มีอยู่ (เว้นว่าง = ล้างลิงก์)
+function noteLinkModalHtml(n) {
+  return `
+    <h2>${n.link ? 'แก้ลิงก์' : 'แนบลิงก์'}</h2>
+    <div class="modal-sub">หัวข้อ "${escapeHtml(n.title)}" จะกดเปิดลิงก์ได้</div>
+    <form id="note-link-form" novalidate>
+      <div class="field"><label for="note-link-input">ลิงก์ (เว้นว่าง = ล้างลิงก์)</label>
+        <input type="text" id="note-link-input" name="link" maxlength="${NOTE_MAX_LINK}" inputmode="url" placeholder="https://..." autocomplete="off" value="${escapeHtml(n.link)}"></div>
+      <div class="modal-actions">
+        <button type="button" class="btn btn-ghost" data-note-cancel>ยกเลิก</button>
+        <button type="submit" class="btn btn-primary">บันทึก</button>
       </div>
     </form>`;
 }
@@ -217,6 +250,7 @@ async function initNotesBoard(root) {
       it.d = it.d ? 0 : 1; draw(); persist(n);
       return;
     }
+    if (ev.target.closest('[data-edit-link]')) { openEditLink(n); return; }
     const di = ev.target.closest('[data-del-item]');
     if (di) { n.items.splice(Number(di.dataset.delItem), 1); draw(); persist(n); return; }
     if (ev.target.closest('[data-del-note]')) {
@@ -247,12 +281,27 @@ async function initNotesBoard(root) {
   const createNote = f => {
     const title = noteText(f.elements.title.value, NOTE_MAX_TITLE);
     if (!title) { showToast('ใส่หัวข้อโน้ตก่อน'); f.elements.title.focus(); return false; }
+    const link = noteLink(f.elements.link.value);
+    if (link === null) { showToast('ลิงก์ไม่ถูกต้อง ต้องขึ้นต้นด้วย http หรือ https'); f.elements.link.focus(); return false; }
     const date = /^\d{4}-\d{2}-\d{2}$/.test(f.elements.date.value) ? f.elements.date.value : ''; // ไม่ใส่วันที่ = ไม่กำหนดวัน
     if (notes.filter(x => x.date === date).length >= NOTE_MAX_PER_DAY) { showToast(date ? `วันเดียวมีโน้ตได้ไม่เกิน ${NOTE_MAX_PER_DAY} ใบ` : `โน้ตที่ไม่กำหนดวันมีได้ไม่เกิน ${NOTE_MAX_PER_DAY} ใบ`); return false; }
-    const n = { id: noteCol().doc().id, title, color: NOTE_COLORS.includes(f.elements.color.value) ? f.elements.color.value : 'y', date, items: [], createdAt: null };
+    const n = { id: noteCol().doc().id, title, link, color: NOTE_COLORS.includes(f.elements.color.value) ? f.elements.color.value : 'y', date, items: [], createdAt: null };
     notes.push(n);
     draw(); persist(n);
     return true;
+  };
+  const openEditLink = n => {
+    openModal(noteLinkModalHtml(n));
+    const form = document.getElementById('note-link-form'); if (!form) return;
+    form.addEventListener('submit', ev => {
+      ev.preventDefault();
+      const link = noteLink(form.elements.link.value);
+      if (link === null) { showToast('ลิงก์ไม่ถูกต้อง ต้องขึ้นต้นด้วย http หรือ https'); form.elements.link.focus(); return; }
+      n.link = link; closeModal(); draw(); persist(n);
+      showToast(link ? 'บันทึกลิงก์แล้ว' : 'ล้างลิงก์แล้ว');
+    });
+    form.querySelector('[data-note-cancel]').addEventListener('click', closeModal);
+    form.elements.link.focus();
   };
   const openNewNote = () => {
     openModal(noteModalHtml());

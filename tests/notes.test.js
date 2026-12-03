@@ -32,7 +32,7 @@ function makeEnv(docs = {}) {
   const db = { collection: () => ({ doc: () => ({ collection: () => col }) }) };
   const ctx = {
     window: dom.window, document: dom.window.document, console: { ...console, error() {} }, db, log, store, setTimeout, clearTimeout,
-    CSS: { escape: s => s }, AppState: { user: { uid: 'u1' } },
+    URL, CSS: { escape: s => s }, AppState: { user: { uid: 'u1' } },
     firebase: { firestore: { FieldValue: { serverTimestamp: () => 'TS' } } },
     islandSave() {}, islandUndo: (t, fn) => { log.undo = fn; }, showToast: m => log.toasts.push(m), showLoading() {}, clearLoading() {},
     escapeHtml: s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])),
@@ -42,7 +42,8 @@ function makeEnv(docs = {}) {
     closeModal: () => { dom.window.document.getElementById('modal-root').innerHTML = ''; },
   };
   vm.createContext(ctx);
-  vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'js', 'notes.js'), 'utf8') + '\nthis.__t = { noteClean, noteDateTh, noteDateKey, noteDayDiff, noteSort, noteDueText, initNotesBoard };', ctx);
+  vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'js', 'utils.js'), 'utf8').match(/function attSafeUrl[\s\S]*?\n}\n/)[0], ctx); // ตัวตรวจ URL จริงของระบบ
+  vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'js', 'notes.js'), 'utf8') + '\nthis.__t = { noteLink, noteClean, noteDateTh, noteDateKey, noteDayDiff, noteSort, noteDueText, initNotesBoard };', ctx);
   return ctx;
 }
 const click = (el, win) => el.dispatchEvent(new win.MouseEvent('click', { bubbles: true }));
@@ -132,6 +133,49 @@ const ids = board => [...board.querySelectorAll('[data-note]')].map(e => e.datas
   ok([...c.store.values()].some(d => d.title === 'ส่งแผน' && d.date === dk(2) && d.color === 'm'), 'บันทึกวันที่และสีที่เลือก');
   click(newBtn, win); click(mroot.querySelector('[data-note-cancel]'), win);
   ok(mroot.innerHTML === '' && c.log.sets.length === 4, 'กดยกเลิก → ปิด modal ไม่สร้างโน้ต', c.log.sets.length);
+
+  console.log('ลิงก์ของหัวข้อ');
+  ok(T.noteLink('') === '' && T.noteLink('  ') === '', 'ไม่ใส่ลิงก์ = ว่าง (ใช้ได้)');
+  ok(T.noteLink('https://forms.gle/abc') === 'https://forms.gle/abc' && T.noteLink('forms.gle/abc') === 'https://forms.gle/abc', 'รับ https · พิมพ์ไม่ครบเติม https:// ให้');
+  ok(T.noteLink('javascript:alert(1)') === null && T.noteLink('data:text/html,hi') === null && T.noteLink('ftp://a.com/x') === null && T.noteLink('ไม่ใช่ลิงก์') === null, 'ปฏิเสธ javascript: data: ftp: และข้อความที่ไม่ใช่ URL');
+  ok(T.noteLink('https://a.com/' + 'x'.repeat(600)) === null, 'ยาวเกิน 500 = ปฏิเสธ');
+  ok(T.noteClean({ title: 'a', date: '', link: 'javascript:alert(1)' }, 'x').link === '' && T.noteClean({ title: 'a', date: '', link: 'https://a.com/x' }, 'x').link === 'https://a.com/x', 'noteClean ทิ้งลิงก์อันตรายจากข้อมูลเก่า/ถูกแก้ · เก็บลิงก์ปกติ');
+
+  click(newBtn, win); f = mroot.querySelector('#note-new-form');
+  ok(!!f.elements.link && !f.elements.link.required, 'modal สร้างโน้ตมีช่องลิงก์ (ไม่บังคับ)');
+  f.elements.title.value = 'ส่งแบบฟอร์ม'; f.elements.link.value = 'javascript:alert(1)';
+  submit(f, win); await tick();
+  ok(!!mroot.querySelector('#note-new-form') && !c.log.sets.some(x => x.d.title === 'ส่งแบบฟอร์ม') && c.log.toasts.some(m => m.includes('ลิงก์ไม่ถูกต้อง')), 'ลิงก์ผิด → modal ค้างไว้ แจ้งเตือน ไม่บันทึก');
+  f.elements.link.value = 'forms.gle/xyz';
+  submit(f, win); await tick();
+  const linked = [...c.store.entries()].find(([, d]) => d.title === 'ส่งแบบฟอร์ม');
+  ok(linked && linked[1].link === 'https://forms.gle/xyz' && mroot.innerHTML === '', 'ลิงก์ถูก → บันทึก (เติม https://) และปิด modal', linked);
+  const lid = linked[0];
+  const a = board.querySelector(`[data-note="${lid}"] h3 a.pi-link`);
+  ok(a && a.getAttribute('href') === 'https://forms.gle/xyz' && a.target === '_blank' && /noopener/.test(a.rel) && a.textContent === 'ส่งแบบฟอร์ม', 'หัวข้อเป็นลิงก์ เปิดแท็บใหม่ แบบ noopener');
+  ok(!board.querySelector('[data-note="new1"] h3 a'), 'โน้ตที่ไม่มีลิงก์ หัวข้อเป็นข้อความธรรมดา');
+  ok(c.store.get('new1') && !('link' in c.store.get('new1')), 'โน้ตไม่มีลิงก์ไม่เขียนฟิลด์ link (ยังบันทึกได้แม้ rules ยังไม่อัปเดต)');
+
+  // แก้ลิงก์ของโน้ตที่มีอยู่
+  click(board.querySelector('[data-note="new1"] [data-edit-link]'), win);
+  let lf = mroot.querySelector('#note-link-form');
+  ok(!!lf && lf.elements.link.value === '', 'ปุ่มแนบลิงก์ → modal แนบลิงก์ (ช่องว่าง)');
+  lf.elements.link.value = 'https://example.com/doc'; submit(lf, win); await tick();
+  ok(c.store.get('new1').link === 'https://example.com/doc' && !!board.querySelector('[data-note="new1"] h3 a.pi-link') && mroot.innerHTML === '', 'แนบลิงก์ให้โน้ตเดิม → หัวข้อกลายเป็นลิงก์');
+  click(board.querySelector('[data-note="new1"] [data-edit-link]'), win);
+  lf = mroot.querySelector('#note-link-form');
+  ok(lf.elements.link.value === 'https://example.com/doc', 'แก้ลิงก์: แสดงค่าเดิม');
+  lf.elements.link.value = ''; submit(lf, win); await tick();
+  ok(!('link' in c.store.get('new1')) && !board.querySelector('[data-note="new1"] h3 a'), 'เว้นว่าง = ล้างลิงก์ (ลบฟิลด์ออก)');
+  click(board.querySelector('[data-note="new1"] [data-edit-link]'), win);
+  lf = mroot.querySelector('#note-link-form'); lf.elements.link.value = 'javascript:x'; submit(lf, win); await tick();
+  ok(!!mroot.querySelector('#note-link-form') && !c.store.get('new1').link, 'แก้เป็นลิงก์ผิด → ไม่บันทึก modal ค้าง');
+  click(mroot.querySelector('[data-note-cancel]'), win);
+
+  console.log('firestore.rules');
+  const rules = fs.readFileSync(path.join(__dirname, '..', 'firestore.rules'), 'utf8');
+  const vn = rules.slice(rules.indexOf('function validNote()'), rules.indexOf('function validDoc'));
+  ok(/hasOnly\(\[[^\]]*'link'/.test(vn) && /d\.get\('link', ''\) is string/.test(vn) && /size\(\) <= 500/.test(vn), 'validNote รับฟิลด์ link (string ≤ 500)');
 
   console.log('สีการ์ด (CSS)');
   const css = fs.readFileSync(path.join(__dirname, '..', 'css', 'style.css'), 'utf8');
