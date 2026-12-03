@@ -255,14 +255,20 @@ function buildRoomsHtml(sectionCards) {
       </div>
     </section>`;
 }
-// โน้ตและงาน (โพสต์อิต): โครงอยู่ตรงนี้ · ข้อมูลกับการทำงานอยู่ใน js/notes.js (lazy · initNotesBoard) — แสดงตามวันที่เลือกในวิดเจ็ตตารางสอน
+// โน้ตและงาน (โพสต์อิต): โครงอยู่ตรงนี้ (ตามวัน = โน้ตของวันที่เลือก + ค้างจากวันก่อน · ทั่วไป = ปักหมุดไม่ผูกวัน) · ข้อมูลกับการทำงานอยู่ใน js/notes.js (lazy · initNotesBoard) — แสดงตามวันที่เลือกในวิดเจ็ตตารางสอน
 function buildNotesHtml() {
   return `
     <section class="notes" id="notes" aria-label="โน้ตและงาน">
       <div class="notes-head">
         <h2 class="section-title">โน้ตและงาน <span class="notes-day" id="notes-day"></span></h2>
-        <div class="pi-filter" id="notes-filter" role="group" aria-label="กรองรายการ">
-          ${[['all', 'ทั้งหมด'], ['todo', 'ยังไม่ทำ'], ['done', 'ทำแล้ว']].map(([k, t]) => `<button type="button" class="pi-fb" data-f="${k}" aria-pressed="${k === 'all'}">${t}</button>`).join('')}
+        <div class="notes-tools">
+          <div class="pi-filter" id="notes-scope" role="group" aria-label="ขอบเขตโน้ต">
+            <button type="button" class="pi-fb" data-s="day" aria-pressed="true">ตามวัน</button>
+            <button type="button" class="pi-fb" data-s="pin" aria-pressed="false">ทั่วไป</button>
+          </div>
+          <div class="pi-filter" id="notes-filter" role="group" aria-label="กรองรายการ">
+            ${[['all', 'ทั้งหมด'], ['todo', 'ยังไม่ทำ'], ['done', 'ทำแล้ว']].map(([k, t]) => `<button type="button" class="pi-fb" data-f="${k}" aria-pressed="${k === 'all'}">${t}</button>`).join('')}
+          </div>
         </div>
       </div>
       <div class="pi-board" id="notes-board"></div>

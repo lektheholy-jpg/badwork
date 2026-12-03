@@ -10,12 +10,17 @@ const ok = (c, msg, extra) => { if (c) { pass++; console.log('  ✓', msg); } el
 const tick = () => new Promise(r => setTimeout(r, 0));
 
 function makeEnv(docs = {}) {
-  const dom = new JSDOM('<!doctype html><body><div id="ttw-days"><button data-day="0"></button><button data-day="3"></button></div><section class="notes" id="notes"><span id="notes-day"></span><div id="notes-filter"><button data-f="all" aria-pressed="true"></button><button data-f="todo" aria-pressed="false"></button><button data-f="done" aria-pressed="false"></button></div><div id="notes-board"></div></section></body>');
+  const dom = new JSDOM('<!doctype html><body><div id="ttw-days"><button data-day="0"></button><button data-day="3"></button></div><section class="notes" id="notes"><span id="notes-day"></span><div id="notes-scope"><button data-s="day" aria-pressed="true"></button><button data-s="pin" aria-pressed="false"></button></div><div id="notes-filter"><button data-f="all" aria-pressed="true"></button><button data-f="todo" aria-pressed="false"></button><button data-f="done" aria-pressed="false"></button></div><div id="notes-board"></div></section></body>');
   const store = new Map(Object.entries(docs));
   const log = { sets: [], deletes: [], undo: null, toasts: [] };
   let n = 0;
+  const match = (d, f, op, v) => op === '==' ? d[f] === v : op === '>=' ? d[f] >= v : op === '<=' ? d[f] <= v : op === '<' ? d[f] < v : false;
+  const q = conds => ({
+    where: (f, op, v) => q(conds.concat([[f, op, v]])),
+    get: async () => ({ docs: [...store].filter(([, d]) => conds.every(([f, op, v]) => match(d, f, op, v))).map(([id, d]) => ({ id, data: () => d })) }),
+  });
   const col = {
-    where: (f, op, v) => ({ where: (f2, op2, v2) => ({ get: async () => ({ docs: [...store].filter(([, d]) => d[f] >= v && d[f2] <= v2).map(([id, d]) => ({ id, data: () => d })) }) }) }),
+    where: (f, op, v) => q([[f, op, v]]),
     doc: id => {
       id = id || 'new' + (++n);
       return { id, set: async d => { log.sets.push({ id, d }); store.set(id, d); }, delete: async () => { log.deletes.push(id); store.delete(id); } };
@@ -31,7 +36,7 @@ function makeEnv(docs = {}) {
     icon: () => '<svg></svg>', initNavPill() {},
   };
   vm.createContext(ctx);
-  vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'js', 'notes.js'), 'utf8') + '\nthis.__t = { noteClean, noteWeekStart, noteDayKey, noteDateKey, initNotesBoard };', ctx);
+  vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'js', 'notes.js'), 'utf8') + '\nthis.__t = { noteClean, noteDateTh, noteWeekStart, noteDayKey, noteDateKey, initNotesBoard };', ctx);
   return ctx;
 }
 const click = (el, win) => el.dispatchEvent(new win.MouseEvent('click', { bubbles: true }));
@@ -84,6 +89,39 @@ const click = (el, win) => el.dispatchEvent(new win.MouseEvent('click', { bubble
   ok(typeof c.log.undo === 'function', 'มีปุ่มเลิกทำ');
   await c.log.undo(); await tick();
   ok(c.store.has('n1') && !!board.querySelector('[data-note="n1"]'), 'เลิกทำ → โน้ตกลับมา');
+
+
+  console.log('ปักหมุด · ค้างจากวันก่อน · ย้ายวัน');
+  const back = new Date(); back.setDate(back.getDate() - 3);
+  const backKey = T.noteDateKey(back), todayKey = T.noteDateKey(new Date());
+  ok(T.noteClean({ title: 'ทั่วไป', date: '' }, 'p').date === '', 'date ว่าง = ปักหมุด (ไม่ทิ้ง)');
+  ok(T.noteClean({ title: 'a', date: 'x' }, 'p') === null, 'date แปลก = ทิ้ง');
+  ok(T.noteDateTh('2026-12-03') === '3 ธ.ค.', 'วันที่ไทยแบบย่อ');
+  c = makeEnv({
+    old: { title: 'งานเก่า', color: 'y', date: backKey, items: [{ t: 'ค้างข้อ 1', d: 0 }, { t: 'เสร็จแล้ว', d: 1 }] },
+    pin: { title: 'โครงการ', color: 'm', date: '', items: [{ t: 'ร่างแผน', d: 0 }] },
+  });
+  T = c.__t;
+  const board2 = c.document.getElementById('notes-board'), win2 = c.window;
+  await T.initNotesBoard(c.document.getElementById('notes'));
+  ok(!!board2.querySelector('.pi-carry') && board2.querySelector('.pi-carry').textContent.includes('ค้างข้อ 1') && !board2.querySelector('.pi-carry').textContent.includes('เสร็จแล้ว'), 'วันนี้: การ์ดค้างจากวันก่อน แสดงเฉพาะรายการที่ยังไม่ทำ', board2.textContent);
+  ok(board2.textContent.includes('งานเก่า') && !board2.querySelector('[data-note="old"]'), 'บอกชื่อโน้ตต้นทาง แต่ไม่แสดงโน้ตวันเก่าเป็นการ์ดปกติ');
+  click(board2.querySelector('[data-cn="old"]'), win2); await tick();
+  ok(c.store.get('old').items[0].d === 1 && !board2.querySelector('.pi-carry'), 'ติ๊กในการ์ดค้าง → แก้ที่โน้ตต้นทาง แล้วการ์ดหาย');
+  c.document.querySelector('#notes-scope [data-s="pin"]').dispatchEvent(new win2.MouseEvent('click', { bubbles: true })); await tick();
+  ok(board2.textContent.includes('โครงการ') && !board2.textContent.includes('งานเก่า'), 'แท็บทั่วไป แสดงเฉพาะโน้ตปักหมุด');
+  const pf = board2.querySelector('[data-new]'); pf.elements.title.value = 'ปักใหม่';
+  pf.dispatchEvent(new win2.Event('submit', { bubbles: true, cancelable: true })); await tick();
+  ok([...c.store.values()].some(d => d.title === 'ปักใหม่' && d.date === ''), 'สร้างโน้ตในแท็บทั่วไป = date ว่าง');
+  const mv = board2.querySelector('[data-note="pin"] [data-mv]'); mv.value = todayKey;
+  mv.dispatchEvent(new win2.Event('change', { bubbles: true })); await tick();
+  ok(c.store.get('pin').date === todayKey && !board2.querySelector('[data-note="pin"]'), 'ตั้งวันที่ให้โน้ตปักหมุด → ย้ายไปวันนั้น');
+  c.document.querySelector('#notes-scope [data-s="day"]').dispatchEvent(new win2.MouseEvent('click', { bubbles: true })); await tick();
+  ok(!!board2.querySelector('[data-note="pin"]'), 'กลับแท็บตามวัน เห็นโน้ตที่ย้ายมา');
+  const nf = board2.querySelector('[data-new]'); nf.elements.title.value = 'ล่วงหน้า'; nf.elements.date.value = '2031-05-20';
+  nf.dispatchEvent(new win2.Event('submit', { bubbles: true, cancelable: true })); await tick();
+  ok([...c.store.values()].some(d => d.title === 'ล่วงหน้า' && d.date === '2031-05-20') && !board2.textContent.includes('ล่วงหน้า'), 'เลือกวันที่อื่นตอนสร้าง → บันทึกวันนั้น ไม่โผล่ในวันที่เลือก');
+  ok(c.log.toasts.some(m => m.includes('20 พ.ค.')), 'แจ้งว่าจดวันไหน', c.log.toasts);
 
   console.log(`\n${pass} ผ่าน · ${fail} ไม่ผ่าน`);
   process.exit(fail ? 1 : 0);
