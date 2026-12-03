@@ -179,18 +179,24 @@ async function loadCoursesWithGrades({ force = false } = {}) {
 //   ฟองห้อง = ห้องที่ยังบันทึกคะแนนไม่ครบมากสุด (สูงสุด 5 ห้อง) · สีตามความคืบหน้า
 // ==========================================================================
 const HERO_ICON_CAL = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16v14H4zM4 10h16M8 3v4M16 3v4"/></svg>';
-// เมฆก้อนฟูของท้องฟ้าหน้าแรก — SVG ฝังในหน้า (ไม่ใช้ CSS mask) · สีกำหนดที่ css/style.css (.hero-bank / .hero-cloud) ตามธีม
-// แนวเมฆล่างวาดกว้าง 2400 หน่วย แล้ว slice ชิดกลาง/ชิดล่าง: สเกลตามความสูง (ไม่บิดรูป) จอกว้างเห็นก้อนเพิ่มขึ้น ขนาดก้อนไม่เล็กลง
-const HERO_CLOUD_SHAPE = '<circle cx="60" cy="60" r="28"/><circle cx="105" cy="44" r="38"/><circle cx="152" cy="60" r="26"/><rect x="10" y="60" width="180" height="30" rx="15"/>';
-const heroBankShapes = (bumps, baseY, h) =>   // bumps: [x กลาง, รัศมี, ขอบบน] วงกลมซ้อนบนฐานสี่เหลี่ยม
-  bumps.map(([x, r, top]) => `<circle cx="${x}" cy="${top + r}" r="${r}"/>`).join('') + `<rect y="${baseY}" width="2400" height="${h - baseY}"/>`;
-const HERO_BANK_FRONT = heroBankShapes([[60, 70, 30], [215, 84, 14], [385, 60, 40], [540, 78, 22], [715, 90, 10], [890, 64, 38], [1050, 80, 20], [1220, 72, 30], [1385, 88, 12], [1560, 62, 40], [1720, 82, 18], [1890, 70, 32], [2050, 86, 12], [2210, 64, 38], [2350, 78, 22]], 80, 160);
-const HERO_BANK_BACK = heroBankShapes([[120, 90, 40], [330, 100, 10], [560, 80, 50], [780, 104, 6], [1010, 86, 40], [1230, 100, 14], [1460, 82, 46], [1680, 104, 8], [1910, 88, 36], [2130, 100, 12], [2330, 84, 42]], 100, 220);
-const HERO_SKY_ART =
-  `<svg class="hero-cloud a" viewBox="0 0 200 100" aria-hidden="true">${HERO_CLOUD_SHAPE}</svg>` +
-  `<svg class="hero-cloud b" viewBox="0 0 200 100" aria-hidden="true">${HERO_CLOUD_SHAPE}</svg>` +
-  `<svg class="hero-bank back" viewBox="0 0 2400 220" preserveAspectRatio="xMidYMax slice" aria-hidden="true">${HERO_BANK_BACK}</svg>` +
-  `<svg class="hero-bank" viewBox="0 0 2400 160" preserveAspectRatio="xMidYMax slice" aria-hidden="true">${HERO_BANK_FRONT}</svg>`;
+// เมฆก้อนฟูของท้องฟ้าหน้าแรก — SVG ฝังในหน้า (ไม่ใช้ CSS mask) · สีกำหนดที่ css/style.css (.hero-bank l1–l3) ตามธีม
+// แนวเมฆล่าง 3 ชั้น: วงกลมขนาดไม่เท่ากันซ้อนกัน (ตำแหน่งสุ่มแบบคงที่ ทุกครั้งที่วาดได้ผลเดียวกัน) แล้วผ่านฟิลเตอร์เบลอ+ตัดคม (#hero-goo)
+// ให้ขอบรวมกันเป็นเส้นโค้งนุ่ม ไม่เป็นลูกคลื่นเรียงเท่ากัน · แต่ละก้อนพอง-ยุบเอง (.hero-lobe — CSS เฉพาะเมื่อไม่ได้ลดการเคลื่อนไหว)
+// วาดกว้าง 2400 หน่วย แล้ว slice ชิดกลาง/ชิดล่าง: สเกลตามความสูง (ไม่บิดรูป) จอกว้างเห็นก้อนเพิ่มขึ้น ขนาดก้อนไม่เล็กลง
+const heroRnd = (() => { let s = 7; return () => (s = (s * 9301 + 49297) % 233280) / 233280; })();   // ตัวสุ่มคงที่ (seed 7) — เรียกครั้งเดียวตอนสร้าง HERO_SKY_ART
+function heroBankLobes(h, rad, base) {   // h: สูง viewBox · rad: รัศมีก้อนเฉลี่ย · base: ความหนาฐานที่เติมเต็มด้านล่าง
+  let out = '';
+  for (let x = -40; x < 2460;) {
+    const r = rad * (0.65 + heroRnd() * 0.7), cy = h - base - r * (0.35 + heroRnd() * 0.5);
+    out += `<circle class="hero-lobe" cx="${Math.round(x)}" cy="${Math.round(cy)}" r="${Math.round(r)}" style="--d:${(6 + heroRnd() * 5).toFixed(1)}s;--dl:-${(heroRnd() * 9).toFixed(1)}s"/>`;
+    x += r * (0.9 + heroRnd() * 0.5);
+  }
+  return out + `<rect x="-60" y="${h - base - 10}" width="2520" height="${base + 60}"/>`;
+}
+const HERO_GOO = '<defs><filter id="hero-goo" x="-5%" y="-40%" width="110%" height="180%"><feGaussianBlur in="SourceGraphic" stdDeviation="16" result="b"/><feColorMatrix in="b" values="1 0 0 0 0 0 1 0 0 0 0 0 1 0 0 0 0 0 26 -10"/></filter></defs>';
+const heroBank = (cls, h, rad, base, defs = '') =>
+  `<svg class="hero-bank ${cls}" viewBox="0 0 2400 ${h}" preserveAspectRatio="xMidYMax slice" aria-hidden="true">${defs}<g filter="url(#hero-goo)">${heroBankLobes(h, rad, base)}</g></svg>`;
+const HERO_SKY_ART = heroBank('l1', 260, 150, 60, HERO_GOO) + heroBank('l2', 220, 125, 50) + heroBank('l3', 180, 100, 40);
 
 function heroGreeting() {
   const h = new Date().getHours();

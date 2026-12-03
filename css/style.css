@@ -1963,11 +1963,13 @@ button.brand:hover .mark { transform: rotate(-6deg) scale(1.04); }
 .hero-wx-desc { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; } /* ข้อความอธิบายอากาศอ่านด้วยโปรแกรมอ่านจอ/ทูลทิป */
 .hero-sky { position: relative; --mascot-size: clamp(116px, 9.5cqi, 220px); --mascot-bottom: clamp(20px, 1.6cqi, 36px); height: clamp(400px, 26cqi, 600px); overflow: hidden; border-radius: 0 0 var(--radius-ui) var(--radius-ui); background: linear-gradient(180deg, var(--sky1), var(--sky2) 72%, var(--card)); }
 /* เมฆก้อนฟู: แนวเมฆล่าง 2 ชั้น + เมฆมุมจอ + ประกายดาว — วาดเป็น <svg> ฝังในหน้า (js/dashboard.js) ไม่ใช้ CSS mask: บน Android บางรุ่น mask + SVG data-URI ซ้ำแนวนอนใต้กรอบ overflow/border-radius เรนเดอร์เป็นแถบดำ · จำนวนก้อนคงที่ทุกขนาดจอ (viewBox ยืดตามความกว้าง) จอใหญ่จึงได้ก้อนใหญ่ ไม่ถี่ · สีมาจาก --card / --sky1 / --sky2 ตามธีมเอง (ชั้นหลังผสมแบบทึบ ไม่ใช้ความโปร่งแสง กันสีขุ่น) */
-.hero-bank { position: absolute; z-index: 1; left: 0; right: 0; bottom: 0; display: block; width: 100%; height: clamp(84px, 11cqi, 190px); fill: var(--card); }
-.hero-bank.back { z-index: 0; height: clamp(112px, 15cqi, 250px); fill: color-mix(in srgb, var(--card) 55%, var(--sky2)); }
-.hero-cloud { position: absolute; z-index: 0; display: block; width: clamp(120px, 13cqi, 250px); aspect-ratio: 2 / 1; fill: color-mix(in srgb, var(--card) 78%, var(--sky1)); }
-.hero-cloud.a { right: -3%; top: 30%; }
-.hero-cloud.b { left: -2%; top: 52%; width: clamp(90px, 9cqi, 180px); }
+.hero-bank { position: absolute; z-index: 1; left: -4%; bottom: -3%; display: block; width: 108%; overflow: visible; filter: drop-shadow(0 -5px 9px color-mix(in srgb, var(--sky1) 45%, transparent)); }
+.hero-bank g { fill: var(--card); }
+.hero-bank.l1 { z-index: 0; height: clamp(130px, 19cqi, 300px); }
+.hero-bank.l1 g { fill: color-mix(in srgb, var(--card) 45%, var(--sky2)); }
+.hero-bank.l2 { height: clamp(108px, 15.5cqi, 250px); }
+.hero-bank.l2 g { fill: color-mix(in srgb, var(--card) 75%, var(--sky2)); }
+.hero-bank.l3 { height: clamp(84px, 12cqi, 200px); }
 .hero-spark { position: absolute; z-index: 0; width: clamp(10px, 1.1cqi, 20px); aspect-ratio: 1; background: var(--card); clip-path: polygon(50% 0, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0 50%, 38% 38%); }
 .hero-spark.s1 { left: 30%; top: 12%; }
 .hero-spark.s2 { left: 48%; top: 30%; width: clamp(7px, .8cqi, 14px); }
@@ -1994,6 +1996,27 @@ button.brand:hover .mark { transform: rotate(-6deg) scale(1.04); }
   .hero-bb { animation: hero-bob 4.5s ease-in-out infinite; }
   .hero-bb.p2, .hero-bb.p4 { animation-delay: -2s; }
   @keyframes hero-bob { 50% { transform: translateY(-7px); } }
+  /* เมฆล่างพอง-ยุบนุ่มๆ · ประกายระยิบ · พระลอยยืด-หด · กรอบคำพูดลอยตาม */
+  .hero-lobe { transform-box: fill-box; transform-origin: 50% 100%; animation: hero-billow var(--d, 7s) ease-in-out var(--dl, 0s) infinite; }
+  @keyframes hero-billow { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.09, 1.12) translateY(-5px); } }
+  .hero-bank.l1 { animation: hero-sway 11s ease-in-out infinite; }
+  .hero-bank.l2 { animation: hero-sway 8s ease-in-out -4s infinite; }
+  .hero-bank.l3 { animation: hero-sway 6s ease-in-out -2s infinite; }
+  @keyframes hero-sway { 50% { transform: translateX(-1.6%); } }
+  .hero-spark { animation: hero-twinkle 2.8s ease-in-out infinite; }
+  .hero-spark.s2 { animation-delay: -1s; }
+  .hero-spark.s3 { animation-delay: -1.8s; }
+  .hero-spark.s4 { animation-delay: -.6s; }
+  @keyframes hero-twinkle { 0%, 100% { transform: scale(.4) rotate(0); opacity: .4; } 50% { transform: scale(1.15) rotate(45deg); opacity: 1; } }
+  .hero-mascot img { transform-origin: 50% 100%; animation: hero-mascot-bob 3.2s ease-in-out infinite; }
+  @keyframes hero-mascot-bob {
+    0%, 100% { transform: translateY(0) scale(1.03, .96) rotate(-2deg); }
+    30% { transform: translateY(-6%) scale(.97, 1.04); }
+    55% { transform: translateY(-9%) scale(.97, 1.04) rotate(2.5deg); }
+    80% { transform: translateY(-2%) scale(1, 1); }
+  }
+  .hero-say { animation: hero-say-float 4s ease-in-out infinite; }
+  @keyframes hero-say-float { 50% { transform: translateY(-4px); } }
 }
 @media (max-width: 640px) {
   .hero-top { min-height: 72px; padding: 12px 66px 12px 70px; }
