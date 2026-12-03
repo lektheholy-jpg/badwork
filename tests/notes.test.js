@@ -1,4 +1,5 @@
 // ทดสอบโน้ตและงานหน้าแรก (js/notes.js) โดยจำลอง Firestore + DOM ด้วย jsdom
+// รายการเดียว: มีวันที่ = เรียงใกล้วันนี้ก่อน · ไม่กำหนดวัน = ตามลำดับที่สร้าง
 // วิธีรัน: node tests/notes.test.js   (หรือ npm run test:notes)
 const fs = require('fs');
 const vm = require('vm');
@@ -10,7 +11,9 @@ const ok = (c, msg, extra) => { if (c) { pass++; console.log('  ✓', msg); } el
 const tick = () => new Promise(r => setTimeout(r, 0));
 
 function makeEnv(docs = {}) {
-  const dom = new JSDOM('<!doctype html><body><div id="ttw-days"><button data-day="0"></button><button data-day="3"></button></div><section class="notes" id="notes"><span id="notes-day"></span><div id="notes-scope"><button data-s="day" aria-pressed="true"></button><button data-s="pin" aria-pressed="false"></button></div><div id="notes-filter"><button data-f="all" aria-pressed="true"></button><button data-f="todo" aria-pressed="false"></button><button data-f="done" aria-pressed="false"></button></div><div id="notes-board"></div></section></body>');
+  const dom = new JSDOM('<!doctype html><body><section class="notes" id="notes"><div id="notes-filter">'
+    + '<button data-f="all" aria-pressed="true"></button><button data-f="todo" aria-pressed="false"></button><button data-f="done" aria-pressed="false"></button>'
+    + '</div><div id="notes-board"></div></section></body>');
   const store = new Map(Object.entries(docs));
   const log = { sets: [], deletes: [], undo: null, toasts: [] };
   let n = 0;
@@ -36,92 +39,111 @@ function makeEnv(docs = {}) {
     icon: () => '<svg></svg>', initNavPill() {},
   };
   vm.createContext(ctx);
-  vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'js', 'notes.js'), 'utf8') + '\nthis.__t = { noteClean, noteDateTh, noteWeekStart, noteDayKey, noteDateKey, initNotesBoard };', ctx);
+  vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'js', 'notes.js'), 'utf8') + '\nthis.__t = { noteClean, noteDateTh, noteDateKey, noteDayDiff, noteSort, noteDueText, initNotesBoard };', ctx);
   return ctx;
 }
 const click = (el, win) => el.dispatchEvent(new win.MouseEvent('click', { bubbles: true }));
+const submit = (el, win) => el.dispatchEvent(new win.Event('submit', { bubbles: true, cancelable: true }));
+const ids = board => [...board.querySelectorAll('[data-note]')].map(e => e.dataset.note);
 
 (async () => {
   console.log('noteClean / วันที่');
   let c = makeEnv(), T = c.__t;
+  const dk = off => { const d = new Date(); d.setDate(d.getDate() + off); return T.noteDateKey(d); }; // วันที่ที่ห่างจากวันนี้ off วัน
+  const today = dk(0);
   ok(T.noteClean({ title: '  ประชุม ', date: '2026-12-03', color: 'm', items: [{ t: 'a', d: 1 }, { t: '  ', d: 0 }] }, 'x').items.length === 1, 'ตัดรายการว่างทิ้ง');
   ok(T.noteClean({ title: '', date: '2026-12-03' }, 'x') === null, 'ไม่มีหัวข้อ = ทิ้ง');
   ok(T.noteClean({ title: 'a', date: '3/12/2026' }, 'x') === null, 'วันที่ผิดรูปแบบ = ทิ้ง');
   ok(T.noteClean({ title: 'a', date: '2026-12-03', color: 'zz' }, 'x').color === 'y', 'สีแปลก → เหลือง');
   ok(T.noteClean({ title: 'a', date: '2026-12-03', items: Array.from({ length: 60 }, () => ({ t: 'x' })) }, 'x').items.length === 40, 'จำกัด 40 รายการ');
-  const ws = T.noteWeekStart(new Date(2026, 11, 3)); // พฤ. 3 ธ.ค. 2026
-  ok(T.noteDateKey(ws) === '2026-11-29' && T.noteDayKey(ws, 6) === '2026-12-05', 'สัปดาห์ อา.29 พ.ย. – ส.5 ธ.ค.');
+  ok(T.noteClean({ title: 'ทั่วไป', date: '' }, 'p').date === '', 'date ว่าง = ไม่กำหนดวัน (ไม่ทิ้ง)');
+  ok(T.noteClean({ title: 'a', date: 'x' }, 'p') === null, 'date แปลก = ทิ้ง');
+  ok(T.noteDateTh('2026-12-03') === '3 ธ.ค.', 'วันที่ไทยแบบย่อ');
+  ok(T.noteDayDiff('2026-12-05', '2026-12-03') === 2 && T.noteDayDiff('2026-11-30', '2026-12-01') === -1 && T.noteDayDiff('2027-01-01', '2026-12-31') === 1, 'ผลต่างวัน (ข้ามเดือน/ปีได้)');
+  ok(T.noteDueText(today, today) === 'วันนี้' && T.noteDueText(dk(1), today) === 'พรุ่งนี้' && T.noteDueText(dk(-1), today) === 'เมื่อวาน', 'ป้ายกำหนด: วันนี้ · พรุ่งนี้ · เมื่อวาน');
+  ok(T.noteDueText(dk(5), today).startsWith('อีก 5 วัน') && T.noteDueText(dk(-3), today).startsWith('เลยมา 3 วัน') && T.noteDueText('', today) === '', 'ป้ายกำหนด: อีก N วัน · เลยมา N วัน · ไม่มีวันที่ = ว่าง');
+
+  console.log('ลำดับ (noteSort)');
+  const mk = (id, date, createdAt) => ({ id, date, createdAt, items: [], title: id });
+  const sorted = T.noteSort([
+    mk('u2', '', 20), mk('far', dk(30), 1), mk('u1', '', 10), mk('past3', dk(-3), 2), mk('tom', dk(1), 3), mk('yes', dk(-1), 4), mk('now', today, 5), mk('now2', today, 4),
+  ], today).map(n => n.id);
+  ok(sorted.join() === 'now2,now,tom,yes,past3,far,u1,u2', 'มีวันที่ก่อน ใกล้วันนี้ก่อน (ห่างเท่ากัน ที่ยังไม่ถึงก่อน · วันเดียวกันตามลำดับสร้าง) แล้วไม่กำหนดวันตามลำดับสร้าง', sorted);
+  ok(T.noteSort([mk('b', '', null), mk('a', '', 5)], today).map(n => n.id).join() === 'a,b', 'โน้ตที่เพิ่งสร้าง (ยังไม่มีเวลา) อยู่ท้ายสุด');
+  ok(T.noteSort([mk('x', '', { toMillis: () => 5000 }), mk('y', '', { seconds: 1 })], today).map(n => n.id).join() === 'y,x', 'อ่านเวลาสร้างจาก Timestamp ของ Firestore ได้');
 
   console.log('บอร์ดโน้ต');
-  const wk = T.noteWeekStart(new Date());
-  const today = new Date().getDay();
-  c = makeEnv({ n1: { title: 'ปิดคะแนน', color: 'y', date: T.noteDayKey(wk, today), items: [{ t: 'ม.2/1', d: 0 }, { t: 'ม.2/2', d: 1 }] }, n2: { title: 'วันอื่น', color: 'p', date: T.noteDayKey(wk, (today + 1) % 7), items: [] } });
+  c = makeEnv({
+    n1: { title: 'ปิดคะแนน', color: 'y', date: today, createdAt: 3, items: [{ t: 'ม.2/1', d: 0 }, { t: 'ม.2/2', d: 1 }] },
+    n2: { title: 'พรุ่งนี้', color: 'p', date: dk(1), createdAt: 2, items: [] },
+    old: { title: 'งานเก่า', color: 'b', date: dk(-3), createdAt: 1, items: [{ t: 'ค้างข้อ 1', d: 0 }] },
+    oldDone: { title: 'เก่าเสร็จแล้ว', color: 'b', date: dk(-2), createdAt: 1, items: [{ t: 'ครบ', d: 1 }] },
+    ancient: { title: 'เก่ามาก', color: 'b', date: dk(-90), createdAt: 1, items: [] },
+    later: { title: 'อีกเดือน', color: 'm', date: dk(40), createdAt: 4, items: [] },
+    free2: { title: 'ทั่วไป 2', color: 'm', date: '', createdAt: 9, items: [] },
+    free1: { title: 'ทั่วไป 1', color: 'm', date: '', createdAt: 8, items: [{ t: 'ร่างแผน', d: 0 }] },
+  });
   T = c.__t;
   const root = c.document.getElementById('notes'), board = c.document.getElementById('notes-board'), win = c.window;
   await T.initNotesBoard(root);
-  ok(board.querySelectorAll('[data-note]').length === 1 && board.textContent.includes('ปิดคะแนน'), 'แสดงเฉพาะโน้ตของวันที่เลือก (วันนี้)', board.textContent);
+  ok(ids(board).join() === 'n1,n2,oldDone,old,later,free1,free2', 'หน้าเดียวเรียงครบ: ใกล้วันนี้ก่อน → ไม่กำหนดวันตามลำดับสร้าง', ids(board));
+  ok(!board.textContent.includes('เก่ามาก'), 'โน้ตที่เลยมาเกิน 60 วันไม่โหลดมาแสดง');
+  ok(!!board.querySelector('[data-note="later"]'), 'โน้ตที่ตั้งวันล่วงหน้าไกลๆ ก็แสดง (ไม่จำกัดแค่สัปดาห์นี้)');
+  ok(board.querySelector('[data-note="n1"] .pi-due').textContent === 'วันนี้' && board.querySelector('[data-note="n2"] .pi-due').textContent === 'พรุ่งนี้', 'การ์ดมีป้ายกำหนด วันนี้/พรุ่งนี้');
+  ok(!board.querySelector('[data-note="free1"] .pi-due'), 'โน้ตไม่กำหนดวันไม่มีป้ายกำหนด');
+  ok(board.querySelector('[data-note="old"] .pi-due').classList.contains('is-late') && !board.querySelector('[data-note="oldDone"] .pi-due').classList.contains('is-late'), 'เลยกำหนดและยังไม่เสร็จ = ป้ายเตือน · ทำครบแล้ว ไม่เตือน');
   ok(board.textContent.includes('ทำแล้ว 1/2'), 'นับความคืบหน้า');
+  ok(!c.document.getElementById('notes-scope') && !board.textContent.includes('ค้างจากวันก่อน'), 'ไม่มีตัวสลับตามวัน/ทั่วไป และไม่มีการ์ดค้างจากวันก่อน');
 
-  const ck = board.querySelector('.pi-ck[data-i="0"]'); click(ck, win); await tick();
+  const ck = board.querySelector('[data-note="n1"] .pi-ck[data-i="0"]'); click(ck, win); await tick();
   ok(c.log.sets.length === 1 && c.log.sets[0].d.items[0].d === 1, 'ติ๊กรายการ → บันทึก', c.log.sets);
   ok(Object.keys(c.log.sets[0].d).sort().join() === 'color,createdAt,date,items,title,updatedAt', 'ฟิลด์ตรง validNote');
 
-  const add = board.querySelector('[data-add]'); add.querySelector('input').value = ' เพิ่มข้อ ';
-  add.dispatchEvent(new win.Event('submit', { bubbles: true, cancelable: true })); await tick();
+  const add = board.querySelector('[data-note="n1"] [data-add]'); add.querySelector('input').value = ' เพิ่มข้อ ';
+  submit(add, win); await tick();
   ok(c.store.get('n1').items.length === 3 && c.store.get('n1').items[2].t === 'เพิ่มข้อ', 'เพิ่มรายการ');
 
-  const f = board.querySelector('[data-new]'); f.elements.title.value = 'โน้ตใหม่ทดสอบ'; f.querySelector('input[value="b"]').checked = true;
-  f.dispatchEvent(new win.Event('submit', { bubbles: true, cancelable: true })); await tick();
-  const made = [...c.store.values()].find(d => d.title === 'โน้ตใหม่ทดสอบ');
-  ok(made && made.color === 'b' && made.date === T.noteDayKey(wk, today) && made.items.length === 0, 'สร้างโน้ตใหม่ของวันที่เลือก', made);
+  console.log('สร้างโน้ตใหม่');
+  let f = board.querySelector('[data-new]');
+  ok(f.elements.date.value === '' && !f.elements.date.required, 'ช่องวันที่ในฟอร์มว่างและไม่บังคับ');
+  f.elements.title.value = 'ไม่ใส่วัน'; f.querySelector('input[value="b"]').checked = true;
+  submit(f, win); await tick();
+  const made = [...c.store.values()].find(d => d.title === 'ไม่ใส่วัน');
+  ok(made && made.date === '' && made.color === 'b' && made.items.length === 0, 'ไม่ใส่วันที่ → ไม่กำหนดวัน', made);
+  ok(ids(board).join() === 'n1,n2,oldDone,old,later,free1,free2,new1', 'โน้ตไม่กำหนดวันที่สร้างใหม่ ต่อท้ายสุดตามลำดับสร้าง', ids(board));
+  f = board.querySelector('[data-new]'); f.elements.title.value = 'ส่งแผน'; f.elements.date.value = dk(2);
+  submit(f, win); await tick();
+  ok(ids(board).join() === 'n1,n2,new2,oldDone,old,later,free1,free2,new1', 'ใส่วันที่ → แทรกตามความใกล้วัน (ห่าง 2 วัน)', ids(board));
+  ok([...c.store.values()].some(d => d.title === 'ส่งแผน' && d.date === dk(2)), 'บันทึกวันที่ที่เลือก');
 
-  c.document.querySelector('#notes-filter [data-f="done"]').dispatchEvent(new win.MouseEvent('click', { bubbles: true })); await tick();
-  ok(!board.textContent.includes('ปิดคะแนน') && !board.textContent.includes('โน้ตใหม่ทดสอบ') || board.querySelectorAll('[data-note]').length === 0, 'กรอง "ทำแล้ว" ซ่อนโน้ตที่ยังไม่ครบ');
-  c.document.querySelector('#notes-filter [data-f="all"]').dispatchEvent(new win.MouseEvent('click', { bubbles: true }));
+  console.log('กรอง');
+  click(c.document.querySelector('#notes-filter [data-f="done"]'), win); await tick();
+  ok(ids(board).join() === 'oldDone', 'กรอง "ทำแล้ว" เหลือเฉพาะโน้ตที่ทำครบ', ids(board));
+  click(c.document.querySelector('#notes-filter [data-f="todo"]'), win); await tick();
+  ok(!ids(board).includes('oldDone') && ids(board).includes('old') && ids(board).includes('n2'), 'กรอง "ยังไม่ทำ" ซ่อนโน้ตที่ทำครบ (โน้ตไม่มีรายการนับว่ายังไม่ทำ)', ids(board));
+  click(c.document.querySelector('#notes-filter [data-f="all"]'), win); await tick();
 
-  click(c.document.querySelector('#ttw-days [data-day="' + ((today + 1) % 7) + '"]') || c.document.querySelector('#ttw-days [data-day="3"]'), win); await tick();
+  console.log('เปลี่ยนวัน');
+  let mv = board.querySelector('[data-note="free1"] [data-mv]'); mv.value = dk(1);
+  mv.dispatchEvent(new win.Event('change', { bubbles: true })); await tick();
+  ok(c.store.get('free1').date === dk(1) && ids(board).indexOf('free1') < ids(board).indexOf('later'), 'ตั้งวันที่ให้โน้ตไม่กำหนดวัน → ขึ้นไปอยู่ตามวันที่');
+  mv = board.querySelector('[data-note="free1"] [data-mv]'); mv.value = '';
+  mv.dispatchEvent(new win.Event('change', { bubbles: true })); await tick();
+  ok(c.store.get('free1').date === '' && ids(board).indexOf('free1') > ids(board).indexOf('later'), 'ล้างวันที่ → กลับไปอยู่กลุ่มไม่กำหนดวัน');
+  ok(c.log.toasts.some(m => m.includes('ไม่กำหนดวัน')), 'แจ้งเมื่อล้างวันที่', c.log.toasts);
 
   console.log('ลบ + เลิกทำ');
-  c.document.querySelector('#ttw-days [data-day="' + today + '"]') || c.document.getElementById('ttw-days').insertAdjacentHTML('beforeend', `<button data-day="${today}"></button>`);
-  click(c.document.querySelector('#ttw-days [data-day="' + today + '"]'), win); await tick();
-  const del = board.querySelector('[data-note="n1"] [data-del-note]'); click(del, win); await tick(); await tick();
-  ok(c.log.deletes.includes('n1') && !board.querySelector('[data-note="n1"]'), 'ลบโน้ต');
+  const before = ids(board).join();
+  click(board.querySelector('[data-note="n2"] [data-del-note]'), win); await tick(); await tick();
+  ok(c.log.deletes.includes('n2') && !board.querySelector('[data-note="n2"]'), 'ลบโน้ต');
   ok(typeof c.log.undo === 'function', 'มีปุ่มเลิกทำ');
   await c.log.undo(); await tick();
-  ok(c.store.has('n1') && !!board.querySelector('[data-note="n1"]'), 'เลิกทำ → โน้ตกลับมา');
+  ok(c.store.has('n2') && ids(board).join() === before, 'เลิกทำ → โน้ตกลับมาที่เดิมตามลำดับ', ids(board));
 
-
-  console.log('ปักหมุด · ค้างจากวันก่อน · ย้ายวัน');
-  const back = new Date(); back.setDate(back.getDate() - 3);
-  const backKey = T.noteDateKey(back), todayKey = T.noteDateKey(new Date());
-  ok(T.noteClean({ title: 'ทั่วไป', date: '' }, 'p').date === '', 'date ว่าง = ปักหมุด (ไม่ทิ้ง)');
-  ok(T.noteClean({ title: 'a', date: 'x' }, 'p') === null, 'date แปลก = ทิ้ง');
-  ok(T.noteDateTh('2026-12-03') === '3 ธ.ค.', 'วันที่ไทยแบบย่อ');
-  c = makeEnv({
-    old: { title: 'งานเก่า', color: 'y', date: backKey, items: [{ t: 'ค้างข้อ 1', d: 0 }, { t: 'เสร็จแล้ว', d: 1 }] },
-    pin: { title: 'โครงการ', color: 'm', date: '', items: [{ t: 'ร่างแผน', d: 0 }] },
-  });
-  T = c.__t;
-  const board2 = c.document.getElementById('notes-board'), win2 = c.window;
-  await T.initNotesBoard(c.document.getElementById('notes'));
-  ok(!!board2.querySelector('.pi-carry') && board2.querySelector('.pi-carry').textContent.includes('ค้างข้อ 1') && !board2.querySelector('.pi-carry').textContent.includes('เสร็จแล้ว'), 'วันนี้: การ์ดค้างจากวันก่อน แสดงเฉพาะรายการที่ยังไม่ทำ', board2.textContent);
-  ok(board2.textContent.includes('งานเก่า') && !board2.querySelector('[data-note="old"]'), 'บอกชื่อโน้ตต้นทาง แต่ไม่แสดงโน้ตวันเก่าเป็นการ์ดปกติ');
-  click(board2.querySelector('[data-cn="old"]'), win2); await tick();
-  ok(c.store.get('old').items[0].d === 1 && !board2.querySelector('.pi-carry'), 'ติ๊กในการ์ดค้าง → แก้ที่โน้ตต้นทาง แล้วการ์ดหาย');
-  c.document.querySelector('#notes-scope [data-s="pin"]').dispatchEvent(new win2.MouseEvent('click', { bubbles: true })); await tick();
-  ok(board2.textContent.includes('โครงการ') && !board2.textContent.includes('งานเก่า'), 'แท็บทั่วไป แสดงเฉพาะโน้ตปักหมุด');
-  const pf = board2.querySelector('[data-new]'); pf.elements.title.value = 'ปักใหม่';
-  pf.dispatchEvent(new win2.Event('submit', { bubbles: true, cancelable: true })); await tick();
-  ok([...c.store.values()].some(d => d.title === 'ปักใหม่' && d.date === ''), 'สร้างโน้ตในแท็บทั่วไป = date ว่าง');
-  const mv = board2.querySelector('[data-note="pin"] [data-mv]'); mv.value = todayKey;
-  mv.dispatchEvent(new win2.Event('change', { bubbles: true })); await tick();
-  ok(c.store.get('pin').date === todayKey && !board2.querySelector('[data-note="pin"]'), 'ตั้งวันที่ให้โน้ตปักหมุด → ย้ายไปวันนั้น');
-  c.document.querySelector('#notes-scope [data-s="day"]').dispatchEvent(new win2.MouseEvent('click', { bubbles: true })); await tick();
-  ok(!!board2.querySelector('[data-note="pin"]'), 'กลับแท็บตามวัน เห็นโน้ตที่ย้ายมา');
-  const nf = board2.querySelector('[data-new]'); nf.elements.title.value = 'ล่วงหน้า'; nf.elements.date.value = '2031-05-20';
-  nf.dispatchEvent(new win2.Event('submit', { bubbles: true, cancelable: true })); await tick();
-  ok([...c.store.values()].some(d => d.title === 'ล่วงหน้า' && d.date === '2031-05-20') && !board2.textContent.includes('ล่วงหน้า'), 'เลือกวันที่อื่นตอนสร้าง → บันทึกวันนั้น ไม่โผล่ในวันที่เลือก');
-  ok(c.log.toasts.some(m => m.includes('20 พ.ค.')), 'แจ้งว่าจดวันไหน', c.log.toasts);
+  console.log('โครงหน้า');
+  const dash = fs.readFileSync(path.join(__dirname, '..', 'js', 'dashboard.js'), 'utf8'), src = fs.readFileSync(path.join(__dirname, '..', 'js', 'notes.js'), 'utf8');
+  ok(!/notes-scope|notes-day|data-s="/.test(dash + src), 'ไม่มีตัวสลับตามวัน/ทั่วไปเหลือในโค้ด');
+  ok(/id="notes-filter"/.test(dash) && /id="notes-board"/.test(dash), 'หน้าแรกยังมีตัวกรองและบอร์ดโน้ต');
 
   console.log(`\n${pass} ผ่าน · ${fail} ไม่ผ่าน`);
   process.exit(fail ? 1 : 0);
