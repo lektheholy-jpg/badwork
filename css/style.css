@@ -70,7 +70,7 @@
   --grp-collect-h: #ECECED;  --grp-mid-h: #E7E7E8;  --grp-final-h: #E2E2E4;
   --zebra: #FFF4EA;  --row-on: #FFE8D0;
   --viz-track: #F1E1D4;
-  --monk-line: #9C3B20;  /* สีเส้นรอบรูปพระ (logo-monk.svg) — ใช้เป็นเส้นขอบนอกของไอคอนพระ */
+  --mascot-line: #9C3B20;  /* สีเส้นรอบรูปพระ (logo-monk.svg) — ใช้เป็นเส้นขอบนอกของไอคอนพระ */
   --viz-bar: var(--viz-blue);
   --chev: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23666666' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 6l4 4 4-4'/%3E%3C/svg%3E");  /* ลูกศร dropdown (สีเท่า --ink-soft) · ใช้ใน select ที่เบราว์เซอร์ยังไม่รองรับ appearance: base-select */
   --glass:      30%;    /* sidebar/tabbar/more-sheet opacity — ยิ่งน้อยยิ่งโปร่ง */
@@ -1313,15 +1313,15 @@ table.sheet tbody tr:last-child td { border-bottom: none; }
 }
 
 /* ==========================================================================
-   ธีมสีพระ (ตั้งค่า → รูปแบบหน้าเว็บ → สีพระ) — js/monk-theme.js ตั้ง html[data-monk="<id>"]
+   ธีมสีพระ (ตั้งค่า → รูปแบบหน้าเว็บ → สีพระ) — js/mascot-theme.js ตั้ง html[data-skin="<id>"]
    • โชคดี (lucky) = ค่าตั้งต้นของ :root และ :root[data-theme="dark"] ด้านบน จึงไม่มีบล็อกของตัวเอง
-   • แต่ละสีมี 2 บล็อก: สว่าง :root[data-monk] · มืด :root[data-monk][data-theme="dark"] — ต้องตั้งตัวแปรชุดเดียวกันทั้งสองบล็อก
+   • แต่ละสีมี 2 บล็อก: สว่าง :root[data-skin] · มืด :root[data-skin][data-theme="dark"] — ต้องตั้งตัวแปรชุดเดียวกันทั้งสองบล็อก
      (ไม่งั้นค่าฝั่งสว่างจะรั่วเข้าโหมดมืด) · รูปพระของแต่ละสีอยู่ที่ assets/icons/logo-monk-<id>.svg (สร้างด้วย tools/gen-monk-logos.js)
    • ค่ารอง (เส้นตาราง · แถบสลับสี · พื้นเมนู) คำนวณจากสีหลักของธีมนั้น ให้กลมกลืนกับโทนเดียวกัน
-   • ธีมใหม่: เพิ่มบล็อกคู่ที่นี่ + SKINS ใน js/monk-theme.js + แถวใน tools/gen-monk-logos.js + รายชื่อใน firestore.rules (validAppearance) + sw.js (รูปพระ)
+   • ธีมใหม่: เพิ่มบล็อกคู่ที่นี่ + SKINS ใน js/mascot-theme.js + แถวใน tools/gen-monk-logos.js + รายชื่อใน firestore.rules (validAppearance) + sw.js (รูปพระ)
    ========================================================================== */
 /* ร่ำรวย · สว่าง */
-:root[data-monk="rich"] {
+:root[data-skin="rich"] {
   --bg: #FBF7E4;
   --surface-sunken: #F0E9C6;
   --primary: #3B3B3F;  --primary-solid: #232326;  --primary-dark: #232326;  --primary-tint: #EFE9CB;
@@ -1335,11 +1335,11 @@ table.sheet tbody tr:last-child td { border-bottom: none; }
   --th-bg: #EBE4C2;  --th-ink: #232326;  --th-line: #D6CEA5;
   --zebra: #F8F4DE;  --row-on: #EFE9CB;
   --viz-track: #EAE2BA;
-  --monk-line: #1B1B1E;
+  --mascot-line: #1B1B1E;
   --island-bg: #232326;
 }
 /* ร่ำรวย · มืด */
-:root[data-monk="rich"][data-theme="dark"] {
+:root[data-skin="rich"][data-theme="dark"] {
   --bg: #16150E;
   --surface: #232015;  --card: #232015;
   --surface-sunken: #2E2B1C;
@@ -1354,11 +1354,11 @@ table.sheet tbody tr:last-child td { border-bottom: none; }
   --th-bg: #312E1F;  --th-ink: #F9F6EC;  --th-line: #57533E;
   --zebra: #272418;  --row-on: #413815;
   --viz-track: #47432F;
-  --monk-line: #1B1B1E;
+  --mascot-line: #1B1B1E;
   --island-bg: #FFFFFF;
 }
 /* การงาน · สว่าง */
-:root[data-monk="work"] {
+:root[data-skin="work"] {
   --bg: #F3F4F2;
   --surface-sunken: #E6E8E4;
   --primary: #E6C000;  --primary-solid: #D9B000;  --primary-dark: #7A6500;  --primary-tint: #FBF0B0;
@@ -1372,11 +1372,11 @@ table.sheet tbody tr:last-child td { border-bottom: none; }
   --th-bg: #E1E3E0;  --th-ink: #2D3033;  --th-line: #CACDC9;
   --zebra: #F5F3E2;  --row-on: #FBF0B0;
   --viz-track: #DEE1DC;
-  --monk-line: #5C5A32;
+  --mascot-line: #5C5A32;
   --island-bg: #2D3033;
 }
 /* การงาน · มืด */
-:root[data-monk="work"][data-theme="dark"] {
+:root[data-skin="work"][data-theme="dark"] {
   --bg: #121311;
   --surface: #1C1E1A;  --card: #1C1E1A;
   --surface-sunken: #252723;
@@ -1391,11 +1391,11 @@ table.sheet tbody tr:last-child td { border-bottom: none; }
   --th-bg: #282A26;  --th-ink: #F2F9EC;  --th-line: #4B5046;
   --zebra: #20221E;  --row-on: #403917;
   --viz-track: #3B3F37;
-  --monk-line: #5C5A32;
+  --mascot-line: #5C5A32;
   --island-bg: #FFFFFF;
 }
 /* ความรัก · สว่าง */
-:root[data-monk="love"] {
+:root[data-skin="love"] {
   --bg: #FFF4F8;
   --surface-sunken: #F9E3EC;
   --primary: #D9588F;  --primary-solid: #CC4580;  --primary-dark: #B33368;  --primary-tint: #FFE1EE;
@@ -1409,11 +1409,11 @@ table.sheet tbody tr:last-child td { border-bottom: none; }
   --th-bg: #F4DEE7;  --th-ink: #3A2330;  --th-line: #E3C2D2;
   --zebra: #FFEFF6;  --row-on: #FFE1EE;
   --viz-track: #F5D9E5;
-  --monk-line: #A64A72;
+  --mascot-line: #A64A72;
   --island-bg: #3A2330;
 }
 /* ความรัก · มืด */
-:root[data-monk="love"][data-theme="dark"] {
+:root[data-skin="love"][data-theme="dark"] {
   --bg: #160E11;
   --surface: #23151A;  --card: #23151A;
   --surface-sunken: #2E1C23;
@@ -1428,12 +1428,12 @@ table.sheet tbody tr:last-child td { border-bottom: none; }
   --th-bg: #311F26;  --th-ink: #F9ECF1;  --th-line: #573E48;
   --zebra: #27181E;  --row-on: #3D1A28;
   --viz-track: #472F38;
-  --monk-line: #A64A72;
+  --mascot-line: #A64A72;
   --island-bg: #FFFFFF;
 }
 /* ===== แถวที่ 3–4 ของรูปตัวอย่าง: อิสระ · ความสุข · สงบ · สุขภาพ ===== */
 /* อิสระ · สว่าง */
-:root[data-monk="free"] {
+:root[data-skin="free"] {
   --bg: #F1FAFA;
   --surface-sunken: #DCEEEF;
   --primary: #2096C4;  --primary-solid: #1387B5;  --primary-dark: #0E6F96;  --primary-tint: #DCF1F8;
@@ -1447,11 +1447,11 @@ table.sheet tbody tr:last-child td { border-bottom: none; }
   --th-bg: #D3E8EA;  --th-ink: #1B2F36;  --th-line: #BDD9DC;
   --zebra: #EEF8F9;  --row-on: #DCF1F8;
   --viz-track: #D2E8EB;
-  --monk-line: #4F8A93;
+  --mascot-line: #4F8A93;
   --island-bg: #1B2F36;
 }
 /* อิสระ · มืด */
-:root[data-monk="free"][data-theme="dark"] {
+:root[data-skin="free"][data-theme="dark"] {
   --bg: #0E1616;
   --surface: #152323;  --card: #152323;
   --surface-sunken: #1C2E2E;
@@ -1466,11 +1466,11 @@ table.sheet tbody tr:last-child td { border-bottom: none; }
   --th-bg: #203434;  --th-ink: #ECF9F9;  --th-line: #3A5656;
   --zebra: #182828;  --row-on: #1B323B;
   --viz-track: #2D4545;
-  --monk-line: #4F8A93;
+  --mascot-line: #4F8A93;
   --island-bg: #FFFFFF;
 }
 /* ความสุข · สว่าง */
-:root[data-monk="joy"] {
+:root[data-skin="joy"] {
   --bg: #F2F9FD;
   --surface-sunken: #DCEBF5;
   --primary: #E8731A;  --primary-solid: #D4600A;  --primary-dark: #B34E08;  --primary-tint: #FFE5CF;
@@ -1484,11 +1484,11 @@ table.sheet tbody tr:last-child td { border-bottom: none; }
   --th-bg: #D2E4F0;  --th-ink: #1D2E3D;  --th-line: #B9D3E5;
   --zebra: #EDF6FB;  --row-on: #FFE5CF;
   --viz-track: #D3E5F1;
-  --monk-line: #A5470A;
+  --mascot-line: #A5470A;
   --island-bg: #1D2E3D;
 }
 /* ความสุข · มืด */
-:root[data-monk="joy"][data-theme="dark"] {
+:root[data-skin="joy"][data-theme="dark"] {
   --bg: #0E1316;
   --surface: #151E23;  --card: #151E23;
   --surface-sunken: #1C272E;
@@ -1503,11 +1503,11 @@ table.sheet tbody tr:last-child td { border-bottom: none; }
   --th-bg: #212F38;  --th-ink: #ECF4F9;  --th-line: #3A4D5A;
   --zebra: #182229;  --row-on: #412916;
   --viz-track: #2D3F4A;
-  --monk-line: #A5470A;
+  --mascot-line: #A5470A;
   --island-bg: #FFFFFF;
 }
 /* สงบ · สว่าง */
-:root[data-monk="peace"] {
+:root[data-skin="peace"] {
   --bg: #FBF6EE;
   --surface-sunken: #F0E5D6;
   --primary: #7C4A27;  --primary-solid: #6A3F1F;  --primary-dark: #6A3F1F;  --primary-tint: #F0E2D2;
@@ -1521,11 +1521,11 @@ table.sheet tbody tr:last-child td { border-bottom: none; }
   --th-bg: #EBDDCB;  --th-ink: #35211A;  --th-line: #D8C7B1;
   --zebra: #F9F1E5;  --row-on: #F0E2D2;
   --viz-track: #EADCC8;
-  --monk-line: #3C2210;
+  --mascot-line: #3C2210;
   --island-bg: #35211A;
 }
 /* สงบ · มืด */
-:root[data-monk="peace"][data-theme="dark"] {
+:root[data-skin="peace"][data-theme="dark"] {
   --bg: #16130E;
   --surface: #231E15;  --card: #231E15;
   --surface-sunken: #2E271C;
@@ -1540,11 +1540,11 @@ table.sheet tbody tr:last-child td { border-bottom: none; }
   --th-bg: #312A1F;  --th-ink: #F9F4EC;  --th-line: #574B3A;
   --zebra: #272017;  --row-on: #362A21;
   --viz-track: #473E2E;
-  --monk-line: #3C2210;
+  --mascot-line: #3C2210;
   --island-bg: #FFFFFF;
 }
 /* สุขภาพ · สว่าง */
-:root[data-monk="health"] {
+:root[data-skin="health"] {
   --bg: #F2FAF6;
   --surface-sunken: #DCEFE6;
   --primary: #1F8C6E;  --primary-solid: #17795E;  --primary-dark: #11634D;  --primary-tint: #D3F1E6;
@@ -1558,11 +1558,11 @@ table.sheet tbody tr:last-child td { border-bottom: none; }
   --th-bg: #D3EADF;  --th-ink: #17332B;  --th-line: #B9D8CA;
   --zebra: #EDF8F2;  --row-on: #D3F1E6;
   --viz-track: #D0E8DC;
-  --monk-line: #14624D;
+  --mascot-line: #14624D;
   --island-bg: #17332B;
 }
 /* สุขภาพ · มืด */
-:root[data-monk="health"][data-theme="dark"] {
+:root[data-skin="health"][data-theme="dark"] {
   --bg: #0E1612;
   --surface: #15231C;  --card: #15231C;
   --surface-sunken: #1C2E25;
@@ -1577,7 +1577,7 @@ table.sheet tbody tr:last-child td { border-bottom: none; }
   --th-bg: #203428;  --th-ink: #ECF9F2;  --th-line: #3A5646;
   --zebra: #182820;  --row-on: #1C3B32;
   --viz-track: #2D4538;
-  --monk-line: #14624D;
+  --mascot-line: #14624D;
   --island-bg: #FFFFFF;
 }
 
@@ -1818,7 +1818,7 @@ button.brand:hover .mark { transform: rotate(-6deg) scale(1.04); }
   .tab-ico { display: grid; place-items: center; width: 40px; height: 40px; position: relative; isolation: isolate; color: var(--on-w); }
   .tab-ico svg { width: 28px; height: 28px; display: block; }
   .tab-item.is-mid .tab-ico { width: 72px; }  /* พระอยู่กึ่งกลางแถบ (ไม่ลอยขึ้นเหนือแถบแล้ว) ขนาดภาพอยู่ที่ .tab-mid-img */
-  .tab-mid-img { position: absolute; left: 50%; top: 50%; display: block; width: 82px; height: 82px; transform: translate(-50%, -50%); filter: drop-shadow(1.5px 0 0 var(--monk-line)) drop-shadow(-1.5px 0 0 var(--monk-line)) drop-shadow(0 1.5px 0 var(--monk-line)) drop-shadow(0 -1.5px 0 var(--monk-line)) drop-shadow(0 4px 6px var(--shadow-ink-md)); }  /* ใหญ่กว่าแถบ ~9px ทั้งบนล่าง = เลยขอบนิดหน่อย */
+  .tab-mid-img { position: absolute; left: 50%; top: 50%; display: block; width: 82px; height: 82px; transform: translate(-50%, -50%); filter: drop-shadow(1.5px 0 0 var(--mascot-line)) drop-shadow(-1.5px 0 0 var(--mascot-line)) drop-shadow(0 1.5px 0 var(--mascot-line)) drop-shadow(0 -1.5px 0 var(--mascot-line)) drop-shadow(0 4px 6px var(--shadow-ink-md)); }  /* ใหญ่กว่าแถบ ~9px ทั้งบนล่าง = เลยขอบนิดหน่อย */
   .tab-item:active { transform: scale(.95); }
   .tab-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
@@ -1957,14 +1957,14 @@ button.brand:hover .mark { transform: rotate(-6deg) scale(1.04); }
 .hero-wx-ico { display: grid; place-items: center; font-size: 17px; line-height: 1; }
 .hero-wx b { display: grid; place-items: center; font-size: 12.5px; line-height: 1; white-space: nowrap; }
 .hero-wx-desc { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; } /* ข้อความอธิบายอากาศอ่านด้วยโปรแกรมอ่านจอ/ทูลทิป */
-.hero-sky { position: relative; --cat: clamp(116px, 9.5cqi, 220px); --cat-b: clamp(20px, 1.6cqi, 36px); height: clamp(400px, 26cqi, 600px); overflow: hidden; border-radius: 0 0 var(--radius-xl) var(--radius-xl); background: linear-gradient(180deg, var(--sky1), var(--sky2) 72%, var(--card)); }
+.hero-sky { position: relative; --mascot-size: clamp(116px, 9.5cqi, 220px); --mascot-bottom: clamp(20px, 1.6cqi, 36px); height: clamp(400px, 26cqi, 600px); overflow: hidden; border-radius: 0 0 var(--radius-xl) var(--radius-xl); background: linear-gradient(180deg, var(--sky1), var(--sky2) 72%, var(--card)); }
 .hero-cl { position: absolute; border-radius: 50%; background: var(--card); }
 .hero-cl.c1 { left: -12%; bottom: -120px; width: 58%; height: 210px; }
 .hero-cl.c2 { left: 30%; bottom: -150px; width: 50%; height: 210px; }
 .hero-cl.c3 { right: -14%; bottom: -110px; width: 56%; height: 200px; }
-.hero-say { position: absolute; left: calc(50% + var(--cat) * .42); bottom: calc(var(--cat) + var(--cat-b) - 10px); z-index: 3; max-width: 40%; padding: 7px 12px; border-radius: 16px 16px 16px 4px; background: var(--card); box-shadow: 0 4px 12px var(--shadow-ink-sm); font-size: clamp(13px, 1cqi, 20px); font-weight: 500; color: var(--ink); }
-.hero-cat { position: absolute; left: 50%; bottom: var(--cat-b); z-index: 3; display: grid; place-items: center; width: var(--cat); height: var(--cat); transform: translateX(-50%); }  /* ไม่มีกล่องพื้นหลัง — ใช้เส้นขอบสีเดียวกับเส้นรูปพระรอบตัวพระที่ img แทน */
-.hero-cat img { --ol: clamp(1.5px, .14cqi, 3px); width: 84%; height: auto; aspect-ratio: 1; filter: drop-shadow(var(--ol) 0 0 var(--monk-line)) drop-shadow(calc(var(--ol) * -1) 0 0 var(--monk-line)) drop-shadow(0 var(--ol) 0 var(--monk-line)) drop-shadow(0 calc(var(--ol) * -1) 0 var(--monk-line)) drop-shadow(0 4px 8px var(--shadow-ink-sm)); }  /* เส้นขอบนอกสีเดียวกับเส้นรูปพระ ให้เด่นจากพื้นหลัง */
+.hero-say { position: absolute; left: calc(50% + var(--mascot-size) * .42); bottom: calc(var(--mascot-size) + var(--mascot-bottom) - 10px); z-index: 3; max-width: 40%; padding: 7px 12px; border-radius: 16px 16px 16px 4px; background: var(--card); box-shadow: 0 4px 12px var(--shadow-ink-sm); font-size: clamp(13px, 1cqi, 20px); font-weight: 500; color: var(--ink); }
+.hero-mascot { position: absolute; left: 50%; bottom: var(--mascot-bottom); z-index: 3; display: grid; place-items: center; width: var(--mascot-size); height: var(--mascot-size); transform: translateX(-50%); }  /* ไม่มีกล่องพื้นหลัง — ใช้เส้นขอบสีเดียวกับเส้นรูปพระรอบตัวพระที่ img แทน */
+.hero-mascot img { --ol: clamp(1.5px, .14cqi, 3px); width: 84%; height: auto; aspect-ratio: 1; filter: drop-shadow(var(--ol) 0 0 var(--mascot-line)) drop-shadow(calc(var(--ol) * -1) 0 0 var(--mascot-line)) drop-shadow(0 var(--ol) 0 var(--mascot-line)) drop-shadow(0 calc(var(--ol) * -1) 0 var(--mascot-line)) drop-shadow(0 4px 8px var(--shadow-ink-sm)); }  /* เส้นขอบนอกสีเดียวกับเส้นรูปพระ ให้เด่นจากพื้นหลัง */
 .hero-bb { --c: var(--success); position: absolute; z-index: 2; display: flex; flex-direction: column; align-items: center; justify-content: center; width: clamp(92px, 7cqi, 160px); height: clamp(92px, 7cqi, 160px); padding: 0; border: 4px solid var(--card); border-radius: 50%; color: var(--ink); line-height: 1.15; cursor: pointer; box-shadow: 0 8px 20px var(--shadow-ink-md);
   background: linear-gradient(to top, color-mix(in srgb, var(--c) 62%, var(--card)) calc(var(--p) * 1%), color-mix(in srgb, var(--c) 12%, var(--card)) 0); }
 .hero-bb.is-bad { --c: var(--danger); }
@@ -1993,7 +1993,7 @@ button.brand:hover .mark { transform: rotate(-6deg) scale(1.04); }
   .hero-bb.p3 { left: 72%; top: 96px; }
   .hero-bb.p4 { left: 4%; top: 208px; }
   .hero-bb.p5 { display: none; }
-  .hero-sky { --cat: 148px; --cat-b: -8px; }  /* พระ: ลงมาชิดล่าง ใหญ่ขึ้น เลยขอบล่างนิดหน่อย */
+  .hero-sky { --mascot-size: 148px; --mascot-bottom: -8px; }  /* พระ: ลงมาชิดล่าง ใหญ่ขึ้น เลยขอบล่างนิดหน่อย */
   .hero-say { left: 40%; max-width: 56%; }
 }
 .rooms, .notes { margin: 0 0 14px; }
@@ -2420,47 +2420,47 @@ table.sheet tbody tr:nth-child(n) td.over-max { background: var(--danger-tint); 
 .settings-grid > .card { margin: 0; min-width: 0; }
 .settings-grid .card-title { margin: 0 0 4px; }
 /* ตัวเลือกสีพระ (ตั้งค่า → รูปแบบหน้าเว็บ): ปุ่มรูปพระ + ชื่อ · เลือกอยู่ = กรอบสีหลักของธีมปัจจุบัน (ไม่ใช้พื้นหลัง active ที่ตัวปุ่มแบบแท็บ เพราะไม่ใช่แถบสลับ) */
-.monk-skin-grid { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 10px; margin-top: 14px; }
-.monk-skin-opt { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; min-width: 0; aspect-ratio: 3 / 4; overflow: hidden; padding: 8px 4px; border: 2px solid transparent; border-radius: var(--radius-ui); background: var(--surface-sunken); color: var(--ink); font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; -webkit-tap-highlight-color: transparent; transition: border-color .15s ease, color .15s ease, transform .12s ease; }
-.monk-skin-opt:active { transform: scale(.96); }
-.monk-skin-opt:focus-visible { outline: 3px solid var(--primary); outline-offset: 2px; }
-.monk-skin-opt[aria-pressed="true"] { border-color: var(--primary-solid); color: var(--ink); }
-/* การ์ดแนวตั้ง พื้นเต็มการ์ด: สามเหลี่ยมบนซ้าย = โหมดสว่าง · ล่างขวา = โหมดมืด (จุดคู่มุมซ้ายบน = สีปุ่มหลักสว่าง/มืด) ของสีพระนั้น (ค่า --pv-* ต้องตรงกับบล็อกสีของธีม · เทสต์ test:monk ตรวจ) */
-.monk-skin-sw { position: absolute; inset: 0; background: linear-gradient(to bottom right, var(--pv-l1), var(--pv-l2) 50%, var(--pv-d1) 50%, var(--pv-d2)); }
-.monk-skin-sw::before { content: ""; position: absolute; top: 8px; left: 8px; width: 10px; height: 10px; border-radius: var(--radius-pill); background: var(--pv-lp); }
-.monk-skin-sw::after { content: ""; position: absolute; top: 8px; left: 22px; width: 10px; height: 10px; border-radius: var(--radius-pill); background: var(--pv-dp); }
-.monk-skin-img { position: relative; z-index: 1; display: block; width: 72%; height: auto; aspect-ratio: 1; object-fit: contain; }
-.monk-skin-label { position: relative; z-index: 1; max-width: 92%; overflow: hidden; padding: 3px 10px; border-radius: var(--radius-pill); background: color-mix(in srgb, var(--card) 88%, transparent); line-height: 1.3; text-overflow: ellipsis; white-space: nowrap; }
+.skin-grid { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 10px; margin-top: 14px; }
+.skin-opt { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; min-width: 0; aspect-ratio: 3 / 4; overflow: hidden; padding: 8px 4px; border: 2px solid transparent; border-radius: var(--radius-ui); background: var(--surface-sunken); color: var(--ink); font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; -webkit-tap-highlight-color: transparent; transition: border-color .15s ease, color .15s ease, transform .12s ease; }
+.skin-opt:active { transform: scale(.96); }
+.skin-opt:focus-visible { outline: 3px solid var(--primary); outline-offset: 2px; }
+.skin-opt[aria-pressed="true"] { border-color: var(--primary-solid); color: var(--ink); }
+/* การ์ดแนวตั้ง พื้นเต็มการ์ด: สามเหลี่ยมบนซ้าย = โหมดสว่าง · ล่างขวา = โหมดมืด (จุดคู่มุมซ้ายบน = สีปุ่มหลักสว่าง/มืด) ของสีพระนั้น (ค่า --pv-* ต้องตรงกับบล็อกสีของธีม · เทสต์ test:mascot ตรวจ) */
+.skin-sw { position: absolute; inset: 0; background: linear-gradient(to bottom right, var(--pv-l1), var(--pv-l2) 50%, var(--pv-d1) 50%, var(--pv-d2)); }
+.skin-sw::before { content: ""; position: absolute; top: 8px; left: 8px; width: 10px; height: 10px; border-radius: var(--radius-pill); background: var(--pv-lp); }
+.skin-sw::after { content: ""; position: absolute; top: 8px; left: 22px; width: 10px; height: 10px; border-radius: var(--radius-pill); background: var(--pv-dp); }
+.skin-img { position: relative; z-index: 1; display: block; width: 72%; height: auto; aspect-ratio: 1; object-fit: contain; }
+.skin-label { position: relative; z-index: 1; max-width: 92%; overflow: hidden; padding: 3px 10px; border-radius: var(--radius-pill); background: color-mix(in srgb, var(--card) 88%, transparent); line-height: 1.3; text-overflow: ellipsis; white-space: nowrap; }
 /* ป้ายติ๊กมุมช่องที่เลือกอยู่ (ไม่ต้องพึ่งแค่สีขอบ) */
-.monk-skin-opt[aria-pressed="true"]::after { content: "✓"; position: absolute; z-index: 2; top: 6px; right: 6px; display: grid; place-items: center; width: 20px; height: 20px; border-radius: var(--radius-pill); background: var(--primary-solid); color: var(--on-primary); font-size: 12px; font-weight: 800; line-height: 1; }
+.skin-opt[aria-pressed="true"]::after { content: "✓"; position: absolute; z-index: 2; top: 6px; right: 6px; display: grid; place-items: center; width: 20px; height: 20px; border-radius: var(--radius-pill); background: var(--primary-solid); color: var(--on-primary); font-size: 12px; font-weight: 800; line-height: 1; }
 /* พระเด้งยิ้มกว้าง (ยืดแล้วบีบ) ตอนเลือก 220ms — เพิ่ม/ลบ .is-picked ด้วย JS · ปิดใน prefers-reduced-motion ด้านล่าง */
-@keyframes monk-skin-hop { 0% { transform: scale(1, 1); } 35% { transform: scale(1.12, .86); } 70% { transform: scale(.96, 1.06); } 100% { transform: scale(1, 1); } }
-.monk-skin-opt.is-picked .monk-skin-img { transform-origin: 50% 100%; animation: monk-skin-hop .22s ease-out; }
+@keyframes skin-hop { 0% { transform: scale(1, 1); } 35% { transform: scale(1.12, .86); } 70% { transform: scale(.96, 1.06); } 100% { transform: scale(1, 1); } }
+.skin-opt.is-picked .skin-img { transform-origin: 50% 100%; animation: skin-hop .22s ease-out; }
 /* ปุ่มสุ่มสี = ช่องที่ 9 อยู่แถวเดียวกับการ์ดสี */
-.monk-skin-rand { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; min-width: 0; aspect-ratio: 3 / 4; padding: 8px 4px; border: 2px dashed var(--border); border-radius: var(--radius-ui); background: transparent; color: var(--ink-soft); font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; -webkit-tap-highlight-color: transparent; transition: border-color .15s ease, color .15s ease, transform .12s ease; }
-.monk-skin-rand:active { transform: scale(.98); }
-.monk-skin-rand:focus-visible { outline: 3px solid var(--primary); outline-offset: 2px; }
-.monk-skin-rand svg { flex: none; width: 28px; height: 28px; }
-@media (hover: hover) { .monk-skin-rand:hover { border-color: var(--primary-solid); color: var(--ink); } }
+.skin-rand { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; min-width: 0; aspect-ratio: 3 / 4; padding: 8px 4px; border: 2px dashed var(--border); border-radius: var(--radius-ui); background: transparent; color: var(--ink-soft); font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; -webkit-tap-highlight-color: transparent; transition: border-color .15s ease, color .15s ease, transform .12s ease; }
+.skin-rand:active { transform: scale(.98); }
+.skin-rand:focus-visible { outline: 3px solid var(--primary); outline-offset: 2px; }
+.skin-rand svg { flex: none; width: 28px; height: 28px; }
+@media (hover: hover) { .skin-rand:hover { border-color: var(--primary-solid); color: var(--ink); } }
 /* จอแคบ (≤860px): การ์ดกว้างคงที่ เลื่อนแนวนอนในกล่องตัวเอง (หน้าเว็บไม่เลื่อนข้าง) · ป้ายชื่อ/จุด/ติ๊กเล็กลง ให้ชื่อไม่ถูกตัดและไม่ทับหน้าพระ */
 @media (max-width: 860px) {
-  .monk-skin-grid { grid-auto-columns: 78px; overflow-x: auto; padding-bottom: 4px; scroll-snap-type: x proximity; }
-  .monk-skin-opt { aspect-ratio: 2 / 3; gap: 4px; padding: 6px 2px; scroll-snap-align: start; }
-  .monk-skin-rand { aspect-ratio: 2 / 3; gap: 4px; padding: 6px 2px; scroll-snap-align: start; }
-  .monk-skin-label { padding: 2px 6px; font-size: 11.5px; }
-  .monk-skin-sw::before { top: 6px; left: 6px; width: 8px; height: 8px; }
-  .monk-skin-sw::after { top: 6px; left: 17px; width: 8px; height: 8px; }
-  .monk-skin-opt[aria-pressed="true"]::after { top: 4px; right: 4px; width: 16px; height: 16px; font-size: 10px; }
+  .skin-grid { grid-auto-columns: 78px; overflow-x: auto; padding-bottom: 4px; scroll-snap-type: x proximity; }
+  .skin-opt { aspect-ratio: 2 / 3; gap: 4px; padding: 6px 2px; scroll-snap-align: start; }
+  .skin-rand { aspect-ratio: 2 / 3; gap: 4px; padding: 6px 2px; scroll-snap-align: start; }
+  .skin-label { padding: 2px 6px; font-size: 11.5px; }
+  .skin-sw::before { top: 6px; left: 6px; width: 8px; height: 8px; }
+  .skin-sw::after { top: 6px; left: 17px; width: 8px; height: 8px; }
+  .skin-opt[aria-pressed="true"]::after { top: 4px; right: 4px; width: 16px; height: 16px; font-size: 10px; }
 }
-@media (prefers-reduced-motion: reduce) { .monk-skin-opt.is-picked .monk-skin-img { animation: none; } .monk-skin-rand:active { transform: none; } }
-.monk-skin-opt[data-monk-skin="lucky"] { --pv-l1: #F9C4D2; --pv-l2: #FFE8D0; --pv-lp: #B8481F; --pv-d1: #4A2A33; --pv-d2: #3A2619; --pv-dp: #E0703F; }
-.monk-skin-opt[data-monk-skin="rich"] { --pv-l1: #FFE57A; --pv-l2: #FFF4C4; --pv-lp: #232326; --pv-d1: #3B371E; --pv-d2: #2C2917; --pv-dp: #F5C414; }
-.monk-skin-opt[data-monk-skin="work"] { --pv-l1: #DADCDB; --pv-l2: #F8EDAD; --pv-lp: #D9B000; --pv-d1: #423B19; --pv-d2: #24271C; --pv-dp: #F0CA1A; }
-.monk-skin-opt[data-monk-skin="love"] { --pv-l1: #F8C3D9; --pv-l2: #E7E4EA; --pv-lp: #CC4580; --pv-d1: #42182A; --pv-d2: #2D171F; --pv-dp: #DF2A72; }
-.monk-skin-opt[data-monk-skin="free"] { --pv-l1: #C8EDEF; --pv-l2: #E4EBEE; --pv-lp: #1387B5; --pv-d1: #1B363F; --pv-d2: #172C2D; --pv-dp: #32A9D7; }
-.monk-skin-opt[data-monk-skin="joy"] { --pv-l1: #BADDF1; --pv-l2: #F6E2CF; --pv-lp: #D4600A; --pv-d1: #422B19; --pv-d2: #1C2428; --pv-dp: #F27817; }
-.monk-skin-opt[data-monk-skin="peace"] { --pv-l1: #E6CDB3; --pv-l2: #FCF1DE; --pv-lp: #6A3F1F; --pv-d1: #3B2E1F; --pv-d2: #2D2418; --pv-dp: #BC7B4E; }
-.monk-skin-opt[data-monk-skin="health"] { --pv-l1: #BDEAD7; --pv-l2: #F5DBCF; --pv-lp: #17795E; --pv-d1: #1F3B31; --pv-d2: #182D23; --pv-dp: #36D3A7; }
+@media (prefers-reduced-motion: reduce) { .skin-opt.is-picked .skin-img { animation: none; } .skin-rand:active { transform: none; } }
+.skin-opt[data-skin="lucky"] { --pv-l1: #F9C4D2; --pv-l2: #FFE8D0; --pv-lp: #B8481F; --pv-d1: #4A2A33; --pv-d2: #3A2619; --pv-dp: #E0703F; }
+.skin-opt[data-skin="rich"] { --pv-l1: #FFE57A; --pv-l2: #FFF4C4; --pv-lp: #232326; --pv-d1: #3B371E; --pv-d2: #2C2917; --pv-dp: #F5C414; }
+.skin-opt[data-skin="work"] { --pv-l1: #DADCDB; --pv-l2: #F8EDAD; --pv-lp: #D9B000; --pv-d1: #423B19; --pv-d2: #24271C; --pv-dp: #F0CA1A; }
+.skin-opt[data-skin="love"] { --pv-l1: #F8C3D9; --pv-l2: #E7E4EA; --pv-lp: #CC4580; --pv-d1: #42182A; --pv-d2: #2D171F; --pv-dp: #DF2A72; }
+.skin-opt[data-skin="free"] { --pv-l1: #C8EDEF; --pv-l2: #E4EBEE; --pv-lp: #1387B5; --pv-d1: #1B363F; --pv-d2: #172C2D; --pv-dp: #32A9D7; }
+.skin-opt[data-skin="joy"] { --pv-l1: #BADDF1; --pv-l2: #F6E2CF; --pv-lp: #D4600A; --pv-d1: #422B19; --pv-d2: #1C2428; --pv-dp: #F27817; }
+.skin-opt[data-skin="peace"] { --pv-l1: #E6CDB3; --pv-l2: #FCF1DE; --pv-lp: #6A3F1F; --pv-d1: #3B2E1F; --pv-d2: #2D2418; --pv-dp: #BC7B4E; }
+.skin-opt[data-skin="health"] { --pv-l1: #BDEAD7; --pv-l2: #F5DBCF; --pv-lp: #17795E; --pv-d1: #1F3B31; --pv-d2: #182D23; --pv-dp: #36D3A7; }
 .settings-profile { display: flex; align-items: center; gap: 12px; margin: 10px 0 14px; min-width: 0; }
 .settings-profile > div { min-width: 0; overflow-wrap: anywhere; }
 .settings-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }

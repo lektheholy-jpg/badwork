@@ -1,9 +1,9 @@
 {
-  "version": "v1.15.26DE031206",
+  "version": "v1.15.26DE031307",
   "major": 1,
   "features": 15,
   "pages": 11,
   "docSystems": 4,
-  "stamp": "26DE031206",
-  "hash": "2e5969cbb5efd5cf1556d0615c119d19406bcd00579167d0af704ea1c33c4a3b"
+  "stamp": "26DE031307",
+  "hash": "584c4e15aa440b12d1736c54ee1799fbddf2b7d5a98d12bd27b3223a3685a4c1"
 }

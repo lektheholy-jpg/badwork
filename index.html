@@ -63,9 +63,9 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600&family=IBM+Plex+Sans+Thai:wght@500;600;700&family=Noto+Sans+Thai:wght@400;500;600;700;800&display=swap">
 <link rel="stylesheet" href="css/style.min.css">
-<link rel="stylesheet" href="css/monk-scroll.css">
+<link rel="stylesheet" href="css/mascot-scroll.css">
 <script src="js/theme.js"></script>
-<script src="js/monk-theme.js"></script>
+<script src="js/mascot-theme.js"></script>
 <style>
 /* Loading screen — แสดงระหว่าง auth.onAuthStateChanged กำลังตรวจสอบ session
    ซ่อนอัตโนมัติโดย auth.js เมื่อ Firebase พร้อม ไม่ต้องแก้ไฟล์นี้ */
@@ -123,7 +123,7 @@
 <!-- LOGIN SCREEN -->
 <div id="login-screen" class="login-screen hidden">
   <div class="login-card">
-    <img class="mark-lg" src="assets/icons/logo-monk.svg" alt="โลโก้" data-monk-logo>
+    <img class="mark-lg" src="assets/icons/logo-monk.svg" alt="โลโก้" data-mascot-logo>
     <h1>Teacher Rhythm</h1>
     <p>ระบบบันทึกคะแนนสำหรับครู เข้าสู่ระบบด้วยบัญชี Google เพื่อเริ่มใช้งาน</p>
     <button class="google-btn" id="google-signin-btn">
@@ -156,7 +156,7 @@
 
   <aside class="sidebar" id="sidebar">
     <div class="sidebar-top">
-      <button type="button" class="brand" id="sidebar-toggle" title="ย่อ/ขยายเมนู" aria-label="ย่อ/ขยายเมนู"><img class="mark" src="assets/icons/logo-monk.svg" alt="โลโก้" data-monk-logo><span class="brand-text">Teacher Rhythm</span></button>
+      <button type="button" class="brand" id="sidebar-toggle" title="ย่อ/ขยายเมนู" aria-label="ย่อ/ขยายเมนู"><img class="mark" src="assets/icons/logo-monk.svg" alt="โลโก้" data-mascot-logo><span class="brand-text">Teacher Rhythm</span></button>
     </div>
 
     <nav class="nav-list">
@@ -276,6 +276,6 @@
 <!-- core bundle: firebase-config · island · nav-history · utils · auth · dashboard · courses · students
      structure · scores · picker-pages · report-page · app · pwa — รวม 14 ไฟล์ สร้างโดย npm run build:js -->
 <script defer src="js/core.bundle.js"></script>
-<script type="module" src="js/monk-scroll.js"></script>
+<script type="module" src="js/mascot-scroll.js"></script>
 </body>
 </html>

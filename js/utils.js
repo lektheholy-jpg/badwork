@@ -93,8 +93,10 @@ function debounce(fn, ms) {
   };
 }
 
-// รูปพระของสีที่ผู้ใช้เลือก (js/monk-theme.js · monkLogoSrc) — ไม่มีสคริปต์นั้น (เช่นในเทสต์) ใช้รูปตั้งต้น · ใส่ data-monk-logo ที่ <img> ให้สลับตามเมื่อเปลี่ยนสี
-function monkLogo() { return typeof monkLogoSrc === 'function' ? monkLogoSrc() : 'assets/icons/logo-monk.svg'; }
+// รูปพระของสีที่ผู้ใช้เลือก (js/mascot-theme.js · mascotLogoSrc) — ไม่มีสคริปต์นั้น (เช่นในเทสต์) ใช้รูปตั้งต้น · ใส่ data-mascot-logo ที่ <img> ให้สลับตามเมื่อเปลี่ยนสี
+function mascotLogo() { return typeof mascotLogoSrc === 'function' ? mascotLogoSrc() : 'assets/icons/logo-monk.svg'; }
+// คำอธิบายรูปมาสคอต (alt) — ค่าอยู่ที่ js/mascot-theme.js (mascotAltText) · ไม่มีสคริปต์นั้น (เช่นในเทสต์) ใช้ข้อความตั้งต้น
+function mascotAlt() { return typeof mascotAltText === 'function' ? mascotAltText() : 'พระยิ้ม มาสคอตของระบบ'; }
 
 function escapeHtml(str) {
   return String(str ?? '').replace(/[&<>"']/g, (c) => ({

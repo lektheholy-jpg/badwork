@@ -3,7 +3,7 @@
 // tools/gen-monk-logos.js — สร้างรูปพระแต่ละสี (assets/icons/logo-monk*.svg) จากแม่แบบเดียว
 //   โครงรูปพระเหมือนกันทุกสี เปลี่ยนเฉพาะสี → เพิ่มธีมใหม่ = เพิ่มแถวใน SKINS แล้วรัน  node tools/gen-monk-logos.js
 //   ธีมโชคดี (lucky) = assets/icons/logo-monk.svg (รูปตั้งต้น) · สีอื่น = logo-monk-<id>.svg
-//   ชื่อ id ต้องตรงกับ js/monk-theme.js (SKINS) · สีของหน้าเว็บอยู่ที่ css/style.css (:root[data-monk="<id>"])
+//   ชื่อ id ต้องตรงกับ js/mascot-theme.js (SKINS) · สีของหน้าเว็บอยู่ที่ css/style.css (:root[data-skin="<id>"])
 //   --check = ตรวจว่าไฟล์ในโปรเจกต์ตรงกับที่สร้างจากตารางนี้ (ไม่เขียนไฟล์)
 // ==========================================================================
 const fs = require('fs'), path = require('path');

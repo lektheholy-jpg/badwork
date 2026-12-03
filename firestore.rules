@@ -45,8 +45,8 @@ service cloud.firestore {
         && (p.get('salary', null) == null || p.get('salary', null) is number));
     }
 
-    // หน้าตาของแอป (ตั้งค่า → รูปแบบหน้าเว็บ → users/{uid}.appearance) · ตอนนี้แอปส่ง theme + monk (สีพระ) + updatedAt (js/theme.js · js/monk-theme.js getAppearance · js/auth.js appearanceSync)
-    // monk = lucky|rich|work|love|free|joy|peace|health (ธีมสีพระ — เพิ่มสีใหม่ต้องเพิ่มชื่อในรายการนี้ + SKINS ใน js/monk-theme.js)
+    // หน้าตาของแอป (ตั้งค่า → รูปแบบหน้าเว็บ → users/{uid}.appearance) · ตอนนี้แอปส่ง theme + monk (สีพระ) + updatedAt (js/theme.js · js/mascot-theme.js getAppearance · js/auth.js appearanceSync)
+    // monk = lucky|rich|work|love|free|joy|peace|health (ธีมสีพระ — เพิ่มสีใหม่ต้องเพิ่มชื่อในรายการนี้ + SKINS ใน js/mascot-theme.js)
     // bg / look / presets เป็นฟิลด์เก่าของระบบธีมที่ผู้ใช้สร้างเอง (ถอดแล้ว) แต่ต้องยังรับไว้: เอกสารผู้ใช้เดิมยังมีฟิลด์เหล่านี้ และตัวตรวจเห็นทั้ง map หลัง merge — ห้ามลบออกจาก hasOnly จนกว่าจะล้างฟิลด์เก่าในเอกสารทั้งหมด
     // theme = auto|light|dark · bg = ชื่อชุดสี หรือ JSON พื้นหลังกำหนดเอง (ไม่เกิน 800 ตัวอักษร) · look = สีหลัก/ความโปร่งใส/เบลอ · presets = JSON ชุดตั้งค่าของฉัน (สูงสุด 12 ชุด ไม่เกิน 20,000 ตัวอักษร)
     function okNumOrNull(v, lo, hi) {

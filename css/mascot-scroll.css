@@ -1,14 +1,14 @@
 /* ============================================================
-   monk-scroll.css
+   mascot-scroll.css
    พระใน hero fade ออก · ปุ่มพระใน tabbar โผล่เมื่อ scroll
    ============================================================ */
 
 /* ── 1. พระใน hero: transition เตรียมไว้ ── */
-.hero-cat {
+.hero-mascot {
   transition: opacity .3s ease, transform .3s ease;
 }
 /* เมื่อ scroll ผ่าน hero → พระใน hero fade + shrink ออก */
-body.monk-docked .hero-cat {
+body.mascot-docked .hero-mascot {
   opacity: 0;
   transform: translateX(-50%) scale(.55);
   pointer-events: none;
@@ -17,35 +17,35 @@ body.monk-docked .hero-cat {
 /* ── 2. Island + hero-wx: โชว์ตลอด ไม่ซ่อน ──
    ตอนอยู่บนสุดหน้าแรก Island แค่ไม่ขยาย (เป็นวงกลม ไม่ชนแถบ "สวัสดี") — ควบคุมใน js/island.js (setCompact) · ไม่มีกฎ CSS ที่นี่ */
 
-/* ── 3. ปุ่มพระกลางแถบเมนูล่าง (.monk-top-btn) ──
+/* ── 3. ปุ่มพระกลางแถบเมนูล่าง (.mascot-top-btn) ──
    แถบมี 4 ปุ่มจริง (คะแนน · รายวิชา · รายงาน · เพิ่มเติม) · ช่องพระกว้าง 0 ตอนซ่อน (margin ติดลบหักช่องไฟ gap 4px ทิ้ง = ไม่เหลือช่องว่าง)
-   body.monk-show (js/monk-scroll.js): หน้าแรกเลื่อนลงจนพระใน hero หาย = ปุ่มเลื่อนขึ้นบน · หน้าอื่น = ปุ่มกลับหน้าแรก
+   body.mascot-show (js/mascot-scroll.js): หน้าแรกเลื่อนลงจนพระใน hero หาย = ปุ่มเลื่อนขึ้นบน · หน้าอื่น = ปุ่มกลับหน้าแรก
    ช่องพระกว้างขึ้น → ปุ่มอื่นแยกออกซ้าย-ขวาเอง (flex) */
 @media (max-width: 860px) {
-  .tabbar .tab-item.monk-top-btn {
+  .tabbar .tab-item.mascot-top-btn {
     flex: 0 0 0px; width: 0; min-width: 0; margin: 0 -2px; padding: 0; overflow: visible;
     opacity: 0; visibility: hidden; pointer-events: none;
     transition: flex-basis .38s cubic-bezier(.3, 1, .4, 1), margin .38s cubic-bezier(.3, 1, .4, 1), opacity .25s ease, visibility 0s linear .38s, transform .12s ease;
   }
-  .tabbar .tab-item.monk-top-btn .tab-ico { width: 72px; }
-  .monk-top-btn .tab-mid-img {
+  .tabbar .tab-item.mascot-top-btn .tab-ico { width: 72px; }
+  .mascot-top-btn .tab-mid-img {
     opacity: 0;
     transform: translate(-50%, -50%) scale(.4) translateY(12px);
     transition: opacity .3s ease, transform .3s ease;
   }
 
   /* โชว์: ช่องกว้าง 72px · พระเด้งขึ้น */
-  body.monk-show .tabbar .tab-item.monk-top-btn {
+  body.mascot-show .tabbar .tab-item.mascot-top-btn {
     flex-basis: 72px; width: auto; margin: 0; opacity: 1; visibility: visible; pointer-events: auto;
     transition: flex-basis .38s cubic-bezier(.3, 1, .4, 1), margin .38s cubic-bezier(.3, 1, .4, 1), opacity .25s ease .05s, visibility 0s, transform .12s ease;
   }
-  body.monk-show .monk-top-btn .tab-mid-img {
+  body.mascot-show .mascot-top-btn .tab-mid-img {
     opacity: 1;
     transform: translate(-50%, -50%) scale(1) translateY(0);
     transition: opacity .38s ease .08s, transform .42s cubic-bezier(.3, 1.5, .4, 1) .08s;
   }
 }
 @media (max-width: 860px) and (prefers-reduced-motion: reduce) {
-  .tabbar .tab-item.monk-top-btn, body.monk-show .tabbar .tab-item.monk-top-btn,
-  .monk-top-btn .tab-mid-img, body.monk-show .monk-top-btn .tab-mid-img { transition: none; }
+  .tabbar .tab-item.mascot-top-btn, body.mascot-show .tabbar .tab-item.mascot-top-btn,
+  .mascot-top-btn .tab-mid-img, body.mascot-show .mascot-top-btn .tab-mid-img { transition: none; }
 }

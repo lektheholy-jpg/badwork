@@ -1,18 +1,18 @@
 /**
- * monk-scroll.js  v3
+ * mascot-scroll.js  v3
  *
- * 1. พระใน hero fade ออกเมื่อเลื่อนผ่าน (body.monk-docked)
- * 2. ปุ่มพระกลางแถบเมนูล่าง (.monk-top-btn) — แถบมี 4 ปุ่มจริง ช่องพระกว้าง 0 จนกว่าจะจำเป็น
+ * 1. พระใน hero fade ออกเมื่อเลื่อนผ่าน (body.mascot-docked)
+ * 2. ปุ่มพระกลางแถบเมนูล่าง (.mascot-top-btn) — แถบมี 4 ปุ่มจริง ช่องพระกว้าง 0 จนกว่าจะจำเป็น
  *      · หน้าแรก เลื่อนลงจนพระใน hero หาย → พระโผล่กลางแถบ = ปุ่มเลื่อนขึ้นบน
  *      · หน้าอื่นทุกหน้า → พระโผล่กลางแถบทันที = ปุ่มกลับหน้าแรก
- *    (body.monk-show · ปุ่มอื่นเลื่อนแยกออกให้ — CSS อยู่ monk-scroll.css)
+ *    (body.mascot-show · ปุ่มอื่นเลื่อนแยกออกให้ — CSS อยู่ mascot-scroll.css)
  * 3. Island: ไม่ซ่อนแล้ว — ตอนอยู่บนสุดหน้าแรกแค่ "ไม่ขยาย" (เป็นวงกลมเฉยๆ ไม่ชนแถบ "สวัสดี")
  *    เลื่อนลงพอแล้วถึงขยายได้ · ปุ่มอากาศ (.hero-wx) โชว์ตลอด ไม่เกี่ยวกับการเลื่อน
  */
 
-(function initMonkScroll() {
-  const DOCKED_CLASS  = 'monk-docked';   // พระ hero หายออก viewport
-  const SHOW_CLASS    = 'monk-show';     // พระกลางแถบเมนูโผล่
+(function initMascotScroll() {
+  const DOCKED_CLASS  = 'mascot-docked';   // พระ hero หายออก viewport
+  const SHOW_CLASS    = 'mascot-show';     // พระกลางแถบเมนูโผล่
   const ISLAND_SHOW_Y = 80;              // px ที่ต้องเลื่อนลงก่อน island ขยายได้บนหน้าแรก
 
   let curRoute = null;                   // route ล่าสุดจาก hook (null = ยังไม่รู้ → ถามจาก AppState)
@@ -42,11 +42,11 @@
     followRaf = requestAnimationFrame(step);
   }
 
-  function updateMonk() {
+  function updateMascot() {
     const show = !onDashboard() || docked;
     const had = document.body.classList.contains(SHOW_CLASS);
     document.body.classList.toggle(SHOW_CLASS, show);
-    const btn = document.querySelector('.monk-top-btn');
+    const btn = document.querySelector('.mascot-top-btn');
     if (btn) {
       const label = onDashboard() ? 'กลับขึ้นด้านบน' : 'กลับหน้าหลัก';
       btn.setAttribute('aria-label', label);
@@ -58,10 +58,10 @@
   function setDocked(on) {
     docked = on;
     document.body.classList.toggle(DOCKED_CLASS, on);
-    updateMonk();
+    updateMascot();
   }
 
-  function refresh() { updateIsland(); updateMonk(); }
+  function refresh() { updateIsland(); updateMascot(); }
 
   window.addEventListener('scroll', updateIsland, { passive: true });
   window.addEventListener('resize', () => followPill(200), { passive: true });
@@ -79,17 +79,17 @@
   const appEl = document.getElementById('app');
   if (appEl) new MutationObserver(refresh).observe(appEl, { attributes: true, attributeFilter: ['class'] });
 
-  /* ── ตรวจว่าพระใน hero (.hero-cat) หลุดจอหรือยัง ── */
-  function observe(herocat) {
+  /* ── ตรวจว่าพระใน hero (.hero-mascot) หลุดจอหรือยัง ── */
+  function observe(heroMascot) {
     const observer = new IntersectionObserver(
       ([entry]) => setDocked(!entry.isIntersecting),
       { threshold: 0, rootMargin: '0px 0px -20px 0px' }
     );
-    observer.observe(herocat);
+    observer.observe(heroMascot);
 
     // เมื่อออกจากหน้าแรก hero ถูกลบ → รีเซ็ตแล้วรอ hero ใหม่
     const domWatcher = new MutationObserver(() => {
-      if (!document.body.contains(herocat)) {
+      if (!document.body.contains(heroMascot)) {
         observer.disconnect();
         domWatcher.disconnect();
         setDocked(false);
@@ -102,16 +102,16 @@
 
   function waitForHero() {
     refresh();
-    const existing = document.querySelector('.hero-cat');
+    const existing = document.querySelector('.hero-mascot');
     if (existing) { observe(existing); return; }
 
     const waiter = new MutationObserver(() => {
-      const herocat = document.querySelector('.hero-cat');
-      if (herocat) {
+      const heroMascot = document.querySelector('.hero-mascot');
+      if (heroMascot) {
         waiter.disconnect();
         setDocked(false);
         refresh();
-        observe(herocat);
+        observe(heroMascot);
       }
     });
     waiter.observe(document.body, { childList: true, subtree: true });

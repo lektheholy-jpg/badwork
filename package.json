@@ -45,7 +45,7 @@
     "test:cssb": "node tests/css-bundles.test.js",
     "test:rules": "node tests/rules-profile.test.js",
     "test:appearance": "node tests/appearance.test.js",
-    "test:monk": "node tests/monk-theme.test.js",
+    "test:mascot": "node tests/mascot-theme.test.js",
     "test:island": "node tests/island-ambient.test.js",
     "test:islandclass": "node tests/island-class.test.js",
     "test:islandpage": "node tests/island-page.test.js",

@@ -16,7 +16,7 @@
 // ตัวหน้าเว็บ (js/pwa.js) จะแจ้ง "มีเวอร์ชันใหม่" ให้กดอัปเดตเอง ไม่รีโหลดกลางคันตอนครูกำลังกรอกคะแนน
 // ==========================================================================
 
-const VERSION = 'v1.15.26DE031206';
+const VERSION = 'v1.15.26DE031307';
 const CORE = `myscore-core-${VERSION}`; // ไฟล์แอป (เปลี่ยนเวอร์ชัน = ทิ้งของเก่า)
 const RUNTIME = 'myscore-rt';           // รูป/ไฟล์ที่แคชตอนใช้งาน (คงอยู่ข้ามเวอร์ชัน)
 
@@ -31,11 +31,11 @@ const PRECACHE = [
   'manifest.json',
   'css/style.min.css',
   'css/docs.min.css',
-  'css/monk-scroll.css',
+  'css/mascot-scroll.css',
   // สคริปต์ที่ index.html โหลดตั้งแต่เปิดหน้า
   'js/theme.js',
-  'js/monk-theme.js',
-  'js/monk-scroll.js',
+  'js/mascot-theme.js',
+  'js/mascot-scroll.js',
   // core bundle: firebase-config · island · nav-history · utils · auth · dashboard · courses
   // students · structure · scores · picker-pages · report-page · app · pwa (สร้างโดย npm run build:js)
   'js/core.bundle.js',
