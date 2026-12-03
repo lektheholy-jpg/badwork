@@ -135,7 +135,7 @@ function env(local = {}) {
   ok(hop && Number(hop[1]) <= 25 && /@keyframes monk-skin-hop/.test(css), 'พระเด้งตอนเลือก ใช้เวลาไม่เกิน 250ms', hop && hop[0]);
   ok(/@media \(prefers-reduced-motion: reduce\) \{[^@]*\.monk-skin-opt\.is-picked \.monk-skin-img \{ animation: none; \}/.test(css), 'ปิดอนิเมชันพระเมื่อ prefers-reduced-motion');
   ok(/\.monk-skin-opt\[aria-pressed="true"\]::after \{ content: "✓"/.test(css), 'ช่องที่เลือกมีป้ายติ๊กมุมช่อง');
-  ok(/\.monk-skin-rand \{[^}]*grid-column: 1 \/ -1/.test(css), 'ปุ่มสุ่มสีเป็นช่องเต็มแถวท้ายกริด');
+  ok(/\.monk-skin-grid \{[^}]*grid-auto-flow: column/.test(css) && !/\.monk-skin-rand \{[^}]*grid-column/.test(css), 'การ์ดสี + ปุ่มสุ่มสี (ช่องที่ 9) วางแถวเดียว');
   const appSrc = read('js/app.js');
   ok(/data-monk-random/.test(appSrc) && /MONK_SKIN_IDS\.filter\(id => id !== cur\)/.test(appSrc) && /Math\.random\(\)/.test(appSrc), 'ปุ่มสุ่มสีสุ่มจากสีที่ไม่ใช่สีปัจจุบัน');
   ok(/classList\.add\('is-picked'\)/.test(appSrc) && read('js/core.bundle.js').includes('data-monk-random'), 'เลือกสีแล้วเล่นอนิเมชัน · core.bundle.js สร้างใหม่แล้ว');

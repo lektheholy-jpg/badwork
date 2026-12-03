@@ -2420,7 +2420,7 @@ table.sheet tbody tr:nth-child(n) td.over-max { background: var(--danger-tint); 
 .settings-grid > .card { margin: 0; min-width: 0; }
 .settings-grid .card-title { margin: 0 0 4px; }
 /* ตัวเลือกสีพระ (ตั้งค่า → รูปแบบหน้าเว็บ): ปุ่มรูปพระ + ชื่อ · เลือกอยู่ = กรอบสีหลักของธีมปัจจุบัน (ไม่ใช้พื้นหลัง active ที่ตัวปุ่มแบบแท็บ เพราะไม่ใช่แถบสลับ) */
-.monk-skin-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; max-width: 640px; margin-top: 14px; }
+.monk-skin-grid { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 10px; margin-top: 14px; }
 .monk-skin-opt { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; min-width: 0; aspect-ratio: 3 / 4; overflow: hidden; padding: 8px 4px; border: 2px solid transparent; border-radius: var(--radius-ui); background: var(--surface-sunken); color: var(--ink); font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; -webkit-tap-highlight-color: transparent; transition: border-color .15s ease, color .15s ease, transform .12s ease; }
 .monk-skin-opt:active { transform: scale(.96); }
 .monk-skin-opt:focus-visible { outline: 3px solid var(--primary); outline-offset: 2px; }
@@ -2436,20 +2436,22 @@ table.sheet tbody tr:nth-child(n) td.over-max { background: var(--danger-tint); 
 /* พระเด้งยิ้มกว้าง (ยืดแล้วบีบ) ตอนเลือก 220ms — เพิ่ม/ลบ .is-picked ด้วย JS · ปิดใน prefers-reduced-motion ด้านล่าง */
 @keyframes monk-skin-hop { 0% { transform: scale(1, 1); } 35% { transform: scale(1.12, .86); } 70% { transform: scale(.96, 1.06); } 100% { transform: scale(1, 1); } }
 .monk-skin-opt.is-picked .monk-skin-img { transform-origin: 50% 100%; animation: monk-skin-hop .22s ease-out; }
-/* จอแคบมาก (โทรศัพท์): การ์ดสูงขึ้น ป้ายชื่อ/จุด/ติ๊กเล็กลง ให้ชื่อไม่ถูกตัดและไม่ทับหน้าพระ */
-@media (max-width: 520px) {
-  .monk-skin-opt { aspect-ratio: 2 / 3; gap: 4px; padding: 6px 2px; }
+/* ปุ่มสุ่มสี = ช่องที่ 9 อยู่แถวเดียวกับการ์ดสี */
+.monk-skin-rand { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; min-width: 0; aspect-ratio: 3 / 4; padding: 8px 4px; border: 2px dashed var(--border); border-radius: var(--radius-ui); background: transparent; color: var(--ink-soft); font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; -webkit-tap-highlight-color: transparent; transition: border-color .15s ease, color .15s ease, transform .12s ease; }
+.monk-skin-rand:active { transform: scale(.98); }
+.monk-skin-rand:focus-visible { outline: 3px solid var(--primary); outline-offset: 2px; }
+.monk-skin-rand svg { flex: none; width: 28px; height: 28px; }
+@media (hover: hover) { .monk-skin-rand:hover { border-color: var(--primary-solid); color: var(--ink); } }
+/* จอแคบ (≤860px): การ์ดกว้างคงที่ เลื่อนแนวนอนในกล่องตัวเอง (หน้าเว็บไม่เลื่อนข้าง) · ป้ายชื่อ/จุด/ติ๊กเล็กลง ให้ชื่อไม่ถูกตัดและไม่ทับหน้าพระ */
+@media (max-width: 860px) {
+  .monk-skin-grid { grid-auto-columns: 78px; overflow-x: auto; padding-bottom: 4px; scroll-snap-type: x proximity; }
+  .monk-skin-opt { aspect-ratio: 2 / 3; gap: 4px; padding: 6px 2px; scroll-snap-align: start; }
+  .monk-skin-rand { aspect-ratio: 2 / 3; gap: 4px; padding: 6px 2px; scroll-snap-align: start; }
   .monk-skin-label { padding: 2px 6px; font-size: 11.5px; }
   .monk-skin-sw::before { top: 6px; left: 6px; width: 8px; height: 8px; }
   .monk-skin-sw::after { top: 6px; left: 17px; width: 8px; height: 8px; }
   .monk-skin-opt[aria-pressed="true"]::after { top: 4px; right: 4px; width: 16px; height: 16px; font-size: 10px; }
 }
-/* ปุ่มสุ่มสี = ช่องที่ 9 เต็มแถว */
-.monk-skin-rand { grid-column: 1 / -1; display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; padding: 10px 14px; border: 2px dashed var(--border); border-radius: var(--radius-ui); background: transparent; color: var(--ink-soft); font: inherit; font-size: 14px; font-weight: 700; cursor: pointer; -webkit-tap-highlight-color: transparent; transition: border-color .15s ease, color .15s ease, transform .12s ease; }
-.monk-skin-rand:active { transform: scale(.98); }
-.monk-skin-rand:focus-visible { outline: 3px solid var(--primary); outline-offset: 2px; }
-.monk-skin-rand svg { flex: none; width: 20px; height: 20px; }
-@media (hover: hover) { .monk-skin-rand:hover { border-color: var(--primary-solid); color: var(--ink); } }
 @media (prefers-reduced-motion: reduce) { .monk-skin-opt.is-picked .monk-skin-img { animation: none; } .monk-skin-rand:active { transform: none; } }
 .monk-skin-opt[data-monk-skin="lucky"] { --pv-l1: #F9C4D2; --pv-l2: #FFE8D0; --pv-lp: #B8481F; --pv-d1: #4A2A33; --pv-d2: #3A2619; --pv-dp: #E0703F; }
 .monk-skin-opt[data-monk-skin="rich"] { --pv-l1: #FFE57A; --pv-l2: #FFF4C4; --pv-lp: #232326; --pv-d1: #3B371E; --pv-d2: #2C2917; --pv-dp: #F5C414; }
