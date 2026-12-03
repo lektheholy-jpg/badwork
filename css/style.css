@@ -1840,13 +1840,13 @@ button.brand:hover .mark { transform: rotate(-6deg) scale(1.04); }
 @media (min-width: 1360px) {
   /* จอกว้าง: จัดด้วย grid-template-areas — ซ้าย/ขวาเท่ากัน ไม่ทิ้งช่องว่างเมื่อบางส่วนไม่มีข้อมูล
      แถว 1: แบนเนอร์เต็มแถว
-     แถว 2: ตารางสอน (ซ้าย) | กราฟรายห้อง (ขวา) — สูงเท่ากัน คาบน้อยก็ขยายรายการให้เต็มการ์ด
+     แถว 2: ตารางสอน (ซ้าย) | โน้ตและงาน (ขวา) — สูงเท่ากัน คาบน้อยก็ขยายรายการให้เต็มการ์ด
      แถว 3: ความคืบหน้ารายห้อง (วงกลม) เต็มแถว — ไม่มีห้อง = แถวนี้หายไปเอง (ไม่เว้นช่องว่าง)
-     แถว 4: กราฟความคืบหน้า | สัดส่วนนักเรียน (2 คอลัมน์เท่ากัน)
-     แถว 5: โน้ตและงาน */
+     แถว 4: คะแนนรายห้อง (สูงสุด เฉลี่ย ต่ำสุด) เต็มแถว — อยู่ต่อจากวงกลมห้องที่เป็นข้อมูลชุดเดียวกัน
+     แถว 5: กราฟความคืบหน้า | สัดส่วนนักเรียน (2 คอลัมน์เท่ากัน) */
   .dash {
     --hero-h: clamp(200px, 14.5vw, 380px); --dash-gap: clamp(14px, 1.4vw, 28px);
-    display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-areas: "hero hero" "tt rc" "rooms rooms" "book book" "notes notes";
+    display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-areas: "hero hero" "tt notes" "rooms rooms" "rc rc" "book book";
     column-gap: clamp(24px, 2vw, 44px); align-items: stretch;
   }
   .dash > .hero { grid-area: hero; margin-bottom: var(--dash-gap); }
@@ -1855,7 +1855,7 @@ button.brand:hover .mark { transform: rotate(-6deg) scale(1.04); }
   .dash > .rooms { grid-area: rooms; margin: 0 0 var(--dash-gap); }
   .dash > .rooms .rooms-grid { grid-template-columns: repeat(auto-fill, minmax(clamp(88px, 6vw, 130px), 1fr)); }  /* วงกลมห้องกระจายเต็มความกว้าง ไม่กองชิดซ้าย */
   .dash > .book-inside { grid-area: book; }
-  .dash > .notes { grid-area: notes; }
+  .dash > .notes { grid-area: notes; margin: 0 0 var(--dash-gap); }
   /* แถวล่าง (ความคืบหน้า/สัดส่วนนักเรียน): 2 คอลัมน์เท่ากัน ช่องว่างเท่ากับกริดหลัก — ขอบตรงกับคอลัมน์ด้านบน */
   .chart-row { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: clamp(24px, 2vw, 44px); row-gap: var(--dash-gap); }
 
@@ -1876,7 +1876,7 @@ button.brand:hover .mark { transform: rotate(-6deg) scale(1.04); }
 
   /* กราฟรายห้อง: การ์ดยืดเต็มความสูงแถว และกราฟขยายตามพื้นที่จริง */
   .dash > .rc-card #rc-body { flex: 1 1 auto; display: flex; flex-direction: column; min-height: 0; }
-  .dash > .rc-card .rc-plot { flex: 1 1 auto; min-height: clamp(200px, 13vw, 400px); }
+  .dash > .rc-card .rc-plot { flex: 1 1 auto; min-height: clamp(240px, 18vw, 460px); }
   .dash > .rc-card .rc-plot svg { position: absolute; inset: 0; width: 100%; height: 100%; }
 }
 

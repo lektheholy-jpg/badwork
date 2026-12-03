@@ -290,6 +290,8 @@ async function renderDashboard() {
       <div class="ttw-days" id="ttw-days" role="group" aria-label="เลือกวัน"></div>
       <div class="ttw-list" id="ttw-list" aria-live="polite"></div>
     </section>
+    ${buildNotesHtml()}
+    ${buildRoomsHtml(sectionCards)}
     ${renderRoomCompare(courses)}
 
     <!-- หน้าในเล่ม -->
@@ -315,8 +317,6 @@ async function renderDashboard() {
       </div></div>
     ` : ''}
     </section>
-    ${buildRoomsHtml(sectionCards)}
-    ${buildNotesHtml()}
     </div>
   `;
 
