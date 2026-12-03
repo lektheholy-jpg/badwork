@@ -196,6 +196,62 @@ function roomRingLabel(r) {
   const lv = (String(r.level || '').match(/\d+/) || [''])[0];
   return lv && r.room ? `${lv}/${r.room}` : roomLabel(r);
 }
+// ป้ายห้องเต็มแบบในตารางสอน เช่น "ม.2/1" (ไม่มีระดับชั้นใช้เลขห้องอย่างเดียว) — แบนเนอร์หน้าแรกใช้ป้ายนี้
+function roomFullLabel(r) {
+  const lv = String(r.level || '').trim();
+  return lv && r.room ? `${lv}/${r.room}` : roomLabel(r);
+}
+const HERO_WEEKDAY = ['อาทิตย์', 'จันทร์', 'อังคาร', 'พุธ', 'พฤหัสบดี', 'ศุกร์', 'เสาร์'];
+const HERO_MAX_BUBBLES = 5; // ตรงกับตำแหน่ง .hero-bb.p1–p5 ใน CSS
+
+// ห้อง (การ์ดห้อง) ที่สอนในวัน day ตามตารางสอน เรียงตามคาบ · คืน null = ยังไม่มีตาราง (ให้แบนเนอร์ใช้วิธีเดิม)
+// จับคู่ห้องแบบเดียวกับ ttFindSection (timetable.js): ป้าย "ชั้น/ห้อง" ตรงกัน → ลงท้ายด้วย /ห้อง → วิชาที่มีห้องเดียว
+function heroRoomsForDay(sectionCards, tt, day, now = new Date()) {
+  if (!tt || !Array.isArray(tt.entries) || !tt.entries.length || typeof ttLayoutDay !== 'function') return null;
+  const norm = t => String(t || '').replace(/\s+/g, '');
+  const nowMin = now.getHours() * 60 + now.getMinutes();
+  const seen = new Set(), rows = [];
+  [...ttLayoutDay(tt.entries, day).values()].filter(e => e.kind === 'class' && e.courseId).sort((a, b) => a.period - b.period).forEach(e => {
+    const cards = sectionCards.filter(c => c.courseId === e.courseId), cls = norm(e.cls);
+    const card = cards.find(c => cls && norm(roomFullLabel(c)) === cls)
+      || cards.find(c => cls && cls.endsWith('/' + norm(c.room)))
+      || (cards.length === 1 ? cards[0] : null);
+    if (!card || seen.has(card.sectionId)) return;
+    seen.add(card.sectionId);
+    const end = tt.periods && tt.periods[e.period + e.span - 1] ? ttMin(tt.periods[e.period + e.span - 1].end) : null;
+    rows.push({ card, ended: now.getDay() === day && end !== null && nowMin >= end });
+  });
+  return rows;
+}
+
+// ข้อความ + ห้องที่จะขึ้นบอลลูนของวัน day: มีตาราง = ห้องที่สอนวันนั้น · ไม่มีตาราง = 5 ห้องที่ค้างมากสุด (แบบเดิม)
+function heroState(sectionCards, tt, day) {
+  const isActive = r => r.studentCount > 0 && r.state !== 'nostructure';
+  const rows = heroRoomsForDay(sectionCards, tt, day);
+  if (!rows) {
+    const active = sectionCards.filter(isActive), late = active.filter(r => r.state !== 'complete').length;
+    return {
+      picks: active.slice().sort((a, b) => a.progress - b.progress).slice(0, HERO_MAX_BUBBLES),
+      say: !active.length ? 'ยังไม่มีห้องให้บันทึกคะแนน เริ่มจากสร้างรายวิชาได้เลย'
+        : late ? `ยังบันทึกคะแนนไม่ครบ ${late} ห้อง` : 'บันทึกคะแนนครบทุกห้องแล้ว',
+    };
+  }
+  const today = new Date().getDay() === day, when = today ? 'วันนี้' : 'วัน' + HERO_WEEKDAY[day];
+  if (!rows.length) return { picks: [], say: `${when}ไม่มีคาบสอน${today ? ' พักผ่อนได้เต็มที่' : ''}` };
+  const act = rows.filter(x => isActive(x.card)), late = act.filter(x => x.card.state !== 'complete').length;
+  // เกิน 5 ห้อง: วันนี้เอาคาบที่ยังไม่จบก่อน แล้วเรียงกลับตามคาบ
+  const picked = act.slice().sort((a, b) => Number(a.ended) - Number(b.ended)).slice(0, HERO_MAX_BUBBLES);
+  return {
+    picks: act.filter(x => picked.includes(x)).map(x => x.card),
+    say: `${when}สอน ${rows.length} ห้อง` + (!act.length ? '' : late ? ` · ยังบันทึกคะแนนไม่ครบ ${late} ห้อง` : ' · บันทึกคะแนนครบทุกห้อง'),
+  };
+}
+function heroBubblesHtml(picks) {
+  return picks.map((r, i) => {
+    const t = roomTone(r);
+    return `<button type="button" class="hero-bb p${i + 1} ${t.cls}" style="--p:${r.progress}" data-course-id="${r.courseId}" data-section-id="${r.sectionId}" title="${escapeHtml(r.courseName)} · ${escapeHtml(roomFullLabel(r))}"><em>${t.label}</em><b>${r.progress}%</b><small>${escapeHtml(roomFullLabel(r))}</small></button>`;
+  }).join('');
+}
 // สีประจำวิชา: วิชาต่างกันได้สีต่างกัน (วนตามลำดับวิชา) ทุกห้องของวิชาเดียวกันใช้สีเดียวกัน
 const SUBJECT_COLORS = ['var(--viz-blue)', 'var(--viz-orange)', 'var(--viz-green)', 'var(--viz-pink)', 'var(--viz-purple)', 'var(--viz-amber)', 'var(--viz-teal)', 'var(--viz-red)', 'var(--viz-sky)', 'var(--viz-indigo)'];
 function subjectColorMap(sectionCards) {
@@ -214,17 +270,9 @@ function buildHeroPinHtml() {
       <div class="hero-av" aria-hidden="true">${av}</div>
     </div>`;
 }
-function buildHeroHtml(sectionCards) {
-  const active = sectionCards.filter(r => r.studentCount > 0 && r.state !== 'nostructure');
-  const picks = active.slice().sort((a, b) => a.progress - b.progress).slice(0, 5);
-  const late = active.filter(r => r.state !== 'complete').length;
-  const say = !active.length ? 'ยังไม่มีห้องให้บันทึกคะแนน เริ่มจากสร้างรายวิชาได้เลย'
-    : late ? `ยังบันทึกคะแนนไม่ครบ ${late} ห้อง` : 'บันทึกคะแนนครบทุกห้องแล้ว';
+function buildHeroHtml(sectionCards, tt) {
+  const { picks, say } = heroState(sectionCards, tt, new Date().getDay());
   const date = new Date().toLocaleDateString('th-TH', { weekday: 'long', day: 'numeric', month: 'long' });
-  const bubbles = picks.map((r, i) => {
-    const t = roomTone(r);
-    return `<button type="button" class="hero-bb p${i + 1} ${t.cls}" style="--p:${r.progress}" data-course-id="${r.courseId}" data-section-id="${r.sectionId}" title="${escapeHtml(r.courseName)}"><em>${t.label}</em><b>${r.progress}%</b><small>${escapeHtml(roomLabel(r))}</small></button>`;
-  }).join('');
   return `
     <section class="hero" aria-label="ภาพรวมรายวิชา">
       <header class="hero-top">
@@ -235,12 +283,13 @@ function buildHeroHtml(sectionCards) {
       </header>
       <div class="hero-sky">
         <div class="hero-cl c1"></div><div class="hero-cl c2"></div><div class="hero-cl c3"></div>
-        <div class="hero-say">${escapeHtml(say)}</div>
-        ${bubbles}
+        <div class="hero-say" id="hero-say">${escapeHtml(say)}</div>
+        <div class="hero-bbs" id="hero-bbs">${heroBubblesHtml(picks)}</div>
         <div class="hero-cat"><img src="assets/icons/logo-monk.svg" alt="พระยิ้ม มาสคอตของระบบ" width="97" height="97"></div>
       </div>
     </section>`;
 }
+
 function buildRoomsHtml(sectionCards) {
   if (!sectionCards.length) return '';
   const colors = subjectColorMap(sectionCards);
@@ -279,7 +328,11 @@ async function renderDashboard() {
   const view = document.getElementById('view');
   showLoading('dash');
 
-  const { courses, sectionCards, totalStudents, totalProgressSum } = await loadCoursesWithGrades();
+  // ตารางสอนโหลดคู่กับรายวิชา (แบนเนอร์ใช้เลือกห้องของวัน) — มีสำเนาในเครื่องแล้วใช้เลย แล้วรีเฟรชเบื้องหลัง · โหลดไม่ได้ = แบนเนอร์ใช้วิธีเดิม
+  const ttLoad = () => loadModule('timetable').then(() => loadTimetable()).catch(err => { console.warn('โหลดตารางสอนสำหรับแบนเนอร์ไม่สำเร็จ:', err); return null; });
+  const [{ courses, sectionCards, totalStudents, totalProgressSum }, ttNow] = await Promise.all([loadCoursesWithGrades(), AppState.timetable ? Promise.resolve(AppState.timetable) : ttLoad()]);
+  const usedCache = !!AppState.timetable, tt = ttNow;
+  if (tt) AppState.timetable = tt;
   AppState.courses = courses;
 
   const avgProgress = courses.length ? Math.round(totalProgressSum / courses.length) : 0;
@@ -287,7 +340,7 @@ async function renderDashboard() {
   view.innerHTML = `
     ${buildHeroPinHtml()}
     <div class="dash">
-    ${buildHeroHtml(sectionCards)}
+    ${buildHeroHtml(sectionCards, tt)}
     <section class="card card-pad tt-widget" id="tt-widget" aria-label="ตารางสอน">
       <div class="ttw-head">
         <div><h2 class="card-title">ตารางสอน</h2></div>
@@ -326,7 +379,29 @@ async function renderDashboard() {
     </div>
   `;
 
-  view.querySelectorAll('.hero-bb, .room-ring').forEach(el => el.addEventListener('click', () => openCourseSection(el.dataset.courseId, el.dataset.sectionId)));
+  view.querySelectorAll('.room-ring').forEach(el => el.addEventListener('click', () => openCourseSection(el.dataset.courseId, el.dataset.sectionId)));
+  // แบนเนอร์: บอลลูนห้อง (วาดใหม่ได้เมื่อเปลี่ยนวัน จึงดักที่พื้นท้องฟ้า) · เลือกวันในตารางสอน = แบนเนอร์แสดงห้องของวันนั้น
+  let heroDay = new Date().getDay(), heroTt = tt;
+  const heroDraw = () => {
+    const bbs = document.getElementById('hero-bbs'), say = document.getElementById('hero-say');
+    if (!bbs || !say) return;
+    const s = heroState(sectionCards, heroTt, heroDay);
+    say.textContent = s.say; bbs.innerHTML = heroBubblesHtml(s.picks);
+  };
+  view.querySelector('.hero-sky')?.addEventListener('click', ev => {
+    const b = ev.target.closest('.hero-bb');
+    if (b) openCourseSection(b.dataset.courseId, b.dataset.sectionId);
+  });
+  document.getElementById('ttw-days')?.addEventListener('click', ev => {
+    const b = ev.target.closest('[data-day]'); if (!b) return;
+    heroDay = Number(b.dataset.day); heroDraw();
+  });
+  if (tt && usedCache) { // ใช้สำเนาในเครื่อง → รีเฟรชเบื้องหลังแล้ววาดแบนเนอร์ใหม่ถ้าตารางเปลี่ยน
+    ttLoad().then(fresh => {
+      if (!fresh || !view.isConnected || JSON.stringify(fresh.entries) === JSON.stringify(tt.entries)) return;
+      AppState.timetable = fresh; heroTt = fresh; heroDraw();
+    });
+  }
   view.querySelectorAll('[data-go]').forEach(el => el.addEventListener('click', () => navigate(el.dataset.go)));
   wireRoomCompare(courses);
   initWeather();
