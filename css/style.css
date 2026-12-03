@@ -1312,6 +1312,126 @@ table.sheet tbody tr:last-child td { border-bottom: none; }
   --chev: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23A0ABB1' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 6l4 4 4-4'/%3E%3C/svg%3E");  /* ลูกศร dropdown (สีเท่า --ink-soft) · ใช้ใน select ที่เบราว์เซอร์ยังไม่รองรับ appearance: base-select */
 }
 
+/* ==========================================================================
+   ธีมสีพระ (ตั้งค่า → รูปแบบหน้าเว็บ → สีพระ) — js/monk-theme.js ตั้ง html[data-monk="<id>"]
+   • โชคดี (lucky) = ค่าตั้งต้นของ :root และ :root[data-theme="dark"] ด้านบน จึงไม่มีบล็อกของตัวเอง
+   • แต่ละสีมี 2 บล็อก: สว่าง :root[data-monk] · มืด :root[data-monk][data-theme="dark"] — ต้องตั้งตัวแปรชุดเดียวกันทั้งสองบล็อก
+     (ไม่งั้นค่าฝั่งสว่างจะรั่วเข้าโหมดมืด) · รูปพระของแต่ละสีอยู่ที่ assets/icons/logo-monk-<id>.svg (สร้างด้วย tools/gen-monk-logos.js)
+   • ค่ารอง (เส้นตาราง · แถบสลับสี · พื้นเมนู) คำนวณจากสีหลักของธีมนั้น ให้กลมกลืนกับโทนเดียวกัน
+   • ธีมใหม่: เพิ่มบล็อกคู่ที่นี่ + SKINS ใน js/monk-theme.js + แถวใน tools/gen-monk-logos.js + รายชื่อใน firestore.rules (validAppearance) + sw.js (รูปพระ)
+   ========================================================================== */
+/* ร่ำรวย · สว่าง */
+:root[data-monk="rich"] {
+  --bg: #FBF7E4;
+  --surface-sunken: #F0E9C6;
+  --primary: #3B3B3F;  --primary-solid: #232326;  --primary-dark: #232326;  --primary-tint: #EFE9CB;
+  --on-primary: #FFFFFF;
+  --ink: #232326;  --ink-soft: #66634F;
+  --border: #E6DDB0;  --paper-rule: #E6DDB0;
+  --hover-wash: rgba(16, 17, 20, .05);  --tip-bg: #232326;
+  --sidebar-hover: #F1ECD3;  --login-b: #FBF7E4;
+  --sky1: #FFE57A;  --sky2: #FFF4C4;
+  --hue-blue: #232326;
+  --th-bg: #EBE4C2;  --th-ink: #232326;  --th-line: #D6CEA5;
+  --zebra: #F8F4DE;  --row-on: #EFE9CB;
+  --viz-track: #EAE2BA;
+  --monk-line: #1B1B1E;
+  --island-bg: #232326;
+}
+/* ร่ำรวย · มืด */
+:root[data-monk="rich"][data-theme="dark"] {
+  --bg: #16150E;
+  --surface: #232015;  --card: #232015;
+  --surface-sunken: #2E2B1C;
+  --primary: #F5C414;  --primary-solid: #F5C414;  --primary-dark: #F8D95C;  --primary-tint: #413815;
+  --on-primary: #211B08;
+  --ink: #F9F6EC;  --ink-soft: #C6C1A9;
+  --border: #3F3B27;  --paper-rule: #3F3B27;
+  --hover-wash: rgba(255, 255, 255, .07);  --tip-bg: #454231;
+  --sidebar-bg: #1D1B12;  --sidebar-hover: #282618;  --login-b: #16150E;
+  --sky1: #3B371E;  --sky2: #2C2917;
+  --hue-blue: #F2CB3D;
+  --th-bg: #312E1F;  --th-ink: #F9F6EC;  --th-line: #57533E;
+  --zebra: #272418;  --row-on: #413815;
+  --viz-track: #47432F;
+  --monk-line: #1B1B1E;
+  --island-bg: #FFFFFF;
+}
+/* การงาน · สว่าง */
+:root[data-monk="work"] {
+  --bg: #F3F4F2;
+  --surface-sunken: #E6E8E4;
+  --primary: #E6C000;  --primary-solid: #D9B000;  --primary-dark: #7A6500;  --primary-tint: #FBF0B0;
+  --on-primary: #2A2400;
+  --ink: #2D3033;  --ink-soft: #6A7076;
+  --border: #D8DBD6;  --paper-rule: #D8DBD6;
+  --hover-wash: rgba(16, 17, 20, .05);  --tip-bg: #2D3033;
+  --sidebar-hover: #FCF2BC;  --login-b: #F3F4F2;
+  --sky1: #DADCDB;  --sky2: #F8EDAD;
+  --hue-blue: #D9B000;
+  --th-bg: #E1E3E0;  --th-ink: #2D3033;  --th-line: #CACDC9;
+  --zebra: #F5F3E2;  --row-on: #FBF0B0;
+  --viz-track: #DEE1DC;
+  --monk-line: #5C5A32;
+  --island-bg: #2D3033;
+}
+/* การงาน · มืด */
+:root[data-monk="work"][data-theme="dark"] {
+  --bg: #121311;
+  --surface: #1C1E1A;  --card: #1C1E1A;
+  --surface-sunken: #252723;
+  --primary: #F0CA1A;  --primary-solid: #F0CA1A;  --primary-dark: #F6E7A2;  --primary-tint: #403917;
+  --on-primary: #211C08;
+  --ink: #F2F9EC;  --ink-soft: #B8C6A9;
+  --border: #333630;  --paper-rule: #333630;
+  --hover-wash: rgba(255, 255, 255, .07);  --tip-bg: #3B3F37;
+  --sidebar-bg: #181916;  --sidebar-hover: #20221E;  --login-b: #121311;
+  --sky1: #423B19;  --sky2: #24271C;
+  --hue-blue: #F3D44F;
+  --th-bg: #282A26;  --th-ink: #F2F9EC;  --th-line: #4B5046;
+  --zebra: #20221E;  --row-on: #403917;
+  --viz-track: #3B3F37;
+  --monk-line: #5C5A32;
+  --island-bg: #FFFFFF;
+}
+/* ความรัก · สว่าง */
+:root[data-monk="love"] {
+  --bg: #FFF4F8;
+  --surface-sunken: #F9E3EC;
+  --primary: #D9588F;  --primary-solid: #CC4580;  --primary-dark: #B33368;  --primary-tint: #FFE1EE;
+  --on-primary: #FFFFFF;
+  --ink: #3A2330;  --ink-soft: #7E5A6B;
+  --border: #F2D0E0;  --paper-rule: #F2D0E0;
+  --hover-wash: rgba(16, 17, 20, .05);  --tip-bg: #3A2330;
+  --sidebar-hover: #FFE6F1;  --login-b: #FFF4F8;
+  --sky1: #F8C3D9;  --sky2: #E7E4EA;
+  --hue-blue: #CC4580;
+  --th-bg: #F4DEE7;  --th-ink: #3A2330;  --th-line: #E3C2D2;
+  --zebra: #FFEFF6;  --row-on: #FFE1EE;
+  --viz-track: #F5D9E5;
+  --monk-line: #A64A72;
+  --island-bg: #3A2330;
+}
+/* ความรัก · มืด */
+:root[data-monk="love"][data-theme="dark"] {
+  --bg: #160E11;
+  --surface: #23151A;  --card: #23151A;
+  --surface-sunken: #2E1C23;
+  --primary: #DF2A72;  --primary-solid: #DF2A72;  --primary-dark: #EFA9C5;  --primary-tint: #3D1A28;
+  --on-primary: #210812;
+  --ink: #F9ECF1;  --ink-soft: #C6A9B4;
+  --border: #3F2730;  --paper-rule: #3F2730;
+  --hover-wash: rgba(255, 255, 255, .07);  --tip-bg: #453139;
+  --sidebar-bg: #1D1216;  --sidebar-hover: #28181E;  --login-b: #160E11;
+  --sky1: #42182A;  --sky2: #2D171F;
+  --hue-blue: #F2679B;
+  --th-bg: #311F26;  --th-ink: #F9ECF1;  --th-line: #573E48;
+  --zebra: #27181E;  --row-on: #3D1A28;
+  --viz-track: #472F38;
+  --monk-line: #A64A72;
+  --island-bg: #FFFFFF;
+}
+
 /* ----- พื้นผิวที่เดิมฮาร์ดโค้ดสีขาว → ใช้ตัวแปรเพื่อให้สลับโหมดได้ ----- */
 
 /* ----- เมนู ----- */
@@ -2150,6 +2270,14 @@ table.sheet tbody tr:nth-child(n) td.over-max { background: var(--danger-tint); 
 .settings-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; align-items: start; }
 .settings-grid > .card { margin: 0; min-width: 0; }
 .settings-grid .card-title { margin: 0 0 4px; }
+/* ตัวเลือกสีพระ (ตั้งค่า → รูปแบบหน้าเว็บ): ปุ่มรูปพระ + ชื่อ · เลือกอยู่ = กรอบสีหลักของธีมปัจจุบัน (ไม่ใช้พื้นหลัง active ที่ตัวปุ่มแบบแท็บ เพราะไม่ใช่แถบสลับ) */
+.monk-skin-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin-top: 14px; }
+.monk-skin-opt { display: flex; flex-direction: column; align-items: center; gap: 6px; min-width: 0; padding: 12px 6px 10px; border: 2px solid transparent; border-radius: var(--radius-ui); background: var(--surface-sunken); color: var(--ink-soft); font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; -webkit-tap-highlight-color: transparent; transition: border-color .15s ease, color .15s ease, transform .12s ease; }
+.monk-skin-opt:active { transform: scale(.96); }
+.monk-skin-opt:focus-visible { outline: 3px solid var(--primary); outline-offset: 2px; }
+.monk-skin-opt[aria-pressed="true"] { border-color: var(--primary-solid); color: var(--ink); }
+.monk-skin-img { display: block; width: 52px; height: 52px; object-fit: contain; }
+.monk-skin-label { max-width: 100%; overflow: hidden; line-height: 1.3; text-overflow: ellipsis; white-space: nowrap; }
 .settings-profile { display: flex; align-items: center; gap: 12px; margin: 10px 0 14px; min-width: 0; }
 .settings-profile > div { min-width: 0; overflow-wrap: anywhere; }
 .settings-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }

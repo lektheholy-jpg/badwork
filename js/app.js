@@ -163,7 +163,7 @@ function renderRoute(route) {
 // ---------- เกี่ยวกับ (บนสุดของหน้าตั้งค่า): เวอร์ชันเว็บ · ผู้สร้าง ----------
 // version รูปแบบ v<รุ่นใหญ่>.<ฟีเจอร์>.<วันเวลา> เช่น v1.15.26OC201912 — **ห้ามแก้มือ**
 //   npm run build:version (รวมใน npm run build) เขียนให้ทั้งตรงนี้และ VERSION ใน sw.js · รายละเอียดดู tools/version.js
-const APP_INFO = { version: 'v1.15.26DE030923', creator: 'lektheholy', email: 'lektheholy@gmail.com' };
+const APP_INFO = { version: 'v1.15.26DE031011', creator: 'lektheholy', email: 'lektheholy@gmail.com' };
 
 function aboutHtml() {
   const a = APP_INFO;
@@ -182,7 +182,18 @@ function aboutHtml() {
 // แท็บ "เกี่ยวกับ" รวมเรื่องที่ไม่เกี่ยวกับหน้าตา: เวอร์ชัน/ผู้สร้าง · บัญชี · ความเป็นส่วนตัว
 const SETTINGS_TABS = [['look', 'รูปแบบหน้าเว็บ'], ['about', 'เกี่ยวกับ']];
 
-// หน้าตั้งค่า > รูปแบบหน้าเว็บ: เหลือเฉพาะโหมดสว่าง/มืด (ธีมสำเร็จรูปให้เลือกจะเพิ่มที่นี่ภายหลัง · ผู้ใช้สร้างธีมเองไม่ได้)
+// หน้าตั้งค่า > รูปแบบหน้าเว็บ: โหมดสว่าง/มืด + สีพระ (เลือกจากชุดที่ทีมทำเท่านั้น · ผู้ใช้สร้างธีมเองไม่ได้ · ตรรกะ/รายชื่อสีอยู่ที่ js/monk-theme.js)
+function monkSkinCardHtml() {
+  if (typeof MONK_SKIN_IDS === 'undefined' || !MONK_SKIN_IDS.length) return '';
+  const opts = MONK_SKIN_IDS.map(id => `<button type="button" class="monk-skin-opt" data-monk-skin="${id}" aria-pressed="false"><img class="monk-skin-img" src="${MONK_SKINS[id].logo}" alt="" width="52" height="52"><span class="monk-skin-label">${MONK_SKINS[id].label}</span></button>`).join('');
+  return `
+    <div class="card card-pad set-monk">
+      <h2 class="card-title">สีพระ</h2>
+      <div class="u-note">เลือกสีพระ สีของทั้งแอปจะเปลี่ยนตามโทนนั้น ใช้ได้ทั้งโหมดสว่างและโหมดมืด</div>
+      <div class="monk-skin-grid" role="group" aria-label="สีพระ">${opts}</div>
+    </div>`;
+}
+
 function settingsLookHtml() {
   return `
     <div class="settings-grid settings-grid-look">
@@ -195,6 +206,7 @@ function settingsLookHtml() {
         <button type="button" class="theme-opt" data-theme-pref="dark">${icon('moon')}มืด</button>
       </div>
     </div>
+    ${monkSkinCardHtml()}
     </div>`;
 }
 
@@ -310,6 +322,15 @@ function bindSettingsLook(root) {
     syncThemeButtons();
   }));
   syncThemeButtons();
+  const syncMonkButtons = () => {
+    const cur = typeof getMonkSkin === 'function' ? getMonkSkin() : null;
+    root.querySelectorAll('.monk-skin-opt[data-monk-skin]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.monkSkin === cur)));
+  };
+  root.querySelectorAll('.monk-skin-opt[data-monk-skin]').forEach(b => b.addEventListener('click', () => {
+    setMonkSkin(b.dataset.monkSkin);
+    syncMonkButtons();
+  }));
+  syncMonkButtons();
   initNavPill(root.querySelector('.theme-seg[aria-label="ธีม"]'), '.theme-opt', 'seg-pill', { activeSel: '[aria-pressed="true"]', watch: true });
 }
 
@@ -397,7 +418,7 @@ document.getElementById('sidebar-toggle')?.addEventListener('click', () => {
       // click = scroll to top (เฉพาะหน้าแรก) · navigate ปกติถ้าอยู่หน้าอื่น
       b.className = 'tab-item is-mid monk-top-btn';
       b.setAttribute('aria-label', 'กลับขึ้นด้านบน');
-      b.innerHTML = `<span class="tab-ico"><img class="tab-mid-img" src="assets/icons/logo-monk.svg" alt="" width="64" height="64"></span><span class="tab-label">${label}</span>`;
+      b.innerHTML = `<span class="tab-ico"><img class="tab-mid-img" src="${monkLogo()}" alt="" width="64" height="64" data-monk-logo></span><span class="tab-label">${label}</span>`;
       b.addEventListener('click', () => {
         if (AppState.currentRoute === 'dashboard') {
           // อยู่หน้าแรก → scroll to top

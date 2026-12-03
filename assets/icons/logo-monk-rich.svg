@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" role="img" aria-label="พระยิ้ม">
+<defs>
+<path id="hd" d="M537 870V775C537 730 555 705 580 690C588 686 592 682 596 676C604 667 620 667 632 667C644 667 660 667 668 676C672 682 676 686 684 690C709 705 727 730 727 775V870C727 920 699 940 661 940H603C565 940 537 920 537 870Z"/>
+<path id="ear" d="M537 812C520 806 503 806 495 824C485 850 490 885 510 892C522 896 531 892 537 888"/>
+<clipPath id="ch"><use href="#hd"/></clipPath>
+<clipPath id="cf"><use href="#hd"/><path d="M537 812C520 806 503 806 495 824C485 850 490 885 510 892C522 896 531 892 537 888Z"/><path transform="translate(1264 0) scale(-1 1)" d="M537 812C520 806 503 806 495 824C485 850 490 885 510 892C522 896 531 892 537 888Z"/></clipPath>
+<pattern id="dt" width="16" height="16" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><circle cx="8" cy="8" r="3.2" fill="#8A8A92" fill-opacity="0.35"/></pattern>
+</defs>
+<g transform="translate(-296.9 -405.6) scale(.63)" stroke-linecap="round" stroke-linejoin="round">
+<use href="#hd" fill="#3B3B3F"/>
+<use href="#hd" fill="url(#dt)"/>
+<path d="M440 806H537Q632 750 727 806H824V980H440Z" fill="#6F7680" clip-path="url(#cf)"/>
+<g fill="none" stroke="#1B1B1E" stroke-width="7.4">
+<use href="#ear"/><use href="#ear" transform="translate(1264 0) scale(-1 1)"/>
+<use href="#hd"/>
+<path d="M537 806Q632 750 727 806"/>
+</g>
+<g stroke="#F5C400" stroke-width="7.4" stroke-linejoin="round">
+<path d="M556 835H622V852Q622 874 600 874H578Q556 874 556 852Z" fill="#1B1B1E"/>
+<path d="M642 835H708V852Q708 874 686 874H664Q642 874 642 852Z" fill="#1B1B1E"/>
+<path d="M622 843Q632 836 642 843" fill="none"/>
+<path d="M556 838L538 833M708 838L726 833" fill="none"/>
+</g>
+<path d="M592 898Q632 925 672 898" fill="none" stroke="#1B1B1E" stroke-width="6.5"/>
+<g fill="none" stroke="#B4B9C2" stroke-width="5"><path d="M505 852Q520 861 531 862"/><path d="M759 852Q744 861 733 862"/></g>
+<circle cx="632" cy="810" r="7.5" fill="#F5C400"/>
+</g>
+</svg>

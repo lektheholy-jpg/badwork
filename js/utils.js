@@ -93,6 +93,9 @@ function debounce(fn, ms) {
   };
 }
 
+// รูปพระของสีที่ผู้ใช้เลือก (js/monk-theme.js · monkLogoSrc) — ไม่มีสคริปต์นั้น (เช่นในเทสต์) ใช้รูปตั้งต้น · ใส่ data-monk-logo ที่ <img> ให้สลับตามเมื่อเปลี่ยนสี
+function monkLogo() { return typeof monkLogoSrc === 'function' ? monkLogoSrc() : 'assets/icons/logo-monk.svg'; }
+
 function escapeHtml(str) {
   return String(str ?? '').replace(/[&<>"']/g, (c) => ({
     '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'

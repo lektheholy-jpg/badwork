@@ -1,0 +1,147 @@
+// ธีมสีพระ (js/monk-theme.js + css/style.css :root[data-monk] + assets/icons/logo-monk*.svg)
+//   เลือกสีพระ 1 ใน 4 → ทั้งแอปเปลี่ยนโทน (สว่าง + มืดของสีเดียวกัน) + รูปพระเปลี่ยนสี · ซิงค์ตามบัญชี Google พร้อมโหมดสี
+// วิธีรัน: npm run test:monk
+const fs = require('fs'), path = require('path'), cp = require('child_process');
+const { JSDOM } = require('jsdom');
+let pass = 0, fail = 0;
+const ok = (c, m, x) => { c ? pass++ : fail++; console.log((c ? '  ✓ ' : '  ✗ ') + m + (!c && x !== undefined ? ' ' + JSON.stringify(x) : '')); };
+const root = path.join(__dirname, '..');
+const read = (f) => fs.readFileSync(path.join(root, f), 'utf8');
+const exists = (f) => fs.existsSync(path.join(root, f));
+
+const IDS = ['lucky', 'rich', 'work', 'love'];
+const logoOf = (id) => id === 'lucky' ? 'assets/icons/logo-monk.svg' : `assets/icons/logo-monk-${id}.svg`;
+
+function env(local = {}) {
+  const dom = new JSDOM('<!doctype html><html><head><meta name="theme-color" content="#fff"></head><body>' +
+    '<img id="a" data-monk-logo src="assets/icons/logo-monk.svg"><img id="b" src="assets/icons/logo-monk.svg"></body></html>',
+    { url: 'https://example.test/', runScripts: 'outside-only' });
+  const w = dom.window;
+  w.matchMedia = () => ({ matches: false, addEventListener() {} });
+  Object.entries(local).forEach(([k, v]) => w.localStorage.setItem(k, v));
+  w.eval(read('js/theme.js'));
+  w.eval(read('js/monk-theme.js'));
+  return w;
+}
+
+// ---------- 1) js/monk-theme.js ----------
+(function logic() {
+  console.log('monk-theme.js');
+  const w = env();
+  const root_ = w.document.documentElement;
+  ok(JSON.stringify(w.MONK_SKIN_IDS) === JSON.stringify(IDS), 'มีสี 4 แบบ: โชคดี · ร่ำรวย · การงาน · ความรัก (แถวบนของรูปตัวอย่าง)', w.MONK_SKIN_IDS);
+  ok(w.getMonkSkin() === 'lucky' && root_.dataset.monk === 'lucky', 'เริ่มต้น = โชคดี (ค่าตั้งต้นเดิมของแอป)');
+  ok(IDS.every(id => w.MONK_SKINS[id].logo === logoOf(id) && w.MONK_SKINS[id].label), 'ทุกสีมีชื่อและรูปพระของตัวเอง');
+
+  let fired = 0;
+  w.document.addEventListener('myscore:appearance', () => fired++);
+  ok(w.setMonkSkin('rich') === true && root_.dataset.monk === 'rich' && w.getMonkSkin() === 'rich', 'เลือกร่ำรวย → data-monk เปลี่ยน + จำค่า');
+  ok(fired === 1, 'เลือกสี → ส่งเหตุการณ์ myscore:appearance 1 ครั้ง (ให้ซิงค์ขึ้นบัญชี)');
+  ok(w.document.getElementById('a').getAttribute('src') === logoOf('rich'), 'รูปพระที่ติด data-monk-logo เปลี่ยนเป็นพระร่ำรวย');
+  ok(w.document.getElementById('b').getAttribute('src') === logoOf('lucky'), 'รูปที่ไม่ติด data-monk-logo (เช่น ไอคอน/ที่อื่น) ไม่ถูกแตะ');
+  ok(w.monkLogoSrc() === logoOf('rich') && w.monkLogoSrc('love') === logoOf('love'), 'monkLogoSrc() คืนรูปของสีที่เลือก/ที่ระบุ');
+  ok(w.setMonkSkin('neon') === false && w.setMonkSkin('__proto__') === false && w.setMonkSkin(null) === false && w.getMonkSkin() === 'rich' && fired === 1, 'ค่าที่ไม่รู้จักถูกปฏิเสธ ไม่เปลี่ยนสี ไม่ส่งเหตุการณ์');
+
+  // สลับสว่าง/มืด: ไม่ต้องเขียนสีใหม่ (CSS จัดการ) — data-monk ยังอยู่ และ theme ยังทำงานเหมือนเดิม
+  w.setThemePref('dark');
+  ok(root_.dataset.monk === 'rich' && root_.dataset.theme === 'dark', 'โหมดมืด: สีพระยังเป็นสีเดิม (ใช้ชุดสีมืดของสีนั้นผ่าน CSS)');
+
+  // ซิงค์
+  const a = w.getAppearance();
+  ok(a.theme === 'dark' && a.monk === 'rich' && Object.keys(a).sort().join() === 'monk,theme', 'getAppearance คืน theme + monk', a);
+  fired = 0;
+  ok(w.setAppearance({ theme: 'light', monk: 'love' }) === true && w.getMonkSkin() === 'love' && root_.dataset.monk === 'love', 'setAppearance รับสีพระจากคลาวด์');
+  ok(fired === 0, 'นำค่าจากคลาวด์มาใช้ ไม่ส่งเหตุการณ์ (กันวนส่งกลับ)');
+  ok(w.document.getElementById('a').getAttribute('src') === logoOf('love'), 'รูปพระเปลี่ยนตามค่าจากคลาวด์');
+  w.setAppearance({ theme: 'light', monk: 'neon' });
+  ok(w.getMonkSkin() === 'lucky', 'monk ที่ไม่รู้จักจากคลาวด์ → โชคดี');
+  w.setAppearance({ monk: 'work' });
+  w.setAppearance({ theme: 'light' });
+  ok(w.getMonkSkin() === 'lucky', 'บัญชีเก่าที่ยังไม่มีฟิลด์ monk → โชคดี (หน้าตาเดิม)');
+  ok(w.setAppearance(null) === false && w.getMonkSkin() === 'lucky', 'ข้อมูลที่ไม่ใช่ object ถูกปฏิเสธ ไม่แตะสีพระ');
+  w.setMonkSkin('work');
+  fired = 0;
+  w.resetAppearance();
+  ok(w.getMonkSkin() === 'lucky' && root_.dataset.monk === 'lucky' && w.localStorage.getItem('myscore-monk-skin') === null, 'resetAppearance กลับเป็นโชคดีและล้างค่าในเครื่อง');
+  ok(fired === 0, 'setAppearance / resetAppearance ไม่ส่งเหตุการณ์');
+
+  // ค่าที่ค้างในเครื่อง
+  ok(env({ 'myscore-monk-skin': 'default' }).getMonkSkin() === 'lucky', "ค่าเก่า 'default' = โชคดี");
+  ok(env({ 'myscore-monk-skin': 'love' }).document.documentElement.dataset.monk === 'love', 'เปิดแอปครั้งใหม่ → ใช้สีที่เลือกไว้ทันที (ก่อนวาดหน้า)');
+  ok(env({ 'myscore-monk-skin': 'xyz' }).getMonkSkin() === 'lucky', 'ค่าในเครื่องที่เสีย → โชคดี');
+
+  // theme-color ของแถบสถานะมือถือตามสี --bg (jsdom ไม่ได้โหลด CSS จริง จึงเช็กแค่ว่าโค้ดไม่ทำให้พัง)
+  ok(w.document.querySelector('meta[name="theme-color"]').getAttribute('content') !== '', 'แถบสถานะมือถือยังมีค่า');
+
+  const src = read('js/monk-theme.js');
+  ok(!/createElement\(\s*['"]style|insertRule|<style|\.style\./.test(src), 'ไม่เขียน CSS ใน JS (สีอยู่ที่ css/style.css ที่เดียว)');
+  ok(!/#[0-9a-fA-F]{6}\b/.test(src), 'ไม่มีรหัสสีในไฟล์ JS');
+})();
+
+// ---------- 2) css/style.css ----------
+(function css() {
+  console.log('css/style.css');
+  const css = read('css/style.css');
+  const blockOf = (sel) => {
+    const i = css.indexOf(sel + ' {');
+    if (i < 0) return null;
+    const j = css.indexOf('}', i);
+    const vars = {};
+    css.slice(i, j).replace(/(--[a-z0-9-]+):\s*([^;]+);/g, (_, k, v) => { vars[k] = v.trim(); });
+    return vars;
+  };
+  const skins = IDS.filter(id => id !== 'lucky');
+  ok(!css.includes(':root[data-monk="lucky"]'), 'โชคดี = ค่าตั้งต้นของ :root ไม่มีบล็อกซ้ำ');
+  skins.forEach(id => {
+    const L = blockOf(`:root[data-monk="${id}"]`), D = blockOf(`:root[data-monk="${id}"][data-theme="dark"]`);
+    ok(L && D, `${id}: มีบล็อกสีทั้งสว่างและมืด`);
+    if (!L || !D) return;
+    const missing = Object.keys(L).filter(k => !(k in D));
+    ok(missing.length === 0, `${id}: โหมดมืดตั้งตัวแปรครบทุกตัวที่โหมดสว่างตั้ง (ไม่รั่วค่าฝั่งสว่างเข้าโหมดมืด)`, missing);
+    const need = ['--bg', '--surface-sunken', '--primary', '--primary-solid', '--primary-dark', '--primary-tint', '--on-primary', '--ink', '--ink-soft', '--border', '--sky1', '--sky2', '--monk-line'];
+    ok(need.every(k => k in L && k in D), `${id}: มีสีหลัก/พื้น/ตัวหนังสือ/ท้องฟ้า/เส้นพระ ครบทั้ง 2 โหมด`, need.filter(k => !(k in L && k in D)));
+    ok(['--card', '--surface', '--sidebar-bg'].every(k => k in D), `${id}: โหมดมืดตั้งสีการ์ดและเมนูข้างของตัวเอง`);
+    ok(Object.values(L).concat(Object.values(D)).every(v => /^(#[0-9A-Fa-f]{6}|rgba?\([^)]*\))$/.test(v)), `${id}: ค่าสีเป็นรหัสสีล้วน`);
+  });
+  // ค่าตามรูปตัวอย่าง (ปุ่ม Save · ท้องฟ้า · พื้นหน้า)
+  const spec = {
+    rich: { L: { '--primary-solid': '#232326', '--sky1': '#FFE57A', '--bg': '#FBF7E4' }, D: { '--primary-solid': '#F5C414', '--bg': '#16150E', '--card': '#232015' } },
+    work: { L: { '--primary-solid': '#D9B000', '--sky1': '#DADCDB', '--bg': '#F3F4F2' }, D: { '--primary-solid': '#F0CA1A', '--bg': '#121311', '--card': '#1C1E1A' } },
+    love: { L: { '--primary-solid': '#CC4580', '--sky1': '#F8C3D9', '--bg': '#FFF4F8' }, D: { '--primary-solid': '#DF2A72', '--bg': '#160E11', '--card': '#23151A' } },
+  };
+  skins.forEach(id => {
+    const L = blockOf(`:root[data-monk="${id}"]`), D = blockOf(`:root[data-monk="${id}"][data-theme="dark"]`);
+    const bad = [];
+    Object.entries(spec[id].L).forEach(([k, v]) => { if ((L[k] || '').toUpperCase() !== v) bad.push('L' + k); });
+    Object.entries(spec[id].D).forEach(([k, v]) => { if ((D[k] || '').toUpperCase() !== v) bad.push('D' + k); });
+    ok(bad.length === 0, `${id}: สีหลักตรงกับรูปตัวอย่าง`, bad);
+  });
+  ok(/\.monk-skin-opt\[aria-pressed="true"\]/.test(css) && /\.monk-skin-grid/.test(css), 'มี CSS ของตัวเลือกสีพระที่หน้าตั้งค่า');
+  ok(!/monk-skin/.test(read('css/monk-scroll.css')), 'CSS ตัวเลือกสีพระอยู่ที่ style.css ที่เดียว (ไม่ซ้ำใน monk-scroll.css)');
+})();
+
+// ---------- 3) รูปพระ · ลงทะเบียน · ซิงค์ ----------
+(function registry() {
+  console.log('assets · sw · rules · auth · หน้าตั้งค่า');
+  IDS.forEach(id => ok(exists(logoOf(id)), `มีไฟล์รูปพระ ${logoOf(id)}`));
+  const gen = cp.spawnSync('node', ['tools/gen-monk-logos.js', '--check'], { cwd: root, encoding: 'utf8' });
+  ok(gen.status === 0, 'รูปพระตรงกับตารางสีใน tools/gen-monk-logos.js', gen.stderr);
+  const sw = read('sw.js');
+  ok(IDS.every(id => sw.includes(`'${logoOf(id)}'`)), 'sw.js แคชรูปพระครบทุกสี (ใช้ออฟไลน์ได้)');
+  ok(sw.includes("'js/monk-theme.js'"), 'sw.js แคช js/monk-theme.js');
+  const idx = read('index.html');
+  ok(/<script src="js\/theme\.js"><\/script>\s*<script src="js\/monk-theme\.js"><\/script>/.test(idx), 'index.html โหลด monk-theme.js ต่อจาก theme.js ใน <head>');
+  ok((idx.match(/<img[^>]*logo-monk\.svg[^>]*data-monk-logo/g) || []).length === 2, 'โลโก้ในหน้าเข้าสู่ระบบและเมนูข้างสลับตามสีพระ');
+  ok(/monkLogo\(\)/.test(read('js/dashboard.js')) && /data-monk-logo/.test(read('js/dashboard.js')), 'พระในหน้าแรก (hero) สลับตามสีพระ');
+  ok(/monkLogo\(\)/.test(read('js/app.js')) && /tab-mid-img[^`]*data-monk-logo/.test(read('js/app.js')), 'ปุ่มพระกลางเมนูล่างสลับตามสีพระ');
+  ok(!/src="assets\/icons\/logo-monk\.svg"/.test(read('js/dashboard.js') + read('js/app.js')), 'ไม่มีที่ใดฝังรูปพระสีเดียวในเทมเพลต JS');
+  const rules = read('firestore.rules');
+  ok(IDS.every(id => rules.includes(`'${id}'`)) && /'monk'/.test(rules), 'firestore.rules รับฟิลด์ monk และรายชื่อสีครบ');
+  ok(/monk:\s*a\.monk|\.\.\.\(a\.monk/.test(read('js/auth.js')), 'js/auth.js ส่งสีพระขึ้นบัญชีพร้อมโหมดสี');
+  const app = read('js/app.js');
+  ok(/monk-skin-opt/.test(app) && /setMonkSkin\(/.test(app) && /aria-pressed/.test(app), 'หน้าตั้งค่า → รูปแบบหน้าเว็บ มีการ์ดเลือกสีพระ');
+  ok(read('js/core.bundle.js').includes('monk-skin-opt'), 'core.bundle.js สร้างใหม่แล้ว (มีการ์ดสีพระ)');
+})();
+
+console.log(`\n${pass} ผ่าน · ${fail} ไม่ผ่าน`);
+process.exit(fail ? 1 : 0);

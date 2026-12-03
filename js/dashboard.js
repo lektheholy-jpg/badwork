@@ -285,7 +285,7 @@ function buildHeroHtml(sectionCards, tt) {
         <div class="hero-cl c1"></div><div class="hero-cl c2"></div><div class="hero-cl c3"></div>
         <div class="hero-say" id="hero-say">${escapeHtml(say)}</div>
         <div class="hero-bbs" id="hero-bbs">${heroBubblesHtml(picks)}</div>
-        <div class="hero-cat"><img src="assets/icons/logo-monk.svg" alt="พระยิ้ม มาสคอตของระบบ" width="97" height="97"></div>
+        <div class="hero-cat"><img src="${monkLogo()}" alt="พระยิ้ม มาสคอตของระบบ" width="97" height="97" data-monk-logo></div>
       </div>
     </section>`;
 }

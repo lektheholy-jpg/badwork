@@ -4,20 +4,20 @@
 <path id="ear" d="M537 812C520 806 503 806 495 824C485 850 490 885 510 892C522 896 531 892 537 888"/>
 <clipPath id="ch"><use href="#hd"/></clipPath>
 <clipPath id="cf"><use href="#hd"/><path d="M537 812C520 806 503 806 495 824C485 850 490 885 510 892C522 896 531 892 537 888Z"/><path transform="translate(1264 0) scale(-1 1)" d="M537 812C520 806 503 806 495 824C485 850 490 885 510 892C522 896 531 892 537 888Z"/></clipPath>
-<pattern id="dt" width="16" height="16" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><circle cx="8" cy="8" r="3.2" fill="#FFC27A" fill-opacity=".75"/></pattern>
+<pattern id="dt" width="16" height="16" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><circle cx="8" cy="8" r="3.2" fill="#FFC27A" fill-opacity="0.75"/></pattern>
 </defs>
 <g transform="translate(-296.9 -405.6) scale(.63)" stroke-linecap="round" stroke-linejoin="round">
-<use href="#hd" fill="#E8863A"/>
+<use href="#hd" fill="#F08A3C"/>
 <use href="#hd" fill="url(#dt)"/>
 <path d="M440 806H537Q632 750 727 806H824V980H440Z" fill="#F4A3B8" clip-path="url(#cf)"/>
 <g fill="none" stroke="#9C3B20" stroke-width="7.4">
 <use href="#ear"/><use href="#ear" transform="translate(1264 0) scale(-1 1)"/>
 <use href="#hd"/>
 <path d="M537 806Q632 750 727 806"/>
-<path d="M575 837l28 28M603 837l-28 28M658 837l28 28M686 837l-28 28" stroke-width="7"/>
-<path d="M592 898Q632 925 672 898" stroke="#7C2A16" stroke-width="6.5"/>
 </g>
+<path d="M575 837l28 28M603 837l-28 28M658 837l28 28M686 837l-28 28" stroke="#2FA84F" stroke-width="7"/>
+<path d="M592 898Q632 925 672 898" fill="none" stroke="#D93A32" stroke-width="6.5"/>
 <g fill="none" stroke="#FFE2EA" stroke-width="5"><path d="M505 852Q520 861 531 862"/><path d="M759 852Q744 861 733 862"/></g>
-<circle cx="632" cy="810" r="7.5" fill="#9C3B20"/>
+<circle cx="632" cy="810" r="7.5" fill="#D93A32"/>
 </g>
 </svg>

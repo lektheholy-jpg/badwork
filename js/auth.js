@@ -33,7 +33,7 @@ document.getElementById('google-signin-btn').addEventListener('click', async () 
 
 // ==========================================================================
 // ซิงค์ "หน้าตา" ตามบัญชี Google → users/{uid}.appearance
-//   ครอบคลุม: โหมดสว่าง/มืด (ตรรกะค่าอยู่ที่ js/theme.js: getAppearance / setAppearance / resetAppearance) · ธีมสำเร็จรูปที่จะเพิ่มภายหลังเก็บทางนี้
+//   ครอบคลุม: โหมดสว่าง/มืด (ตรรกะค่าอยู่ที่ js/theme.js: getAppearance / setAppearance / resetAppearance) + สีพระ (js/monk-theme.js ต่อเข้ากับฟังก์ชันชุดเดียวกัน เพิ่มฟิลด์ monk) · ธีมสำเร็จรูปอื่นที่จะเพิ่มภายหลังเก็บทางนี้
 //   หลักการ: localStorage เป็นแหล่งแรกเสมอ (เปิดแอปได้ทันที/ออฟไลน์) แล้วค่อยซิงค์กับคลาวด์
 //     - ล็อกอิน: มีค่าบนคลาวด์ → ใช้ค่าบนคลาวด์ · ยังไม่มี → อัปโหลดค่าในเครื่อง (ครั้งแรกหลังเปิดฟีเจอร์นี้)
 //     - แก้ค่า: รอ 0.8 วินาทีแล้วส่งขึ้นครั้งเดียว (แถบเลื่อนปรับรัว ๆ ไม่ยิงทุกขีด)
@@ -67,7 +67,7 @@ const appearanceSync = (() => {
     if (!u || !ready || typeof getAppearance !== 'function') return Promise.resolve();
     const sent = version, a = getAppearance();
     return db.collection('users').doc(u.uid).set({
-      appearance: { theme: a.theme, updatedAt: firebase.firestore.FieldValue.serverTimestamp() },
+      appearance: { theme: a.theme, ...(a.monk ? { monk: a.monk } : {}), updatedAt: firebase.firestore.FieldValue.serverTimestamp() }, // monk = สีพระ (js/monk-theme.js)
     }, { merge: true }).then(() => {
       // เคลียร์ DIRTY เฉพาะเมื่อไม่มีการแก้เพิ่มระหว่างรอ และยังเป็นบัญชีเดิม
       if (sent === version && AppState.user && AppState.user.uid === u.uid) lsSet(DIRTY, null);
