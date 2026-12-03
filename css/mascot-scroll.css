@@ -18,7 +18,7 @@ body.mascot-docked .hero-mascot {
    ตอนอยู่บนสุดหน้าแรก Island แค่ไม่ขยาย (เป็นวงกลม ไม่ชนแถบ "สวัสดี") — ควบคุมใน js/island.js (setCompact) · ไม่มีกฎ CSS ที่นี่ */
 
 /* ── 3. ปุ่มพระกลางแถบเมนูล่าง (.mascot-top-btn) ──
-   แถบมี 4 ปุ่มจริง (คะแนน · รายวิชา · รายงาน · เพิ่มเติม) · ช่องพระกว้าง 0 ตอนซ่อน (margin ติดลบหักช่องไฟ gap 4px ทิ้ง = ไม่เหลือช่องว่าง)
+   แถบมี 4 ปุ่มจริง (คะแนน · รายวิชา · รายงาน · เพิ่มเติม) · ช่องพระกว้าง 0 ตอนซ่อน (84px ตอนโชว์ = กว้างกว่าภาพพระเล็กน้อย ไม่ให้ภาพทับปุ่มข้าง) (margin ติดลบหักช่องไฟ gap 4px ทิ้ง = ไม่เหลือช่องว่าง)
    body.mascot-show (js/mascot-scroll.js): หน้าแรกเลื่อนลงจนพระใน hero หาย = ปุ่มเลื่อนขึ้นบน · หน้าอื่น = ปุ่มกลับหน้าแรก
    ช่องพระกว้างขึ้น → ปุ่มอื่นแยกออกซ้าย-ขวาเอง (flex) */
 @media (max-width: 860px) {
@@ -27,7 +27,7 @@ body.mascot-docked .hero-mascot {
     opacity: 0; visibility: hidden; pointer-events: none;
     transition: flex-basis .38s cubic-bezier(.3, 1, .4, 1), margin .38s cubic-bezier(.3, 1, .4, 1), opacity .25s ease, visibility 0s linear .38s, transform .12s ease;
   }
-  .tabbar .tab-item.mascot-top-btn .tab-ico { width: 72px; }
+  .tabbar .tab-item.mascot-top-btn .tab-ico { width: 84px; }
   .mascot-top-btn .tab-mid-img {
     opacity: 0;
     transform: translate(-50%, -50%) scale(.4) translateY(12px);
@@ -36,7 +36,7 @@ body.mascot-docked .hero-mascot {
 
   /* โชว์: ช่องกว้าง 72px · พระเด้งขึ้น */
   body.mascot-show .tabbar .tab-item.mascot-top-btn {
-    flex-basis: 72px; width: auto; margin: 0; opacity: 1; visibility: visible; pointer-events: auto;
+    flex-basis: 84px; width: auto; margin: 0; opacity: 1; visibility: visible; pointer-events: auto;
     transition: flex-basis .38s cubic-bezier(.3, 1, .4, 1), margin .38s cubic-bezier(.3, 1, .4, 1), opacity .25s ease .05s, visibility 0s, transform .12s ease;
   }
   body.mascot-show .mascot-top-btn .tab-mid-img {

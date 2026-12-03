@@ -163,7 +163,7 @@ function renderRoute(route) {
 // ---------- เกี่ยวกับ (บนสุดของหน้าตั้งค่า): เวอร์ชันเว็บ · ผู้สร้าง ----------
 // version รูปแบบ v<รุ่นใหญ่>.<ฟีเจอร์>.<วันเวลา> เช่น v1.15.26OC201912 — **ห้ามแก้มือ**
 //   npm run build:version (รวมใน npm run build) เขียนให้ทั้งตรงนี้และ VERSION ใน sw.js · รายละเอียดดู tools/version.js
-const APP_INFO = { version: 'v1.15.26DE031335', creator: 'lektheholy', email: 'lektheholy@gmail.com' };
+const APP_INFO = { version: 'v1.15.26DE031446', creator: 'lektheholy', email: 'lektheholy@gmail.com' };
 
 function aboutHtml() {
   const a = APP_INFO;
@@ -483,6 +483,13 @@ document.getElementById('sidebar-toggle')?.addEventListener('click', () => {
   // กลุ่ม 3: ออกจากระบบ
   addTile('logout');
 
+  // กดปุ่มเมนูล่าง: ไอคอนเด้งยืด-บีบ (.is-picked เล่น 260ms · CSS ปิดเองเมื่อ reduced-motion) — เหมือนการ์ดเลือกสีพระ
+  bar.addEventListener('click', e => {
+    const b = e.target.closest('.tab-item'); if (!b) return;
+    b.classList.remove('is-picked'); void b.offsetWidth; // เริ่มอนิเมชันใหม่ถ้ากดรัว
+    b.classList.add('is-picked');
+    b.addEventListener('animationend', () => b.classList.remove('is-picked'), { once: true });
+  });
   initNavPill(bar, '.tab-item', 'tab-pill', { global: true });
   document.getElementById('more-scrim')?.addEventListener('click', () => setMore(false));
   setActiveNav((typeof AppState !== 'undefined' && AppState.currentRoute) || 'dashboard');
