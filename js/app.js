@@ -386,15 +386,32 @@ document.getElementById('sidebar-toggle')?.addEventListener('click', () => {
   const iconOf = el => el.querySelector('.nav-icon')?.innerHTML || '';
   const setMore = open => app.classList.toggle('more-open', open);
 
-  // ลำดับตามดีไซน์ใหม่: คะแนน · รายวิชา · [พระ = หน้าหลัก ตรงกลาง] · รายงาน · เพิ่มเติม
+  // ลำดับตามดีไซน์ใหม่: คะแนน · รายวิชา · [พระ = scroll-top เฉพาะหน้าแรก · ซ่อนไว้ก่อน] · รายงาน · เพิ่มเติม
   [['scores-page', 'คะแนน'], ['courses', 'รายวิชา'], ['dashboard', 'หน้าหลัก'], ['report-page', 'รายงาน']].forEach(([route, label]) => {
     const s = src(route); if (!s) return;
     const b = document.createElement('button');
     const mid = route === 'dashboard';
-    b.type = 'button'; b.className = mid ? 'tab-item is-mid' : 'tab-item'; b.dataset.route = route;
-    const ico = mid ? '<img class="tab-mid-img" src="assets/icons/logo-monk.svg" alt="" width="64" height="64">' : iconOf(s);
-    b.innerHTML = `<span class="tab-ico">${ico}</span><span class="tab-label">${label}</span>`;
-    b.addEventListener('click', () => navigate(route));
+    b.type = 'button'; b.dataset.route = route;
+    if (mid) {
+      // ปุ่มพระ: ซ่อนไว้ก่อน (monk-scroll.js จะโชว์เมื่อ scroll ผ่าน hero)
+      // click = scroll to top (เฉพาะหน้าแรก) · navigate ปกติถ้าอยู่หน้าอื่น
+      b.className = 'tab-item is-mid monk-top-btn';
+      b.setAttribute('aria-label', 'กลับขึ้นด้านบน');
+      b.innerHTML = `<span class="tab-ico"><img class="tab-mid-img" src="assets/icons/logo-monk.svg" alt="" width="64" height="64"></span><span class="tab-label">${label}</span>`;
+      b.addEventListener('click', () => {
+        if (AppState.currentRoute === 'dashboard') {
+          // อยู่หน้าแรก → scroll to top
+          const reduce = window.matchMedia('(prefers-reduced-motion: reduce)');
+          window.scrollTo({ top: 0, behavior: reduce.matches ? 'auto' : 'smooth' });
+        } else {
+          navigate(route);
+        }
+      });
+    } else {
+      b.className = 'tab-item';
+      b.innerHTML = `<span class="tab-ico">${iconOf(s)}</span><span class="tab-label">${label}</span>`;
+      b.addEventListener('click', () => navigate(route));
+    }
     bar.appendChild(b);
   });
 

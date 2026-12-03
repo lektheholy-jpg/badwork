@@ -1,54 +1,59 @@
 /**
  * monk-scroll.js
- * เมื่อ .hero-cat หลุดออกจาก viewport → เพิ่ม body.monk-docked
- * พระใน hero fade ออก · พระใน tabbar fade เข้า
+ * เมื่อ .hero-cat ใน hero หลุดออกจาก viewport:
+ *   → body.monk-docked = true
+ *   → พระใน hero fade ออก
+ *   → ปุ่มพระใน tabbar (.monk-top-btn) โผล่ขึ้น + ทำหน้าที่ scroll to top
  *
- * วิธีใช้: โหลดไฟล์นี้ใน index.html หลัง DOM ready
- *   <script type="module" src="js/monk-scroll.js"></script>
- * หรือ import ใน dashboard.js ต่อท้าย initDashboard()
+ * เมื่อ navigate ออกจากหน้าแรก:
+ *   → ซ่อนปุ่มพระใน tabbar (ไม่มี hero อีกแล้ว)
+ *   → ถ้าอยู่หน้าอื่นแล้ว click = navigate('dashboard') ปกติ (ดูใน app.js)
  */
 
 (function initMonkScroll() {
-  // รอให้ .hero-cat พร้อม (dashboard render async)
-  function observe() {
-    const herocat = document.querySelector('.hero-cat');
-    if (!herocat) return; // ยังไม่มี — dashboard ยังไม่วาด
+  const DOCKED_CLASS = 'monk-docked';
 
+  function getMonkBtn() {
+    return document.querySelector('.monk-top-btn');
+  }
+
+  function setDocked(on) {
+    document.body.classList.toggle(DOCKED_CLASS, on);
+  }
+
+  function observe(herocat) {
     const observer = new IntersectionObserver(
-      ([entry]) => {
-        // entry.isIntersecting = พระยังอยู่ใน viewport
-        document.body.classList.toggle('monk-docked', !entry.isIntersecting);
-      },
+      ([entry]) => setDocked(!entry.isIntersecting),
       {
-        // threshold 0 = พอพระหายออกไป 1px ก็ trigger
         threshold: 0,
-        // rootMargin ล่าง: ให้ trigger ก่อนถึงขอบจริงนิดหน่อย (smooth กว่า)
         rootMargin: '0px 0px -20px 0px',
       }
     );
     observer.observe(herocat);
 
-    // cleanup เมื่อ navigate ออกจากหน้า dashboard (SPA)
-    // ใช้ MutationObserver ดู DOM ถ้า herocat ถูกลบ → ถอด class + disconnect
+    // cleanup เมื่อ navigate ออกจากหน้า dashboard (SPA) → hero-cat ถูกลบออก DOM
     const domWatcher = new MutationObserver(() => {
       if (!document.body.contains(herocat)) {
-        document.body.classList.remove('monk-docked');
+        setDocked(false);           // ซ่อนปุ่มพระ
         observer.disconnect();
         domWatcher.disconnect();
-        // เมื่อกลับมาหน้าแรก dashboard จะ render ใหม่ → observe ใหม่
-        waitForHero();
+        waitForHero();              // รอ render ใหม่เมื่อกลับมา
       }
     });
     domWatcher.observe(document.body, { childList: true, subtree: true });
   }
 
   function waitForHero() {
-    // ถ้ายังไม่มี .hero-cat รอด้วย MutationObserver
-    if (document.querySelector('.hero-cat')) { observe(); return; }
+    const existing = document.querySelector('.hero-cat');
+    if (existing) { observe(existing); return; }
+
     const waiter = new MutationObserver(() => {
-      if (document.querySelector('.hero-cat')) {
+      const herocat = document.querySelector('.hero-cat');
+      if (herocat) {
         waiter.disconnect();
-        observe();
+        // reset ก่อนเสมอ (อาจยัง docked ค้างจากรอบก่อน)
+        setDocked(false);
+        observe(herocat);
       }
     });
     waiter.observe(document.body, { childList: true, subtree: true });

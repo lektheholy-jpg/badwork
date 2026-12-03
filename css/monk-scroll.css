@@ -1,31 +1,38 @@
 /* ============================================================
-   Monk scroll transition: hero → tabbar
-   เมื่อ .hero-cat หลุดออกจาก viewport → body.monk-docked
+   monk-scroll.css
+   พระใน hero fade ออก · ปุ่มพระใน tabbar โผล่เมื่อ scroll
    ============================================================ */
 
-/* ── 1. พระใน hero: fade+scale ออกเมื่อ scroll ผ่าน ── */
+/* ── 1. พระใน hero: transition เตรียมไว้ ── */
 .hero-cat {
-  transition: opacity .35s ease, transform .35s ease;
+  transition: opacity .3s ease, transform .3s ease;
 }
+/* เมื่อ scroll ผ่าน hero → พระใน hero fade + shrink ออก */
 body.monk-docked .hero-cat {
   opacity: 0;
-  transform: translateX(-50%) scale(.6);
+  transform: translateX(-50%) scale(.55);
   pointer-events: none;
 }
 
-/* ── 2. พระใน tabbar: ซ่อนไว้ก่อน แล้วค่อย fade+scale เข้า ── */
-/* ปกติ tab-mid-img แสดงอยู่แล้ว → ทำให้มัน hidden จนกว่าจะ docked */
+/* ── 2. ปุ่มพระใน tabbar (.monk-top-btn) ── */
 @media (max-width: 639px) {
-  /* ก่อน scroll: พระใน tabbar โปร่งใส + เล็กลง */
-  body:not(.monk-docked) .tab-mid-img {
-    opacity: 0;
-    transform: translate(-50%, -50%) scale(.5);
-    transition: opacity .4s ease .05s, transform .4s cubic-bezier(.3, 1.4, .4, 1) .05s;
+  /* ซ่อนไว้ก่อน scroll: โปร่งใส + เลื่อนลง + ห้ามคลิก */
+  .monk-top-btn {
+    pointer-events: none;
   }
-  /* หลัง scroll: พระใน tabbar โผล่ขึ้น */
-  body.monk-docked .tab-mid-img {
+  .monk-top-btn .tab-mid-img {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(.4) translateY(12px);
+    transition: opacity .38s ease, transform .38s cubic-bezier(.3, 1.5, .4, 1);
+  }
+
+  /* เมื่อ monk-docked: ปุ่มพระ bounce ขึ้นมา */
+  body.monk-docked .monk-top-btn {
+    pointer-events: auto;
+  }
+  body.monk-docked .monk-top-btn .tab-mid-img {
     opacity: 1;
-    transform: translate(-50%, -50%) scale(1);
-    transition: opacity .4s ease .05s, transform .4s cubic-bezier(.3, 1.4, .4, 1) .05s;
+    transform: translate(-50%, -50%) scale(1) translateY(0);
+    transition: opacity .38s ease .04s, transform .42s cubic-bezier(.3, 1.5, .4, 1) .04s;
   }
 }
