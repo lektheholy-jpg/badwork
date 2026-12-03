@@ -179,6 +179,18 @@ async function loadCoursesWithGrades({ force = false } = {}) {
 //   ฟองห้อง = ห้องที่ยังบันทึกคะแนนไม่ครบมากสุด (สูงสุด 5 ห้อง) · สีตามความคืบหน้า
 // ==========================================================================
 const HERO_ICON_CAL = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16v14H4zM4 10h16M8 3v4M16 3v4"/></svg>';
+// เมฆก้อนฟูของท้องฟ้าหน้าแรก — SVG ฝังในหน้า (ไม่ใช้ CSS mask) · สีกำหนดที่ css/style.css (.hero-bank / .hero-cloud) ตามธีม
+// แนวเมฆล่างวาดกว้าง 2400 หน่วย แล้ว slice ชิดกลาง/ชิดล่าง: สเกลตามความสูง (ไม่บิดรูป) จอกว้างเห็นก้อนเพิ่มขึ้น ขนาดก้อนไม่เล็กลง
+const HERO_CLOUD_SHAPE = '<circle cx="60" cy="60" r="28"/><circle cx="105" cy="44" r="38"/><circle cx="152" cy="60" r="26"/><rect x="10" y="60" width="180" height="30" rx="15"/>';
+const heroBankShapes = (bumps, baseY, h) =>   // bumps: [x กลาง, รัศมี, ขอบบน] วงกลมซ้อนบนฐานสี่เหลี่ยม
+  bumps.map(([x, r, top]) => `<circle cx="${x}" cy="${top + r}" r="${r}"/>`).join('') + `<rect y="${baseY}" width="2400" height="${h - baseY}"/>`;
+const HERO_BANK_FRONT = heroBankShapes([[60, 70, 30], [215, 84, 14], [385, 60, 40], [540, 78, 22], [715, 90, 10], [890, 64, 38], [1050, 80, 20], [1220, 72, 30], [1385, 88, 12], [1560, 62, 40], [1720, 82, 18], [1890, 70, 32], [2050, 86, 12], [2210, 64, 38], [2350, 78, 22]], 80, 160);
+const HERO_BANK_BACK = heroBankShapes([[120, 90, 40], [330, 100, 10], [560, 80, 50], [780, 104, 6], [1010, 86, 40], [1230, 100, 14], [1460, 82, 46], [1680, 104, 8], [1910, 88, 36], [2130, 100, 12], [2330, 84, 42]], 100, 220);
+const HERO_SKY_ART =
+  `<svg class="hero-cloud a" viewBox="0 0 200 100" aria-hidden="true">${HERO_CLOUD_SHAPE}</svg>` +
+  `<svg class="hero-cloud b" viewBox="0 0 200 100" aria-hidden="true">${HERO_CLOUD_SHAPE}</svg>` +
+  `<svg class="hero-bank back" viewBox="0 0 2400 220" preserveAspectRatio="xMidYMax slice" aria-hidden="true">${HERO_BANK_BACK}</svg>` +
+  `<svg class="hero-bank" viewBox="0 0 2400 160" preserveAspectRatio="xMidYMax slice" aria-hidden="true">${HERO_BANK_FRONT}</svg>`;
 
 function heroGreeting() {
   const h = new Date().getHours();
@@ -282,7 +294,7 @@ function buildHeroHtml(sectionCards, tt) {
         </div>
       </header>
       <div class="hero-sky">
-        <i class="hero-cloud a"></i><i class="hero-cloud b"></i><i class="hero-bank back"></i><i class="hero-bank"></i><i class="hero-spark s1"></i><i class="hero-spark s2"></i><i class="hero-spark s3"></i><i class="hero-spark s4"></i>
+        ${HERO_SKY_ART}<i class="hero-spark s1"></i><i class="hero-spark s2"></i><i class="hero-spark s3"></i><i class="hero-spark s4"></i>
         <div class="hero-say" id="hero-say">${escapeHtml(say)}</div>
         <div class="hero-bbs" id="hero-bbs">${heroBubblesHtml(picks)}</div>
         <div class="hero-mascot"><img src="${mascotLogo()}" alt="${mascotAlt()}" width="97" height="97" data-mascot-logo></div>
