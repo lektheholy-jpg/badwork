@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" role="img" aria-label="ครูหญิง">
+<g transform="translate(-254 -352) scale(.56)" stroke-linecap="round" stroke-linejoin="round">
+<path d="M508 800C500 710 560 656 632 656C704 656 764 710 756 800L762 905C764 938 735 948 706 938L702 880H562L558 938C529 948 500 938 502 905Z" fill="#6B3A28" stroke="#3D2016" stroke-width="7.4"/>
+<path d="M537 870V775C537 730 555 705 580 690C588 686 592 682 596 676C604 667 620 667 632 667C644 667 660 667 668 676C672 682 676 686 684 690C709 705 727 730 727 775V870C727 920 699 940 661 940H603C565 940 537 920 537 870Z" fill="#F7CDB0" stroke="#3D2016" stroke-width="7.4"/>
+<path d="M533 815C522 740 548 680 600 664C625 656 650 656 670 664C722 680 742 740 731 815C728 790 722 778 712 770C690 790 660 782 632 768C604 782 570 790 552 770C543 780 537 796 533 815Z" fill="#6B3A28" stroke="#3D2016" stroke-width="7.4"/>
+<path d="M596 676C580 700 560 740 556 772M668 676C684 700 704 740 708 772M520 760C516 810 520 870 524 905M744 760C748 810 744 870 740 905" fill="none" stroke="#A0634A" stroke-width="5"/>
+<path d="M575 837l28 28M603 837l-28 28M658 837l28 28M686 837l-28 28" stroke="#3D2016" stroke-width="7" fill="none"/>
+<circle cx="566" cy="893" r="10" fill="#F58FA8" fill-opacity=".55"/><circle cx="698" cy="893" r="10" fill="#F58FA8" fill-opacity=".55"/>
+<path d="M592 898Q632 925 672 898" fill="none" stroke="#D9486A" stroke-width="6.5"/>
+<g fill="#2FA39A" stroke="#3D2016" stroke-width="6"><path d="M694 722L668 706V738Z"/><path d="M694 722L720 706V738Z"/><circle cx="694" cy="722" r="7"/></g>
+<path d="M588 944Q632 966 676 944L668 960Q632 978 596 960Z" fill="#2FA39A" stroke="#3D2016" stroke-width="6"/>
+</g>
+</svg>

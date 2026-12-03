@@ -163,7 +163,7 @@ function renderRoute(route) {
 // ---------- เกี่ยวกับ (บนสุดของหน้าตั้งค่า): เวอร์ชันเว็บ · ผู้สร้าง ----------
 // version รูปแบบ v<รุ่นใหญ่>.<ฟีเจอร์>.<วันเวลา> เช่น v1.15.26OC201912 — **ห้ามแก้มือ**
 //   npm run build:version (รวมใน npm run build) เขียนให้ทั้งตรงนี้และ VERSION ใน sw.js · รายละเอียดดู tools/version.js
-const APP_INFO = { version: 'v1.15.26DE031603', creator: 'lektheholy', email: 'lektheholy@gmail.com' };
+const APP_INFO = { version: 'v1.15.26DE031653', creator: 'lektheholy', email: 'lektheholy@gmail.com' };
 
 function aboutHtml() {
   const a = APP_INFO;
@@ -185,14 +185,21 @@ const SETTINGS_TABS = [['look', 'รูปแบบหน้าเว็บ'], [
 // หน้าตั้งค่า > รูปแบบหน้าเว็บ: โหมดสว่าง/มืด + สีพระ (เลือกจากชุดที่ทีมทำเท่านั้น · ผู้ใช้สร้างธีมเองไม่ได้ · ตรรกะ/รายชื่อสีอยู่ที่ js/mascot-theme.js)
 function mascotSkinCardHtml() {
   if (typeof MASCOT_SKIN_IDS === 'undefined' || !MASCOT_SKIN_IDS.length) return '';
-  const opts = MASCOT_SKIN_IDS.map(id => `<button type="button" class="skin-opt" data-skin="${id}" aria-pressed="false"><span class="skin-sw"></span><img class="skin-img" src="${MASCOT_SKINS[id].logo}" alt="" width="104" height="104"><span class="skin-label">${MASCOT_SKINS[id].label}</span></button>`).join('');
+  const optHtml = id => `<button type="button" class="skin-opt" data-skin="${id}" aria-pressed="false"><span class="skin-sw"></span><img class="skin-img" src="${MASCOT_SKINS[id].logo}" alt="" width="104" height="104"><span class="skin-label">${MASCOT_SKINS[id].label}</span></button>`;
   const dice = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="4"/><circle cx="8.5" cy="8.5" r="1" fill="currentColor"/><circle cx="15.5" cy="8.5" r="1" fill="currentColor"/><circle cx="12" cy="12" r="1" fill="currentColor"/><circle cx="8.5" cy="15.5" r="1" fill="currentColor"/><circle cx="15.5" cy="15.5" r="1" fill="currentColor"/></svg>';
-  const rand = `<button type="button" class="skin-rand" data-skin-random>${dice}<span>สุ่มสี</span></button>`;
+  const rand = `<button type="button" class="skin-rand" data-skin-random>${dice}<span>สุ่ม</span></button>`;
+  // กลุ่มมาจาก MASCOT_GROUPS (js/mascot-theme.js) · ปุ่มสุ่มอยู่ท้ายกลุ่มสุดท้าย · ช่องเท่ากันทุกกลุ่ม (--skin-cols ใน CSS = ขนาดกลุ่มที่ใหญ่สุด)
+  const groups = (typeof MASCOT_GROUPS !== 'undefined' && MASCOT_GROUPS.length) ? MASCOT_GROUPS : [{ id: 'all', label: 'มาสคอต', ids: MASCOT_SKIN_IDS }];
+  const cols = Math.max(...groups.map(g => g.ids.length));
+  const groupsHtml = groups.map((g, i) => `
+      <div class="skin-group">
+        <h3 class="skin-group-title">${g.label}</h3>
+        <div class="skin-grid" style="--skin-cols:${cols}" role="group" aria-label="${g.label}">${g.ids.map(optHtml).join('')}${i === groups.length - 1 ? rand : ''}</div>
+      </div>`).join('');
   return `
     <div class="card card-pad set-skin">
-      <h2 class="card-title">BuddhaRhythm</h2>
-      <div class="u-note">เลือกสีพระ สีของทั้งแอปจะเปลี่ยนตามโทนนั้น ใช้ได้ทั้งโหมดสว่างและโหมดมืด</div>
-      <div class="skin-grid" role="group" aria-label="BuddhaRhythm">${opts}${rand}</div>
+      <h2 class="card-title">มาสคอต</h2>
+      <div class="u-note">เลือกมาสคอต สีของทั้งแอปจะเปลี่ยนตามโทนนั้น ใช้ได้ทั้งโหมดสว่างและโหมดมืด</div>${groupsHtml}
     </div>`;
 }
 

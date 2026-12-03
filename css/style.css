@@ -1313,12 +1313,13 @@ table.sheet tbody tr:last-child td { border-bottom: none; }
 }
 
 /* ==========================================================================
-   ธีมสีพระ (ตั้งค่า → รูปแบบหน้าเว็บ → สีพระ) — js/mascot-theme.js ตั้ง html[data-skin="<id>"]
+   ธีมมาสคอต (ตั้งค่า → รูปแบบหน้าเว็บ → มาสคอต) — js/mascot-theme.js ตั้ง html[data-skin="<id>"]
+   • 2 กลุ่ม: BuddhaRhythm (พระยิ้ม 8 สี) · WorkRhythm (กลุ่มอาชีพ: teacher-male · teacher-female) — กลุ่มกำหนดที่ GROUPS ใน js/mascot-theme.js ไม่เกี่ยวกับ CSS
    • โชคดี (lucky) = ค่าตั้งต้นของ :root และ :root[data-theme="dark"] ด้านบน จึงไม่มีบล็อกของตัวเอง
    • แต่ละสีมี 2 บล็อก: สว่าง :root[data-skin] · มืด :root[data-skin][data-theme="dark"] — ต้องตั้งตัวแปรชุดเดียวกันทั้งสองบล็อก
-     (ไม่งั้นค่าฝั่งสว่างจะรั่วเข้าโหมดมืด) · รูปพระของแต่ละสีอยู่ที่ assets/icons/logo-monk-<id>.svg (สร้างด้วย tools/gen-monk-logos.js)
+     (ไม่งั้นค่าฝั่งสว่างจะรั่วเข้าโหมดมืด) · รูปพระของแต่ละสีอยู่ที่ assets/icons/logo-monk-<id>.svg (tools/gen-monk-logos.js) · รูปกลุ่มอาชีพ assets/icons/logo-<id>.svg (tools/gen-teacher-logos.js)
    • ค่ารอง (เส้นตาราง · แถบสลับสี · พื้นเมนู) คำนวณจากสีหลักของธีมนั้น ให้กลมกลืนกับโทนเดียวกัน
-   • ธีมใหม่: เพิ่มบล็อกคู่ที่นี่ + SKINS ใน js/mascot-theme.js + แถวใน tools/gen-monk-logos.js + รายชื่อใน firestore.rules (validAppearance) + sw.js (รูปพระ)
+   • ธีมใหม่: เพิ่มบล็อกคู่ที่นี่ + ช่องตัวอย่าง .skin-opt[data-skin] + SKINS ใน js/mascot-theme.js + แถวในตัวสร้างรูป (gen-monk-logos.js / gen-teacher-logos.js) + รายชื่อใน firestore.rules (validAppearance) + sw.js (รูป)
    ========================================================================== */
 /* ร่ำรวย · สว่าง */
 :root[data-skin="rich"] {
@@ -1578,6 +1579,80 @@ table.sheet tbody tr:last-child td { border-bottom: none; }
   --zebra: #182820;  --row-on: #1C3B32;
   --viz-track: #2D4538;
   --mascot-line: #14624D;
+  --island-bg: #FFFFFF;
+}
+/* ครูชาย (WorkRhythm) · สว่าง */
+:root[data-skin="teacher-male"] {
+  --bg: #F3F6FD;
+  --surface-sunken: #E4EAF8;
+  --primary: #3555A3;  --primary-solid: #2B4A96;  --primary-dark: #1F3570;  --primary-tint: #E1E8F8;
+  --on-primary: #FFFFFF;
+  --ink: #1E2540;  --ink-soft: #5B6483;
+  --border: #D3DAEE;  --paper-rule: #D3DAEE;
+  --hover-wash: rgba(16, 17, 20, .05);  --tip-bg: #1E2540;
+  --sidebar-hover: #E8EDFA;  --login-b: #F3F6FD;
+  --sky1: #CBD8F6;  --sky2: #EAF0FC;
+  --hue-blue: #2B4A96;
+  --th-bg: #E0E6F5;  --th-ink: #1E2540;  --th-line: #C8D0E6;
+  --zebra: #F6F8FD;  --row-on: #E1E8F8;
+  --viz-track: #DCE3F4;
+  --mascot-line: #2A1F1A;
+  --island-bg: #1E2540;
+}
+/* ครูชาย (WorkRhythm) · มืด */
+:root[data-skin="teacher-male"][data-theme="dark"] {
+  --bg: #0E111A;
+  --surface: #171B28;  --card: #171B28;
+  --surface-sunken: #202536;
+  --primary: #7C9BEA;  --primary-solid: #7C9BEA;  --primary-dark: #B5C8F6;  --primary-tint: #232D4C;
+  --on-primary: #0C1328;
+  --ink: #EEF2FC;  --ink-soft: #B3BDDB;
+  --border: #2F3652;  --paper-rule: #2F3652;
+  --hover-wash: rgba(255, 255, 255, .07);  --tip-bg: #38405C;
+  --sidebar-bg: #131622;  --sidebar-hover: #1C2132;  --login-b: #0E111A;
+  --sky1: #25305A;  --sky2: #1A2036;
+  --hue-blue: #93AEF0;
+  --th-bg: #22283C;  --th-ink: #EEF2FC;  --th-line: #414A6C;
+  --zebra: #1B2030;  --row-on: #232D4C;
+  --viz-track: #323A58;
+  --mascot-line: #2A1F1A;
+  --island-bg: #FFFFFF;
+}
+/* ครูหญิง (WorkRhythm) · สว่าง */
+:root[data-skin="teacher-female"] {
+  --bg: #F1FAF8;
+  --surface-sunken: #DFF1EE;
+  --primary: #2FA39A;  --primary-solid: #1F8A82;  --primary-dark: #14625C;  --primary-tint: #D8F0EC;
+  --on-primary: #FFFFFF;
+  --ink: #24302E;  --ink-soft: #5E716E;
+  --border: #CFE5E1;  --paper-rule: #CFE5E1;
+  --hover-wash: rgba(16, 17, 20, .05);  --tip-bg: #24302E;
+  --sidebar-hover: #E3F4F1;  --login-b: #F1FAF8;
+  --sky1: #C4EBE5;  --sky2: #FCE6EC;
+  --hue-blue: #1F8A82;
+  --th-bg: #D9EDEA;  --th-ink: #24302E;  --th-line: #C0DBD7;
+  --zebra: #F4FBF9;  --row-on: #D8F0EC;
+  --viz-track: #D6EAE6;
+  --mascot-line: #3D2016;
+  --island-bg: #24302E;
+}
+/* ครูหญิง (WorkRhythm) · มืด */
+:root[data-skin="teacher-female"][data-theme="dark"] {
+  --bg: #0D1615;
+  --surface: #152221;  --card: #152221;
+  --surface-sunken: #1D2E2C;
+  --primary: #4FC3B8;  --primary-solid: #4FC3B8;  --primary-dark: #9BE0D8;  --primary-tint: #17403C;
+  --on-primary: #062321;
+  --ink: #EDF8F6;  --ink-soft: #B1CAC6;
+  --border: #2B4340;  --paper-rule: #2B4340;
+  --hover-wash: rgba(255, 255, 255, .07);  --tip-bg: #34504C;
+  --sidebar-bg: #111D1C;  --sidebar-hover: #1A2A28;  --login-b: #0D1615;
+  --sky1: #1B3F3B;  --sky2: #33202A;
+  --hue-blue: #6FD3C9;
+  --th-bg: #1F2F2D;  --th-ink: #EDF8F6;  --th-line: #3F5B57;
+  --zebra: #182625;  --row-on: #17403C;
+  --viz-track: #2E4642;
+  --mascot-line: #3D2016;
   --island-bg: #FFFFFF;
 }
 
@@ -2458,7 +2533,10 @@ table.sheet tbody tr:nth-child(n) td.over-max { background: var(--danger-tint); 
 .settings-grid > .card { margin: 0; min-width: 0; }
 .settings-grid .card-title { margin: 0 0 4px; }
 /* ตัวเลือกสีพระ (ตั้งค่า → รูปแบบหน้าเว็บ): ปุ่มรูปพระ + ชื่อ · เลือกอยู่ = กรอบสีหลักของธีมปัจจุบัน (ไม่ใช้พื้นหลัง active ที่ตัวปุ่มแบบแท็บ เพราะไม่ใช่แถบสลับ) */
-.skin-grid { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 10px; margin-top: 14px; }
+/* หนึ่งกลุ่ม = หัวข้อ + แถวเดียว · ทุกกลุ่มใช้ความกว้างช่องเท่ากัน (--skin-cols = จำนวนช่องของกลุ่มที่ใหญ่สุด) กลุ่มที่มีช่องน้อยกว่าชิดซ้าย */
+.skin-group + .skin-group { margin-top: 20px; }
+.skin-group-title { margin: 0; font-size: 15px; font-weight: 700; color: var(--ink); }
+.skin-grid { --skin-cols: 8; display: grid; grid-auto-flow: column; grid-auto-columns: calc((100% - (var(--skin-cols) - 1) * 10px) / var(--skin-cols)); gap: 10px; margin-top: 10px; }
 .skin-opt { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; min-width: 0; aspect-ratio: 3 / 4; overflow: hidden; padding: 8px 4px; border: 2px solid transparent; border-radius: var(--radius-ui); background: var(--surface-sunken); color: var(--ink); font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; -webkit-tap-highlight-color: transparent; transition: border-color .15s ease, color .15s ease, transform .12s ease; }
 .skin-opt:active { transform: scale(.96); }
 .skin-opt:focus-visible { outline: 3px solid var(--primary); outline-offset: 2px; }
@@ -2499,6 +2577,8 @@ table.sheet tbody tr:nth-child(n) td.over-max { background: var(--danger-tint); 
 .skin-opt[data-skin="joy"] { --pv-l1: #BADDF1; --pv-l2: #F6E2CF; --pv-lp: #D4600A; --pv-d1: #422B19; --pv-d2: #1C2428; --pv-dp: #F27817; }
 .skin-opt[data-skin="peace"] { --pv-l1: #E6CDB3; --pv-l2: #FCF1DE; --pv-lp: #6A3F1F; --pv-d1: #3B2E1F; --pv-d2: #2D2418; --pv-dp: #BC7B4E; }
 .skin-opt[data-skin="health"] { --pv-l1: #BDEAD7; --pv-l2: #F5DBCF; --pv-lp: #17795E; --pv-d1: #1F3B31; --pv-d2: #182D23; --pv-dp: #36D3A7; }
+.skin-opt[data-skin="teacher-male"] { --pv-l1: #CBD8F6; --pv-l2: #EAF0FC; --pv-lp: #2B4A96; --pv-d1: #25305A; --pv-d2: #1A2036; --pv-dp: #7C9BEA; }
+.skin-opt[data-skin="teacher-female"] { --pv-l1: #C4EBE5; --pv-l2: #FCE6EC; --pv-lp: #1F8A82; --pv-d1: #1B3F3B; --pv-d2: #33202A; --pv-dp: #4FC3B8; }
 .settings-profile { display: flex; align-items: center; gap: 12px; margin: 10px 0 14px; min-width: 0; }
 .settings-profile > div { min-width: 0; overflow-wrap: anywhere; }
 .settings-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }

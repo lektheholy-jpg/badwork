@@ -1,5 +1,5 @@
-// ธีมสีพระ (js/mascot-theme.js + css/style.css :root[data-skin] + assets/icons/logo-monk*.svg)
-//   เลือกสีพระ 1 ใน 4 → ทั้งแอปเปลี่ยนโทน (สว่าง + มืดของสีเดียวกัน) + รูปพระเปลี่ยนสี · ซิงค์ตามบัญชี Google พร้อมโหมดสี
+// ธีมมาสคอต (js/mascot-theme.js + css/style.css :root[data-skin] + assets/icons/logo-*.svg)
+//   เลือกมาสคอต 1 ใน 10 (BuddhaRhythm 8 สี + WorkRhythm ครูชาย/ครูหญิง) → ทั้งแอปเปลี่ยนโทน (สว่าง + มืดของสีเดียวกัน) + รูปเปลี่ยนตาม · ซิงค์ตามบัญชี Google พร้อมโหมดสี
 // วิธีรัน: npm run test:mascot
 const fs = require('fs'), path = require('path'), cp = require('child_process');
 const { JSDOM } = require('jsdom');
@@ -9,8 +9,10 @@ const root = path.join(__dirname, '..');
 const read = (f) => fs.readFileSync(path.join(root, f), 'utf8');
 const exists = (f) => fs.existsSync(path.join(root, f));
 
-const IDS = ['lucky', 'rich', 'work', 'love', 'free', 'joy', 'peace', 'health'];
-const logoOf = (id) => id === 'lucky' ? 'assets/icons/logo-monk.svg' : `assets/icons/logo-monk-${id}.svg`;
+const MONK_IDS = ['lucky', 'rich', 'work', 'love', 'free', 'joy', 'peace', 'health'];  // BuddhaRhythm
+const TEACHER_IDS = ['teacher-male', 'teacher-female'];                                    // WorkRhythm
+const IDS = MONK_IDS.concat(TEACHER_IDS);
+const logoOf = (id) => id === 'lucky' ? 'assets/icons/logo-monk.svg' : TEACHER_IDS.includes(id) ? `assets/icons/logo-${id}.svg` : `assets/icons/logo-monk-${id}.svg`;
 
 function env(local = {}) {
   const dom = new JSDOM('<!doctype html><html><head><meta name="theme-color" content="#fff"></head><body>' +
@@ -29,9 +31,17 @@ function env(local = {}) {
   console.log('mascot-theme.js');
   const w = env();
   const root_ = w.document.documentElement;
-  ok(JSON.stringify(w.MASCOT_SKIN_IDS) === JSON.stringify(IDS), 'มีสี 8 แบบ: โชคดี · ร่ำรวย · การงาน · ความรัก · อิสระ · ความสุข · สงบ · สุขภาพ (4 สีแรกแถวบน · 4 สีหลังแถวที่ 3 ของรูปตัวอย่าง)', w.MASCOT_SKIN_IDS);
+  ok(JSON.stringify(w.MASCOT_SKIN_IDS) === JSON.stringify(IDS), 'มี 10 แบบ: พระ 8 สี (โชคดี · ร่ำรวย · การงาน · ความรัก · อิสระ · ความสุข · สงบ · สุขภาพ) + ครูชาย · ครูหญิง', w.MASCOT_SKIN_IDS);
   ok(w.getMascotSkin() === 'lucky' && root_.dataset.skin === 'lucky', 'เริ่มต้น = โชคดี (ค่าตั้งต้นเดิมของแอป)');
-  ok(IDS.every(id => w.MASCOT_SKINS[id].logo === logoOf(id) && w.MASCOT_SKINS[id].label), 'ทุกสีมีชื่อและรูปพระของตัวเอง');
+  ok(IDS.every(id => w.MASCOT_SKINS[id].logo === logoOf(id) && w.MASCOT_SKINS[id].label), 'ทุกสีมีชื่อและรูปของตัวเอง');
+  const grp = w.MASCOT_GROUPS || [];
+  ok(grp.length === 2 && grp[0].label === 'BuddhaRhythm' && grp[1].label === 'WorkRhythm', 'มี 2 กลุ่มตามลำดับ: BuddhaRhythm · WorkRhythm', grp.map(g => g.label));
+  ok(JSON.stringify(grp[0].ids) === JSON.stringify(MONK_IDS) && JSON.stringify(grp[1].ids) === JSON.stringify(TEACHER_IDS), 'BuddhaRhythm = พระ 8 สี · WorkRhythm = ครูชาย · ครูหญิง');
+  ok(JSON.stringify([].concat(...grp.map(g => g.ids))) === JSON.stringify(w.MASCOT_SKIN_IDS), 'ทุกมาสคอตอยู่ในกลุ่มใดกลุ่มหนึ่งพอดี ไม่ซ้ำ ไม่ตก');
+  w.setMascotSkin('teacher-male');
+  ok(w.getMascotSkin() === 'teacher-male' && w.document.documentElement.dataset.skin === 'teacher-male' && w.mascotLogoSrc() === logoOf('teacher-male'), 'เลือกครูชาย → data-skin + รูปเปลี่ยนตาม');
+  ok(/ครูชาย/.test(w.mascotAltText()) && /พระยิ้ม/.test(w.mascotAltText('rich')), 'alt ของรูปตามตัวที่เลือก (ครู ≠ พระ)');
+  w.setMascotSkin('lucky');
 
   let fired = 0;
   w.document.addEventListener('myscore:appearance', () => fired++);
@@ -112,6 +122,8 @@ function env(local = {}) {
     joy: { L: { '--primary-solid': '#D4600A', '--sky1': '#BADDF1', '--bg': '#F2F9FD' }, D: { '--primary-solid': '#F27817', '--bg': '#0E1316', '--card': '#151E23' } },
     peace: { L: { '--primary-solid': '#6A3F1F', '--sky1': '#E6CDB3', '--bg': '#FBF6EE' }, D: { '--primary-solid': '#BC7B4E', '--bg': '#16130E', '--card': '#231E15' } },
     health: { L: { '--primary-solid': '#17795E', '--sky1': '#BDEAD7', '--bg': '#F2FAF6' }, D: { '--primary-solid': '#36D3A7', '--bg': '#0E1612', '--card': '#15231C' } },
+    'teacher-male': { L: { '--primary-solid': '#2B4A96', '--sky1': '#CBD8F6', '--bg': '#F3F6FD' }, D: { '--primary-solid': '#7C9BEA', '--bg': '#0E111A', '--card': '#171B28' } },
+    'teacher-female': { L: { '--primary-solid': '#1F8A82', '--sky1': '#C4EBE5', '--bg': '#F1FAF8' }, D: { '--primary-solid': '#4FC3B8', '--bg': '#0D1615', '--card': '#152221' } },
   };
   skins.forEach(id => {
     const L = blockOf(`:root[data-skin="${id}"]`), D = blockOf(`:root[data-skin="${id}"][data-theme="dark"]`);
@@ -135,7 +147,7 @@ function env(local = {}) {
   ok(hop && Number(hop[1]) <= 25 && /@keyframes skin-hop/.test(css), 'พระเด้งตอนเลือก ใช้เวลาไม่เกิน 250ms', hop && hop[0]);
   ok(/@media \(prefers-reduced-motion: reduce\) \{[^@]*\.skin-opt\.is-picked \.skin-img \{ animation: none; \}/.test(css), 'ปิดอนิเมชันพระเมื่อ prefers-reduced-motion');
   ok(/\.skin-opt\[aria-pressed="true"\]::after \{ content: "✓"/.test(css), 'ช่องที่เลือกมีป้ายติ๊กมุมช่อง');
-  ok(/\.skin-grid \{[^}]*grid-auto-flow: column/.test(css) && !/\.skin-rand \{[^}]*grid-column/.test(css), 'การ์ดสี + ปุ่มสุ่มสี (ช่องที่ 9) วางแถวเดียว');
+  ok(/\.skin-grid \{[^}]*grid-auto-flow: column/.test(css) && !/\.skin-rand \{[^}]*grid-column/.test(css), 'แต่ละกลุ่มวางแถวเดียว · ปุ่มสุ่มเป็นช่องท้ายของกลุ่มสุดท้าย');
   const appSrc = read('js/app.js');
   ok(/data-skin-random/.test(appSrc) && /MASCOT_SKIN_IDS\.filter\(id => id !== cur\)/.test(appSrc) && /Math\.random\(\)/.test(appSrc), 'ปุ่มสุ่มสีสุ่มจากสีที่ไม่ใช่สีปัจจุบัน');
   ok(/classList\.add\('is-picked'\)/.test(appSrc) && read('js/core.bundle.js').includes('data-skin-random'), 'เลือกสีแล้วเล่นอนิเมชัน · core.bundle.js สร้างใหม่แล้ว');
@@ -146,9 +158,12 @@ function env(local = {}) {
 // ---------- 3) รูปพระ · ลงทะเบียน · ซิงค์ ----------
 (function registry() {
   console.log('assets · sw · rules · auth · หน้าตั้งค่า');
-  IDS.forEach(id => ok(exists(logoOf(id)), `มีไฟล์รูปพระ ${logoOf(id)}`));
+  IDS.forEach(id => ok(exists(logoOf(id)), `มีไฟล์รูป ${logoOf(id)}`));
   const gen = cp.spawnSync('node', ['tools/gen-monk-logos.js', '--check'], { cwd: root, encoding: 'utf8' });
   ok(gen.status === 0, 'รูปพระตรงกับตารางสีใน tools/gen-monk-logos.js', gen.stderr);
+  const genT = cp.spawnSync('node', ['tools/gen-teacher-logos.js', '--check'], { cwd: root, encoding: 'utf8' });
+  ok(genT.status === 0, 'รูปครูตรงกับตารางสีใน tools/gen-teacher-logos.js', genT.stderr);
+  TEACHER_IDS.forEach(id => ok(!/<pattern|stroke="none"|<clipPath/.test(read(logoOf(id))) && /viewBox="0 0 200 200"/.test(read(logoOf(id))), `${id}: รูปเป็น SVG ล้วน กรอบ 200×200 ไม่มีลายจุดแบบพระ`));
   const sw = read('sw.js');
   ok(IDS.every(id => sw.includes(`'${logoOf(id)}'`)), 'sw.js แคชรูปพระครบทุกสี (ใช้ออฟไลน์ได้)');
   ok(sw.includes("'js/mascot-theme.js'"), 'sw.js แคช js/mascot-theme.js');
@@ -164,6 +179,8 @@ function env(local = {}) {
   const app = read('js/app.js');
   ok(/skin-opt/.test(app) && /setMascotSkin\(/.test(app) && /aria-pressed/.test(app), 'หน้าตั้งค่า → รูปแบบหน้าเว็บ มีการ์ดเลือกสีพระ');
   ok(read('js/core.bundle.js').includes('skin-opt'), 'core.bundle.js สร้างใหม่แล้ว (มีการ์ดสีพระ)');
+  ok(/MASCOT_GROUPS/.test(app) && /skin-group-title/.test(app) && read('js/core.bundle.js').includes('skin-group-title'), 'หน้าตั้งค่าวาดหัวข้อกลุ่ม (BuddhaRhythm · WorkRhythm) จาก MASCOT_GROUPS · core.bundle.js สร้างใหม่แล้ว');
+  ok(/skin-group-title/.test(read('css/style.css')) && /--skin-cols/.test(read('css/style.css')), 'มี CSS หัวข้อกลุ่ม + ความกว้างช่องเท่ากันทุกกลุ่ม');
 })();
 
 // ---------- 4) ชื่อกลาง: โค้ดไม่ผูกกับตัวละคร (เพิ่มคน/สัตว์ได้โดยไม่ต้องเปลี่ยนชื่ออีก) ----------

@@ -1,30 +1,46 @@
 // ==========================================================================
 // ธีมสีพระ — โหลดใน <head> ถัดจาก theme.js (ก่อนวาดหน้า กันสีวาบ)
-//   เลือกสีพระ 1 ใน 8 (โชคดี · ร่ำรวย · การงาน · ความรัก · อิสระ · ความสุข · สงบ · สุขภาพ) → ทั้งหน้าเว็บเปลี่ยนตามโทนของพระตัวนั้น ทั้งโหมดสว่างและมืด (โหมดมืด = สีเดียวกันเวอร์ชันมืด)
+//   เลือกมาสคอต 1 ใน 10 แบ่งเป็น 2 กลุ่ม → ทั้งหน้าเว็บเปลี่ยนตามโทนของตัวนั้น ทั้งโหมดสว่างและมืด (โหมดมืด = สีเดียวกันเวอร์ชันมืด)
+//     BuddhaRhythm = พระยิ้ม 8 สี (โชคดี · ร่ำรวย · การงาน · ความรัก · อิสระ · ความสุข · สงบ · สุขภาพ)
+//     WorkRhythm   = กลุ่มอาชีพ (ครูชาย · ครูหญิง) — เพิ่มอาชีพถัดไปเป็นแถวใหม่ในกลุ่มนี้
 //   ไฟล์นี้ไม่มีสีและไม่เขียน CSS: แค่ตั้ง html[data-skin="<id>"] แล้วให้ css/style.css (:root[data-skin="…"]) กำหนดตัวแปรสีเอง
-//   รูปพระ: assets/icons/logo-monk*.svg (สร้างด้วย tools/gen-monk-logos.js) · <img data-mascot-logo> ทุกตัวสลับตามสีที่เลือก · เทมเพลต JS ใช้ mascotLogoSrc()
+//   รูปพระ: assets/icons/logo-monk*.svg (สร้างด้วย tools/gen-monk-logos.js) · รูปกลุ่มอาชีพ: assets/icons/logo-<id>.svg (tools/gen-teacher-logos.js) · <img data-mascot-logo> ทุกตัวสลับตามสีที่เลือก · เทมเพลต JS ใช้ mascotLogoSrc()
 //   เก็บใน localStorage 'myscore-monk-skin' แล้วซิงค์ขึ้นบัญชี Google พร้อมโหมดสี (getAppearance / setAppearance / resetAppearance ที่ theme.js ประกาศไว้)
 //   ชื่อในโค้ดเป็นชื่อกลาง (mascot / skin) ไม่ผูกกับตัวละคร — เพิ่มตัวละครอื่น (คน · สัตว์) ได้โดยไม่ต้องเปลี่ยนชื่อ API/คลาส/ตัวแปร CSS
 //   คำว่า monk เหลือ 3 ที่ที่ตั้งใจ: (1) ชื่อไฟล์รูป logo-monk*.svg (= ตัวละครพระ ตัวอื่นจะเป็น logo-<ตัวละคร>*.svg)
 //     (2) localStorage 'myscore-monk-skin' (3) ฟิลด์ appearance.monk ใน Firestore + firestore.rules — 2 ข้อหลังคือข้อมูลที่ผู้ใช้เก็บไว้แล้ว ห้ามเปลี่ยนชื่อโดยไม่ทำ migration
-//   ธีมใหม่: เพิ่มใน SKINS ที่นี่ + css/style.css + tools/gen-monk-logos.js + firestore.rules (validAppearance) + sw.js (รูปพระ)
+//   ธีมใหม่: เพิ่มใน SKINS ที่นี่ (ใส่ group ให้ตรงกลุ่ม) + css/style.css + ตัวสร้างรูป (gen-monk-logos.js หรือ gen-teacher-logos.js) + firestore.rules (validAppearance) + sw.js (รูป)
+//   กลุ่มใหม่ = เพิ่มใน GROUPS ที่นี่ (หน้าตั้งค่าวาดหัวข้อกลุ่มจาก MASCOT_GROUPS เอง ไม่ต้องแก้ app.js)
 // ==========================================================================
 (function () {
   var KEY = 'myscore-monk-skin';
   var DEFAULT = 'lucky'; // โชคดี = สีตั้งต้นของ :root (ค่า 'default' ที่เคยเก็บไว้ถือเป็นอันเดียวกัน)
 
+  // group = กลุ่มในหน้าตั้งค่า (ดู GROUPS) · alt = คำอธิบายรูป (ไม่ใส่ = MASCOT_ALT)
+  var G_BUDDHA = 'buddharhythm', G_WORK = 'workrhythm';
   var SKINS = {
-    lucky: { label: 'โชคดี',   logo: 'assets/icons/logo-monk.svg' },
-    rich:  { label: 'ร่ำรวย',  logo: 'assets/icons/logo-monk-rich.svg' },
-    work:  { label: 'การงาน',  logo: 'assets/icons/logo-monk-work.svg' },
-    love:  { label: 'ความรัก', logo: 'assets/icons/logo-monk-love.svg' },
-    free:  { label: 'อิสระ',   logo: 'assets/icons/logo-monk-free.svg' },
-    joy:   { label: 'ความสุข', logo: 'assets/icons/logo-monk-joy.svg' },
-    peace: { label: 'สงบ',     logo: 'assets/icons/logo-monk-peace.svg' },
-    health:{ label: 'สุขภาพ',  logo: 'assets/icons/logo-monk-health.svg' }
+    lucky: { label: 'โชคดี',   group: G_BUDDHA, logo: 'assets/icons/logo-monk.svg' },
+    rich:  { label: 'ร่ำรวย',  group: G_BUDDHA, logo: 'assets/icons/logo-monk-rich.svg' },
+    work:  { label: 'การงาน',  group: G_BUDDHA, logo: 'assets/icons/logo-monk-work.svg' },
+    love:  { label: 'ความรัก', group: G_BUDDHA, logo: 'assets/icons/logo-monk-love.svg' },
+    free:  { label: 'อิสระ',   group: G_BUDDHA, logo: 'assets/icons/logo-monk-free.svg' },
+    joy:   { label: 'ความสุข', group: G_BUDDHA, logo: 'assets/icons/logo-monk-joy.svg' },
+    peace: { label: 'สงบ',     group: G_BUDDHA, logo: 'assets/icons/logo-monk-peace.svg' },
+    health:{ label: 'สุขภาพ',  group: G_BUDDHA, logo: 'assets/icons/logo-monk-health.svg' },
+    'teacher-male':   { label: 'ครูชาย',  group: G_WORK, logo: 'assets/icons/logo-teacher-male.svg',   alt: 'ครูชาย มาสคอตของระบบ' },
+    'teacher-female': { label: 'ครูหญิง', group: G_WORK, logo: 'assets/icons/logo-teacher-female.svg', alt: 'ครูหญิง มาสคอตของระบบ' }
   };
+  // ลำดับกลุ่ม = ลำดับที่แสดงในหน้าตั้งค่า · ชื่อกลุ่มเป็นชื่อชุดที่ผู้ใช้เห็น
+  var GROUPS = [
+    { id: G_BUDDHA, label: 'BuddhaRhythm' },
+    { id: G_WORK,   label: 'WorkRhythm' }
+  ];
   var SKIN_IDS = Object.keys(SKINS);
-  var MASCOT_ALT = 'พระยิ้ม มาสคอตของระบบ'; // คำอธิบายรูปมาสคอต (alt) — ตัวละครอื่นมาแทนค่านี้ที่เดียว
+  var MASCOT_ALT = 'พระยิ้ม มาสคอตของระบบ'; // คำอธิบายรูปมาสคอต (alt) ตั้งต้น — ตัวที่ไม่ใช่พระใส่ alt ของตัวเองใน SKINS
+  // กลุ่ม → รายชื่อ id ตามลำดับใน SKINS (กลุ่มที่ไม่มีสมาชิกไม่แสดง)
+  var GROUP_LIST = GROUPS.map(function (g) {
+    return { id: g.id, label: g.label, ids: SKIN_IDS.filter(function (id) { return SKINS[id].group === g.id; }) };
+  }).filter(function (g) { return g.ids.length; });
 
   function valid(id) { return typeof id === 'string' && Object.prototype.hasOwnProperty.call(SKINS, id); }
   function readSkin() {
@@ -73,7 +89,8 @@
   window.MASCOT_SKIN_IDS = SKIN_IDS;
   window.getMascotSkin = readSkin;
   window.mascotLogoSrc = logoSrc;
-  window.mascotAltText = function () { return MASCOT_ALT; };
+  window.MASCOT_GROUPS = GROUP_LIST;
+  window.mascotAltText = function (id) { var k = valid(id) ? id : readSkin(); return SKINS[k].alt || MASCOT_ALT; }; // ของสีที่เลือก/ที่ระบุ
   window.setMascotSkin = function (id) { // ผู้ใช้เลือกเอง → บันทึก + แจ้ง js/auth.js ให้ซิงค์ขึ้นบัญชี
     if (!valid(id)) return false;
     writeSkin(id);
