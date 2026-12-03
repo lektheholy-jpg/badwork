@@ -163,7 +163,7 @@ function renderRoute(route) {
 // ---------- เกี่ยวกับ (บนสุดของหน้าตั้งค่า): เวอร์ชันเว็บ · ผู้สร้าง ----------
 // version รูปแบบ v<รุ่นใหญ่>.<ฟีเจอร์>.<วันเวลา> เช่น v1.15.26OC201912 — **ห้ามแก้มือ**
 //   npm run build:version (รวมใน npm run build) เขียนให้ทั้งตรงนี้และ VERSION ใน sw.js · รายละเอียดดู tools/version.js
-const APP_INFO = { version: 'v1.15.26DE031108', creator: 'lektheholy', email: 'lektheholy@gmail.com' };
+const APP_INFO = { version: 'v1.15.26DE031119', creator: 'lektheholy', email: 'lektheholy@gmail.com' };
 
 function aboutHtml() {
   const a = APP_INFO;
@@ -186,11 +186,13 @@ const SETTINGS_TABS = [['look', 'รูปแบบหน้าเว็บ'], [
 function monkSkinCardHtml() {
   if (typeof MONK_SKIN_IDS === 'undefined' || !MONK_SKIN_IDS.length) return '';
   const opts = MONK_SKIN_IDS.map(id => `<button type="button" class="monk-skin-opt" data-monk-skin="${id}" aria-pressed="false"><span class="monk-skin-sw"><img class="monk-skin-img" src="${MONK_SKINS[id].logo}" alt="" width="52" height="52"></span><span class="monk-skin-label">${MONK_SKINS[id].label}</span></button>`).join('');
+  const dice = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="4"/><circle cx="8.5" cy="8.5" r="1" fill="currentColor"/><circle cx="15.5" cy="8.5" r="1" fill="currentColor"/><circle cx="12" cy="12" r="1" fill="currentColor"/><circle cx="8.5" cy="15.5" r="1" fill="currentColor"/><circle cx="15.5" cy="15.5" r="1" fill="currentColor"/></svg>';
+  const rand = `<button type="button" class="monk-skin-rand" data-monk-random>${dice}<span>สุ่มสี</span></button>`;
   return `
     <div class="card card-pad set-monk">
       <h2 class="card-title">สีพระ</h2>
       <div class="u-note">เลือกสีพระ สีของทั้งแอปจะเปลี่ยนตามโทนนั้น ใช้ได้ทั้งโหมดสว่างและโหมดมืด</div>
-      <div class="monk-skin-grid" role="group" aria-label="สีพระ">${opts}</div>
+      <div class="monk-skin-grid" role="group" aria-label="สีพระ">${opts}${rand}</div>
     </div>`;
 }
 
@@ -326,10 +328,27 @@ function bindSettingsLook(root) {
     const cur = typeof getMonkSkin === 'function' ? getMonkSkin() : null;
     root.querySelectorAll('.monk-skin-opt[data-monk-skin]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.monkSkin === cur)));
   };
-  root.querySelectorAll('.monk-skin-opt[data-monk-skin]').forEach(b => b.addEventListener('click', () => {
-    setMonkSkin(b.dataset.monkSkin);
+  // เลือกสี: บันทึก + ซิงค์ปุ่ม + พระเด้งยิ้ม (.is-picked เล่นอนิเมชัน 220ms · ปิดเองเมื่อ reduced-motion)
+  const pickMonk = (id) => {
+    setMonkSkin(id);
     syncMonkButtons();
-  }));
+    const b = root.querySelector(`.monk-skin-opt[data-monk-skin="${id}"]`);
+    if (!b) return;
+    b.classList.remove('is-picked');
+    void b.offsetWidth; // รีสตาร์ทอนิเมชันเมื่อกดซ้ำ
+    b.classList.add('is-picked');
+    b.addEventListener('animationend', () => b.classList.remove('is-picked'), { once: true });
+  };
+  root.querySelectorAll('.monk-skin-opt[data-monk-skin]').forEach(b => b.addEventListener('click', () => pickMonk(b.dataset.monkSkin)));
+  const randBtn = root.querySelector('[data-monk-random]');
+  if (randBtn) randBtn.addEventListener('click', () => { // สุ่มจากสีที่ยังไม่ได้ใช้อยู่
+    const cur = getMonkSkin();
+    const pool = MONK_SKIN_IDS.filter(id => id !== cur);
+    if (!pool.length) return;
+    const id = pool[Math.floor(Math.random() * pool.length)];
+    pickMonk(id);
+    showToast(`สุ่มได้ “${MONK_SKINS[id].label}”`);
+  });
   syncMonkButtons();
   initNavPill(root.querySelector('.theme-seg[aria-label="ธีม"]'), '.theme-opt', 'seg-pill', { activeSel: '[aria-pressed="true"]', watch: true });
 }

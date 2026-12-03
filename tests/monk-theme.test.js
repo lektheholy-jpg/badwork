@@ -130,6 +130,15 @@ function env(local = {}) {
     ok(m && Object.keys(want).every(k => (pv[k] || '').toUpperCase() === want[k].toUpperCase()), `${id}: ช่องตัวอย่างสีในหน้าตั้งค่าตรงกับสีธีม (สว่าง/มืด)`, pv);
   });
   ok(/monk-skin-sw/.test(read('js/app.js')), 'การ์ดสีพระใช้ช่องตัวอย่างครึ่งสว่าง/ครึ่งมืด (.monk-skin-sw)');
+  // พระเด้งตอนเลือก · ป้ายติ๊ก · ปุ่มสุ่มสี
+  const hop = css.match(/\.monk-skin-opt\.is-picked \.monk-skin-img \{[^}]*animation:[^;}]*\.(\d+)s/);
+  ok(hop && Number(hop[1]) <= 25 && /@keyframes monk-skin-hop/.test(css), 'พระเด้งตอนเลือก ใช้เวลาไม่เกิน 250ms', hop && hop[0]);
+  ok(/@media \(prefers-reduced-motion: reduce\) \{[^@]*\.monk-skin-opt\.is-picked \.monk-skin-img \{ animation: none; \}/.test(css), 'ปิดอนิเมชันพระเมื่อ prefers-reduced-motion');
+  ok(/\.monk-skin-opt\[aria-pressed="true"\]::after \{ content: "✓"/.test(css), 'ช่องที่เลือกมีป้ายติ๊กมุมช่อง');
+  ok(/\.monk-skin-rand \{[^}]*grid-column: 1 \/ -1/.test(css), 'ปุ่มสุ่มสีเป็นช่องเต็มแถวท้ายกริด');
+  const appSrc = read('js/app.js');
+  ok(/data-monk-random/.test(appSrc) && /MONK_SKIN_IDS\.filter\(id => id !== cur\)/.test(appSrc) && /Math\.random\(\)/.test(appSrc), 'ปุ่มสุ่มสีสุ่มจากสีที่ไม่ใช่สีปัจจุบัน');
+  ok(/classList\.add\('is-picked'\)/.test(appSrc) && read('js/core.bundle.js').includes('data-monk-random'), 'เลือกสีแล้วเล่นอนิเมชัน · core.bundle.js สร้างใหม่แล้ว');
   ok(/\.monk-skin-opt\[aria-pressed="true"\]/.test(css) && /\.monk-skin-grid/.test(css), 'มี CSS ของตัวเลือกสีพระที่หน้าตั้งค่า');
   ok(!/monk-skin/.test(read('css/monk-scroll.css')), 'CSS ตัวเลือกสีพระอยู่ที่ style.css ที่เดียว (ไม่ซ้ำใน monk-scroll.css)');
 })();
