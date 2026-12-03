@@ -53,7 +53,7 @@ var Bt=Object.defineProperty,Nt=Object.defineProperties;var Pt=Object.getOwnProp
         </div>
       </header>
       <div class="hero-sky">
-        <svg class="hero-wv" viewBox="0 0 400 100" preserveAspectRatio="none" aria-hidden="true"><path class="hero-wv-f" d="M0 52C90 34 170 66 260 50S350 40 400 46V100H0Z"/></svg>
+        <i class="hero-cloud a"></i><i class="hero-cloud b"></i><i class="hero-bank back"></i><i class="hero-bank"></i><i class="hero-spark s1"></i><i class="hero-spark s2"></i><i class="hero-spark s3"></i><i class="hero-spark s4"></i>
         <div class="hero-say" id="hero-say">${escapeHtml(n)}</div>
         <div class="hero-bbs" id="hero-bbs">${heroBubblesHtml(s)}</div>
         <div class="hero-mascot"><img src="${mascotLogo()}" alt="${mascotAlt()}" width="97" height="97" data-mascot-logo></div>
