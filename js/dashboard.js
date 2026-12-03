@@ -282,7 +282,7 @@ function buildHeroHtml(sectionCards, tt) {
         </div>
       </header>
       <div class="hero-sky">
-        <div class="hero-cl c1"></div><div class="hero-cl c2"></div><div class="hero-cl c3"></div>
+        <i class="hero-puff a"></i><i class="hero-puff b"></i><i class="hero-puff c"></i><svg class="hero-wv" viewBox="0 0 400 100" preserveAspectRatio="none" aria-hidden="true"><path class="hero-wv-b" d="M0 40C70 18 150 52 230 32S340 20 400 36V100H0Z"/><path class="hero-wv-f" d="M0 62C90 46 170 74 260 58S350 50 400 56V100H0Z"/></svg>
         <div class="hero-say" id="hero-say">${escapeHtml(say)}</div>
         <div class="hero-bbs" id="hero-bbs">${heroBubblesHtml(picks)}</div>
         <div class="hero-mascot"><img src="${mascotLogo()}" alt="${mascotAlt()}" width="97" height="97" data-mascot-logo></div>
