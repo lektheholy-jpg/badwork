@@ -78,13 +78,11 @@
   transition: opacity .35s ease;
 }
 #auth-loading.leaving { opacity: 0; pointer-events: none; }
-/* มาสคอตแมว (พื้นหลังโปร่งใส) เด้งเบาๆ แทนโลโก้วงกลมสีขาว */
-#auth-loading .al-cat {
+/* มาสคอตพระ (พื้นหลังโปร่งใส · สีตามธีมที่เลือก ผ่าน data-mascot-logo) เด้งเบาๆ */
+#auth-loading .al-mascot {
   width: 84px; height: auto; display: block; transform-origin: 50% 100%;
   animation: al-pop .5s cubic-bezier(.2,.9,.3,1.3) both, al-bob 1.3s ease-in-out .5s infinite;
 }
-/* โหมดมืด: เส้นแมวเป็นสีดำ จึงกลับสีให้เห็นชัดบนพื้นเข้ม */
-:root[data-theme="dark"] #auth-loading .al-cat { filter: invert(1); }
 #auth-loading .al-name {
   font: 700 1.25rem/1.2 var(--font-head, system-ui, sans-serif); letter-spacing: 0;
   animation: al-fade .5s ease .15s both;
@@ -101,7 +99,7 @@
 @keyframes al-fade { from { opacity: 0; } to { opacity: 1; } }
 @keyframes al-dot  { 0%, 100% { opacity: .3; transform: translateY(0); } 50% { opacity: 1; transform: translateY(-4px); } }
 @media (prefers-reduced-motion: reduce) {
-  #auth-loading .al-cat, #auth-loading .al-name, #auth-loading .al-dots, #auth-loading .al-dots i { animation: none; }
+  #auth-loading .al-mascot, #auth-loading .al-name, #auth-loading .al-dots, #auth-loading .al-dots i { animation: none; }
   #auth-loading .al-dots i { opacity: .6; }
 }
 </style>
@@ -109,7 +107,7 @@
 <body>
 <!-- Loading screen: แสดงระหว่าง Firebase ตรวจสอบ session — ถูกลบโดย auth.js -->
 <div id="auth-loading" role="status" aria-label="กำลังโหลด">
-  <img class="al-cat" src="assets/head-cat-still.webp" width="84" height="117" alt="">
+  <img class="al-mascot" src="assets/icons/logo-monk.svg" width="84" height="84" alt="" data-mascot-logo>
   <div class="al-name">Teacher Rhythm</div>
   <div class="al-dots" aria-hidden="true"><i></i><i></i><i></i></div>
 </div>

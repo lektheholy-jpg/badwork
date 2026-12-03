@@ -1237,7 +1237,7 @@ async function syEnsure(container, course) {
 
 // แท็บ "Course Syllabus" (ฟอร์ม) ของแม่แบบวิชา — nav = { score() } พาไปแท็บโครงสร้างคะแนน (การสลับไปแท็บตัวอย่างใช้แถบแท็บของหน้า เหมือนคำอธิบายรายวิชา)
 async function renderSyllabusTab(container, course, nav) {
-  showLoading('cat-sm', container);
+  showLoading('mascot-sm', container);
   if (!(await syEnsure(container, course))) return;
   SY.nav = nav || {};
   syShowForm(container);
@@ -1245,7 +1245,7 @@ async function renderSyllabusTab(container, course, nav) {
 
 // แท็บ "ตัวอย่าง Course Syllabus" — ร่างที่พิมพ์ค้างถ้ามี ไม่งั้นที่บันทึกไว้ · onEdit() = ปุ่ม "แก้ไข" พากลับแท็บฟอร์ม
 async function renderSyllabusPreviewTab(container, course, onEdit) {
-  showLoading('cat-sm', container);
+  showLoading('mascot-sm', container);
   if (!(await syEnsure(container, course))) return;
   const fromDraft = !!(SY.draft && _syDirty);
   syShowPreview(container, syModel(course, SY.struct, syCurrent(), SY.desc, syCtx()), fromDraft, onEdit);

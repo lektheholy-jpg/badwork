@@ -90,7 +90,7 @@ function playViewEnter() {
 // กดเปิดหน้าที่ต้องรอข้อมูลก่อนวาด (เช่น เปิดรายวิชา): หน้าเดิมจางลงทันที แล้ว playViewEnter จะถอดออกเมื่อหน้าใหม่มา
 function markViewPending() {
   AppState.enterNext = true; // renderCourseShell เห็นแล้วจะเฟดเข้าตอนหน้าใหม่มาถึง
-  showLoading('cat');        // หน้าเดิมจางทันที ถ้ารอเกิน 180ms น้องแมวจะขึ้นแทน
+  showLoading('mascot');        // หน้าเดิมจางทันที ถ้ารอเกิน 180ms มาสคอตจะขึ้นแทน
 }
 document.getElementById('view')?.addEventListener('animationend', e => {
   if (e.target === e.currentTarget) e.currentTarget.classList.remove(...VIEW_ENTER_CLASSES);
@@ -117,7 +117,7 @@ function navigate(route) {
 
   // โหลดสคริปต์ของหน้านั้นครั้งแรก — ถ้าผู้ใช้เปลี่ยนหน้าไปก่อนโหลดเสร็จ ไม่ต้องวาดทับ
   const view = document.getElementById('view');
-  if (view) showLoading('cat');
+  if (view) showLoading('mascot');
   loadModules(mod).then(() => {
     if (AppState.currentRoute !== route) return;
     if (paTab) docSystem('pa').state.nextTab = paTab;
@@ -163,7 +163,7 @@ function renderRoute(route) {
 // ---------- เกี่ยวกับ (บนสุดของหน้าตั้งค่า): เวอร์ชันเว็บ · ผู้สร้าง ----------
 // version รูปแบบ v<รุ่นใหญ่>.<ฟีเจอร์>.<วันเวลา> เช่น v1.15.26OC201912 — **ห้ามแก้มือ**
 //   npm run build:version (รวมใน npm run build) เขียนให้ทั้งตรงนี้และ VERSION ใน sw.js · รายละเอียดดู tools/version.js
-const APP_INFO = { version: 'v1.15.26DE031307', creator: 'lektheholy', email: 'lektheholy@gmail.com' };
+const APP_INFO = { version: 'v1.15.26DE031319', creator: 'lektheholy', email: 'lektheholy@gmail.com' };
 
 function aboutHtml() {
   const a = APP_INFO;

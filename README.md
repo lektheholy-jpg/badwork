@@ -120,7 +120,7 @@ js/vendor/            xlsx.mini.min.js (โหลดเมื่อนำเข�
 tools/                check-inline.js · check-css.js · check-sw.js · gen-monk-logos.js (สร้างรูปพระแต่ละสี)
 tests/                *.test.js ตามสคริปต์ใน package.json (score-logic · sw · timetable-term/-scope · records · pa-config · worker · privacy · nav-history · course-cache · idp-list · idp-ai · doc-print · doc-preview) + pa-golden.json (ค่าอ้างอิงของ pa-config.test.js)
 manifest.json         PWA manifest
-assets/               fonts/ (Sarabun) · icons/ (favicon · PWA · logo-128.webp) · head-cat*.webp
+assets/               fonts/ (Sarabun) · icons/ (favicon · PWA · logo-128.webp · logo-monk*.svg)
 worker/worker.js      Cloudflare Worker: พร็อกซี Gemini (ตรวจ Firebase token · email_verified · rate limit ต่อ uid) — ไม่ใช่ส่วนของแอปหน้าเว็บ ไม่อยู่ใน PRECACHE
 worker/wrangler.toml  ค่า deploy ของ Worker (ALLOWED_ORIGINS · RATE_LIMITER · ตัวเลือกคุมค่าใช้จ่าย: ALLOWED_EMAIL_DOMAINS · DAILY_LIMIT_* · QUOTA)
 firestore.rules       กฎความปลอดภัย (Firestore)

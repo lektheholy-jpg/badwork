@@ -262,7 +262,7 @@ async function initNotesBoard(root) {
 
   initNavPill(scopeEl, '[data-s]', 'seg-pill', { activeSel: '[aria-pressed="true"]', watch: true });
   initNavPill(filterEl, '[data-f]', 'seg-pill', { activeSel: '[aria-pressed="true"]', watch: true });
-  showLoading('cat-sm', boardEl);
+  showLoading('mascot-sm', boardEl);
   try {
     notes = await noteLoadAll(week, todayKey);
   } catch (err) {

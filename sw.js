@@ -16,7 +16,7 @@
 // ตัวหน้าเว็บ (js/pwa.js) จะแจ้ง "มีเวอร์ชันใหม่" ให้กดอัปเดตเอง ไม่รีโหลดกลางคันตอนครูกำลังกรอกคะแนน
 // ==========================================================================
 
-const VERSION = 'v1.15.26DE031307';
+const VERSION = 'v1.15.26DE031319';
 const CORE = `myscore-core-${VERSION}`; // ไฟล์แอป (เปลี่ยนเวอร์ชัน = ทิ้งของเก่า)
 const RUNTIME = 'myscore-rt';           // รูป/ไฟล์ที่แคชตอนใช้งาน (คงอยู่ข้ามเวอร์ชัน)
 
@@ -89,8 +89,6 @@ const PRECACHE = [
   'assets/icons/favicon-32x32.png',
   'assets/icons/favicon-16x16.png',
   'assets/icons/favicon.ico',
-  'assets/head-cat-still.webp',
-  'assets/head-cat-sm.webp',
   // ฟอนต์สำรองสำหรับพิมพ์ PA 1 (Sarabun, OFL)
   'assets/fonts/sarabun-thai-400-normal.woff2',
   'assets/fonts/sarabun-thai-700-normal.woff2',

@@ -373,7 +373,7 @@ async function renderCourseDescTab(container, course) {
     if (container.isConnected) cdShowForm(container, course, draft);
     return;
   }
-  showLoading('cat-sm', container);
+  showLoading('mascot-sm', container);
   cdDiscardDraft();
   _cdDraftId = course.id;
   const [data] = await Promise.all([cdLoad(container, course), cdLoadAi()]);
@@ -398,7 +398,7 @@ async function renderCourseDescPreviewTab(container, course, onEdit) {
   const draft = cdDraftFor(course);
   let data = draft;
   if (!data) {
-    showLoading('cat-sm', container);
+    showLoading('mascot-sm', container);
     data = await cdLoad(container, course);
     if (!data) return;
   }

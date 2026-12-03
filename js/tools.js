@@ -75,7 +75,7 @@ async function toolsLoadStudents(roomKey) {
 
 async function renderToolsPage() {
   const view = document.getElementById('view');
-  showLoading('cat');
+  showLoading('mascot');
   let rooms = [];
   try { rooms = await toolsLoadRooms(); } catch (err) { console.error(err); }
 

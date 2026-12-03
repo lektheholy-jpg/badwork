@@ -154,7 +154,7 @@ function env(local = {}) {
   ok(sw.includes("'js/mascot-theme.js'"), 'sw.js แคช js/mascot-theme.js');
   const idx = read('index.html');
   ok(/<script src="js\/theme\.js"><\/script>\s*<script src="js\/mascot-theme\.js"><\/script>/.test(idx), 'index.html โหลด mascot-theme.js ต่อจาก theme.js ใน <head>');
-  ok((idx.match(/<img[^>]*logo-monk\.svg[^>]*data-mascot-logo/g) || []).length === 2, 'โลโก้ในหน้าเข้าสู่ระบบและเมนูข้างสลับตามสีพระ');
+  ok((idx.match(/<img[^>]*logo-monk\.svg[^>]*data-mascot-logo/g) || []).length === 3, 'โลโก้ในหน้าจอโหลดแรก หน้าเข้าสู่ระบบ และเมนูข้างสลับตามสีพระ');
   ok(/mascotLogo\(\)/.test(read('js/dashboard.js')) && /data-mascot-logo/.test(read('js/dashboard.js')), 'พระในหน้าแรก (hero) สลับตามสีพระ');
   ok(/mascotLogo\(\)/.test(read('js/app.js')) && /tab-mid-img[^`]*data-mascot-logo/.test(read('js/app.js')), 'ปุ่มพระกลางเมนูล่างสลับตามสีพระ');
   ok(!/src="assets\/icons\/logo-monk\.svg"/.test(read('js/dashboard.js') + read('js/app.js')), 'ไม่มีที่ใดฝังรูปพระสีเดียวในเทมเพลต JS');
@@ -181,6 +181,20 @@ function env(local = {}) {
   ok(bad.length === 0, 'ไม่มีชื่อ/คลาส/ตัวแปรที่ผูกกับตัวละครหลงเหลือ (ยกเว้นคีย์ข้อมูลและชื่อไฟล์รูปพระ)', bad);
   ok(!leak.test(strip(read('js/core.bundle.js'))), 'core.bundle.js ไม่มีชื่อเดิมหลงเหลือ');
   ok(!/hero-cat|--cat\b/.test(read('css/style.css') + read('js/dashboard.js') + read('css/mascot-scroll.css')), 'hero ใช้ชื่อ hero-mascot / --mascot-size (ไม่ใช่ cat)');
+})();
+
+// ---------- 5) ตัวโหลด/หน้าจอโหลด: ใช้มาสคอตตามธีม (ไม่ใช่แมว) ----------
+(function loaders() {
+  console.log('loaders');
+  const idx = read('index.html'), utils = read('js/utils.js'), css = read('css/style.css');
+  ok(/<img[^>]*class="al-mascot"[^>]*data-mascot-logo/.test(idx), 'หน้าจอโหลดแรก: รูปพระติด data-mascot-logo (สลับตามสีธีม)');
+  ok(!/filter:\s*invert/.test(idx), 'หน้าจอโหลดแรก: ไม่กลับสีรูป (พระมีสีของตัวเอง ทั้งโหมดสว่าง/มืด)');
+  ok(/class="loader-mascot"[^`]*\$\{mascotLogo\(\)\}[^`]*data-mascot-logo/.test(utils), 'showLoading: วาดพระด้วย mascotLogo() + data-mascot-logo (ไม่ฝังรูปตายตัว)');
+  ok(/kind === 'mascot-sm'/.test(utils) && /\.loader-sm \.loader-mascot/.test(css), 'ชนิด mascot-sm ใช้ขนาดเล็กตามเดิม');
+  const callers = fs.readdirSync(path.join(root, 'js')).filter(f => f.endsWith('.js') && f !== 'core.bundle.js').map(f => read('js/' + f)).join('\n');
+  ok(!/showLoading\('cat/.test(callers), 'ไม่มีหน้าไหนเรียกตัวโหลดชนิด cat/cat-sm แล้ว');
+  ok(!/head-cat|loader-cat|al-cat/.test(idx + utils + css + read('sw.js') + read('js/core.bundle.js')), 'ไม่มีรูป/คลาสแมวเหลือในโค้ดและแคช');
+  ok(/\.loader-mascot[^}]*animation: loader-bob/.test(css) && /\.loader, \.loader-mascot, \.loader-dots i/.test(css), 'พระโยกหัวเหมือนเดิม และปิดอนิเมชันเมื่อผู้ใช้ตั้งลดการเคลื่อนไหว');
 })();
 
 console.log(`\n${pass} ผ่าน · ${fail} ไม่ผ่าน`);

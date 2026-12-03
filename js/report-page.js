@@ -171,7 +171,7 @@ async function loadReportDocStatus(key, termCourses) {
 
 async function renderReportPage() {
   const view = document.getElementById('view');
-  showLoading('cat');
+  showLoading('mascot');
 
   // โหลดครั้งเดียว (รวมเกรดรายห้อง) แล้วสลับภาคเรียนจากข้อมูลในหน่วยความจำ ไม่ต้องโหลดซ้ำ
   const { courses, sectionCards } = await loadCoursesWithGrades(); // เฉพาะวิชาที่ยังเปิดใช้งาน

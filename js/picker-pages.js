@@ -16,7 +16,7 @@ async function loadAllCoursesForStructure() {
 
 async function renderStructurePage() {
   const view = document.getElementById('view');
-  showLoading(AppState.structureEditingTemplateId ? 'cat' : 'list'); // หน้ารายการวิชา = โครงแถว · หน้าแก้โครงสร้าง = น้องแมว
+  showLoading(AppState.structureEditingTemplateId ? 'mascot' : 'list'); // หน้ารายการวิชา = โครงแถว · หน้าแก้โครงสร้าง = มาสคอต
 
   if (AppState.structureEditingTemplateId) {
     return renderStructureEditor(view, AppState.structureEditingTemplateId);
@@ -178,7 +178,7 @@ async function renderStructureEditor(view, templateId) {
     const pane = document.createElement('div');
     body.replaceChildren(pane);
     if (SYLL_TABS.includes(tab)) { // Course Syllabus: ฟอร์ม + แท็บตัวอย่างแยกกัน (js/syllabus.js) · เข้ากลุ่มทีไรโหลดใหม่ เว้นแต่มีร่างค้าง
-      showLoading('cat-sm', pane);
+      showLoading('mascot-sm', pane);
       try { await loadModules(LAZY_BUNDLES.syll); } catch (err) {
         if (pane.isConnected) pane.innerHTML = `<div class="card"><div class="empty-state">${escapeHtml(err.message)}</div></div>`;
         return;
@@ -188,7 +188,7 @@ async function renderStructureEditor(view, templateId) {
       if (tab === 'syll') await renderSyllabusTab(pane, tpl, { score: go('score') });
       else await renderSyllabusPreviewTab(pane, tpl, go('syll'));
     } else if (DESC_TABS.includes(tab)) {
-      showLoading('cat-sm', pane);
+      showLoading('mascot-sm', pane);
       try { await loadModules(LAZY_BUNDLES.cdesc); } catch (err) {
         if (pane.isConnected) pane.innerHTML = `<div class="card"><div class="empty-state">${escapeHtml(err.message)}</div></div>`;
         return;
@@ -294,7 +294,7 @@ function scoresSubjectBlockHtml({ course, sections }) {
 
 async function renderScoresPage() {
   const view = document.getElementById('view');
-  showLoading(AppState.scoresPageCourseId && AppState.scoresPageSectionId ? 'cat' : 'list'); // ยังไม่เลือกวิชา/ห้อง = การ์ดเลือกวิชา → โครงแถว
+  showLoading(AppState.scoresPageCourseId && AppState.scoresPageSectionId ? 'mascot' : 'list'); // ยังไม่เลือกวิชา/ห้อง = การ์ดเลือกวิชา → โครงแถว
 
   const selCourseId = AppState.scoresPageCourseId;
   const selSectionId = AppState.scoresPageSectionId;

@@ -806,11 +806,11 @@ function courseColor(c) {
 
 // ==========================================================================
 // ตัวโหลด (แทนข้อความ "กำลังโหลด...")
-//   showLoading('list' | 'dash' | 'cat' | 'cat-sm', target = #view)
+//   showLoading('list' | 'dash' | 'mascot' | 'mascot-sm', target = #view)
 //   - รอ 180ms ก่อนค่อยแสดง: ถ้าข้อมูลมาเร็วกว่านั้นจะไม่เห็นตัวโหลดเลย (ไม่แฟลช)
 //   - ระหว่างรอ หน้าเดิมค้างอยู่ (#view จางลงเล็กน้อย) ไม่ถูกลบทิ้งทันที
 //   - ถ้าเนื้อหาจริงถูกวาดทับไปแล้ว (firstChild เปลี่ยน) จะไม่เขียนตัวโหลดทับ
-//   list = โครงรายการวิชา · dash = โครงหน้าแรก · cat = น้องแมวโยกหัว · cat-sm = แบบเล็กสำหรับแท็บในวิชา
+//   list = โครงรายการวิชา · dash = โครงหน้าแรก · mascot = มาสคอตพระโยกหัว (สีตามธีมที่เลือก) · mascot-sm = แบบเล็กสำหรับแท็บในวิชา
 // ==========================================================================
 const LOAD_DELAY_MS = 180;
 const _loadTimers = new WeakMap();
@@ -825,8 +825,8 @@ function loaderHtml(kind) {
       + '<div class="sk-grid"><i class="sk sk-card"></i><i class="sk sk-card"></i></div>'
       + '<div class="sk-grid"><i class="sk sk-card sk-card-lg"></i><i class="sk sk-card sk-card-lg"></i></div></div>';
   }
-  return `<div class="loader${kind === 'cat-sm' ? ' loader-sm' : ''}" role="status" aria-live="polite">`
-    + '<img class="loader-cat" src="assets/head-cat-still.webp" width="84" height="117" alt="" decoding="async">'
+  return `<div class="loader${kind === 'mascot-sm' ? ' loader-sm' : ''}" role="status" aria-live="polite">`
+    + `<img class="loader-mascot" src="${mascotLogo()}" width="84" height="84" alt="" decoding="async" data-mascot-logo>`
     + '<div>กำลังโหลด<span class="loader-dots" aria-hidden="true"><i></i><i></i><i></i></span></div></div>';
 }
 
@@ -835,7 +835,7 @@ function clearLoading(target) {
   if (t) { clearTimeout(t); _loadTimers.delete(target); }
 }
 
-function showLoading(kind = 'cat', target = document.getElementById('view')) {
+function showLoading(kind = 'mascot', target = document.getElementById('view')) {
   if (!target) return;
   clearLoading(target);
   const isView = target.id === 'view';

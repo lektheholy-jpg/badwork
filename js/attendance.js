@@ -114,7 +114,7 @@ const ckPct = (n) => (n === null ? '-' : String(n).replace(/\.00$/, ''));
 
 // ---------- หน้าจอ ----------
 async function renderAttendanceTab(container, course, section) {
-  showLoading('cat-sm', container);
+  showLoading('mascot-sm', container);
   const uid = AppState.user.uid;
   const secBase = sectionRef(uid, course.id, section.id);
   const courseBase = db.collection('users').doc(uid).collection('courses').doc(course.id);

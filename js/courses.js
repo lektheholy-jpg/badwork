@@ -791,13 +791,13 @@ async function renderCourseShellInner() {
   else if (AppState.currentTab === 'scores') { await renderScoresTab(body, course, section); enterBody(); }
   else if (AppState.currentTab === 'attendance') {
     // attendance.js โหลดครั้งแรกที่เปิดแท็บนี้ — ถ้าผู้ใช้สลับแท็บก่อนโหลดเสร็จ ไม่ต้องวาดทับ
-    showLoading('cat-sm', body);
+    showLoading('mascot-sm', body);
     try { await loadModule('attendance'); } catch (err) { body.innerHTML = `<div class="card"><div class="empty-state">${escapeHtml(err.message)}</div></div>`; return; }
     if (AppState.currentTab === 'attendance' && body.isConnected) { await renderAttendanceTab(body, course, section); enterBody(); }
   }
   else if (AppState.currentTab === 'report') {
     // report.js โหลดครั้งแรกที่เปิดแท็บนี้ — ถ้าผู้ใช้สลับแท็บ/ออกจากหน้าก่อนโหลดเสร็จ ไม่ต้องวาดทับ
-    showLoading('cat-sm', body);
+    showLoading('mascot-sm', body);
     try { await loadModule('report'); } catch (err) { body.innerHTML = `<div class="card"><div class="empty-state">${escapeHtml(err.message)}</div></div>`; return; }
     if (AppState.currentTab === 'report' && body.isConnected) { await renderReportTab(body, course, section); enterBody(); }
   }
@@ -1040,7 +1040,7 @@ function confirmDeleteCourse(course, onDone) {
 }
 
 async function renderCourseOverview(container, course, sections) {
-  showLoading('cat-sm', container);
+  showLoading('mascot-sm', container);
   const uid = AppState.user.uid;
   const base = db.collection('users').doc(uid).collection('courses').doc(course.id);
 

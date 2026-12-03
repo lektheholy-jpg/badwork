@@ -5,7 +5,7 @@
 // ==========================================================================
 
 async function renderScoresTab(container, course, section) {
-  showLoading('cat-sm', container);
+  showLoading('mascot-sm', container);
   const uid = AppState.user.uid;
   const courseBase = db.collection('users').doc(uid).collection('courses').doc(course.id);
   const secBase = sectionRef(uid, course.id, section.id);
@@ -162,7 +162,7 @@ async function renderScoresWithMode(container, course, section) {
     renderScoresWithMode(container, course, section);
   }));
   if (mode === 'scores') { await renderScoresTab(body, course, section); return; }
-  showLoading('cat-sm', body);
+  showLoading('mascot-sm', body);
   try { await loadModule('attendance'); } catch (err) { body.innerHTML = `<div class="card"><div class="empty-state">${escapeHtml(err.message)}</div></div>`; return; }
   if (!body.isConnected || AppState.scoresMode !== 'attendance') return;
   await renderAttendanceTab(body, course, section);

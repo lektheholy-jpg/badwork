@@ -155,7 +155,7 @@ function courseBaseRef(course) {
 // opts.readOnly = true → แสดงอย่างเดียว (หน้ารายวิชาของฉัน): แก้โครงสร้างได้เฉพาะที่หน้า "ตั้งค่าโครงสร้างวิชา" (แม่แบบวิชา)
 async function renderStructureTab(container, course, opts = {}) {
   const ro = !!opts.readOnly;
-  showLoading('cat-sm', container);
+  showLoading('mascot-sm', container);
   const courseRef = courseBaseRef(course);
   const colRef = courseRef.collection('assessments');
   const structRef = courseRef.collection('settings').doc('structure');
