@@ -1965,11 +1965,11 @@ button.brand:hover .mark { transform: rotate(-6deg) scale(1.04); }
 /* เมฆก้อนฟู: แนวเมฆล่าง 2 ชั้น + เมฆมุมจอ + ประกายดาว — วาดเป็น <svg> ฝังในหน้า (js/dashboard.js) ไม่ใช้ CSS mask: บน Android บางรุ่น mask + SVG data-URI ซ้ำแนวนอนใต้กรอบ overflow/border-radius เรนเดอร์เป็นแถบดำ · จำนวนก้อนคงที่ทุกขนาดจอ (viewBox ยืดตามความกว้าง) จอใหญ่จึงได้ก้อนใหญ่ ไม่ถี่ · สีมาจาก --card / --sky1 / --sky2 ตามธีมเอง (ชั้นหลังผสมแบบทึบ ไม่ใช้ความโปร่งแสง กันสีขุ่น) */
 .hero-bank { position: absolute; z-index: 1; left: -4%; bottom: -3%; display: block; width: 108%; overflow: visible; filter: drop-shadow(0 -5px 9px color-mix(in srgb, var(--sky1) 45%, transparent)); }
 .hero-bank g { fill: var(--card); }
-.hero-bank.l1 { z-index: 0; height: clamp(130px, 19cqi, 300px); }
+.hero-bank.l1 { z-index: 0; height: clamp(130px, 16cqi, 300px); }
 .hero-bank.l1 g { fill: color-mix(in srgb, var(--card) 45%, var(--sky2)); }
-.hero-bank.l2 { height: clamp(108px, 15.5cqi, 250px); }
+.hero-bank.l2 { height: clamp(108px, 12.5cqi, 250px); }
 .hero-bank.l2 g { fill: color-mix(in srgb, var(--card) 75%, var(--sky2)); }
-.hero-bank.l3 { height: clamp(84px, 12cqi, 200px); }
+.hero-bank.l3 { height: clamp(84px, 9.5cqi, 200px); }
 .hero-spark { position: absolute; z-index: 0; width: clamp(10px, 1.1cqi, 20px); aspect-ratio: 1; background: var(--card); clip-path: polygon(50% 0, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0 50%, 38% 38%); }
 .hero-spark.s1 { left: 30%; top: 12%; }
 .hero-spark.s2 { left: 48%; top: 30%; width: clamp(7px, .8cqi, 14px); }

@@ -207,8 +207,8 @@ function ttPushItems(tt) {
   }).filter(Boolean);
 }
 // ซิงก์ซ้ำข้อมูลเดิมไม่มีประโยชน์ แต่เสียโควตาเขียน KV ของ Worker (แผนฟรี 1,000 ครั้ง/วัน ใช้ร่วมกับ cron) → จำ hash ของสิ่งที่ส่งล่าสุดไว้ในเครื่อง
-// ส่งใหม่เมื่อ: ตาราง/เครื่อง/บัญชีเปลี่ยน หรือครบ 7 วัน (ต่ออายุ subscription ฝั่งเซิร์ฟเวอร์ที่หมดอายุเองใน 60 วัน)
-const TT_PUSH_SYNC_KEY = 'tt-push-sync-v1', TT_PUSH_RESYNC_MS = 7 * 86400e3;
+// ส่งใหม่เมื่อ: ตาราง/เครื่อง/บัญชีเปลี่ยน หรือครบ 1 วัน (กู้คืนเมื่อเซิร์ฟเวอร์ทำข้อมูลหาย · ต่ออายุ subscription ฝั่งเซิร์ฟเวอร์ที่หมดอายุเองใน 60 วัน)
+const TT_PUSH_SYNC_KEY = 'tt-push-sync-v1', TT_PUSH_RESYNC_MS = 86400e3; // 1 วัน: ถ้าฝั่งเซิร์ฟเวอร์ลบ/หายไป (410, KV ถูกสร้างใหม่, หมดอายุ) จะซิงก์กลับเองภายใน 1 วัน · ซิงก์ซ้ำข้อมูลเดิม Worker ไม่เขียน KV (เสียแค่ read)
 async function ttPushDigest(body) {
   try {
     const user = firebase.auth().currentUser;
@@ -225,10 +225,25 @@ function ttPushLast(digest) {
   return {};
 }
 // ส่งตารางล่าสุดให้ Worker (เฉพาะเครื่องที่สมัครรับไว้แล้ว) · เงียบเมื่อพลาด — แค่การแจ้งเตือนจะเป็นตารางเก่าจนกว่าจะซิงก์ครั้งหน้า
+// จำว่าผู้ใช้ "ตั้งใจเปิด" แจ้งเตือนบนเครื่องนี้ — ใช้ตัดสินว่าจะสมัครใหม่ให้เองได้ไหมเมื่อเบราว์เซอร์ทิ้ง subscription (ปิดเองแล้วต้องไม่สมัครคืน)
+const TT_PUSH_WANT_KEY = 'tt-push-want-v1';
+function ttPushWant(v) {
+  try {
+    if (v === undefined) return localStorage.getItem(TT_PUSH_WANT_KEY) === '1';
+    if (v) localStorage.setItem(TT_PUSH_WANT_KEY, '1'); else localStorage.removeItem(TT_PUSH_WANT_KEY);
+  } catch (e) { /* โหมดส่วนตัว/เต็ม: ข้าม = ไม่มีการสมัครคืนอัตโนมัติ */ }
+  return v === undefined ? false : !!v;
+}
 async function ttPushSync(tt) {
   try {
     if (!ttPushSupported() || Notification.permission !== 'granted') return;
-    const sub = await ttPushSub();
+    let sub = await ttPushSub();
+    if (sub) ttPushWant(true);                 // เครื่องที่เปิดไว้ก่อนมีตัวจำนี้ → จำให้
+    else if (ttPushWant()) {                   // เคยเปิดไว้ แต่เบราว์เซอร์ทิ้ง subscription (หมดอายุ/ล้างข้อมูลเว็บ/Push service หมุนคีย์) → สมัครใหม่เงียบๆ (สิทธิ์ได้ไว้แล้ว ไม่ถามซ้ำ)
+      const reg = await navigator.serviceWorker.ready;
+      sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: ttPushKeyBytes(TT_PUSH.vapidKey) });
+      ttPushLast(null);
+    }
     if (!sub) return;
     const body = { subscription: sub.toJSON(), lead: TT_PUSH.lead, items: ttPushItems(tt || await loadTimetable()) };
     const digest = await ttPushDigest(body), last = ttPushLast();
@@ -246,6 +261,7 @@ async function ttPushEnable() {
     const body = { subscription: sub.toJSON(), lead: TT_PUSH.lead, items: ttPushItems(await loadTimetable()) };
     await ttPushPost('/push/sync', body);
     ttPushLast(await ttPushDigest(body));
+    ttPushWant(true);
   } catch (err) { await sub.unsubscribe().catch(() => {}); throw err; } // เซิร์ฟเวอร์ไม่รับ → ไม่ทิ้งการสมัครค้างไว้ที่เครื่อง
   return true;
 }
@@ -253,6 +269,7 @@ async function ttPushDisable() {
   const sub = await ttPushSub();
   if (!sub) return;
   const endpoint = sub.endpoint;
+  ttPushWant(false);
   await sub.unsubscribe();
   ttPushLast(null); // เปิดใหม่ภายหลังต้องส่งครั้งแรกเสมอ
   await ttPushPost('/push/unsubscribe', { endpoint }).catch(() => {}); // ลบฝั่งเซิร์ฟเวอร์ไม่ได้ (ออฟไลน์) → ถึงเวลาส่งจะได้ 410 แล้วถูกลบเอง

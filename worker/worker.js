@@ -225,7 +225,7 @@ async function sendPush(env, sub, payload) {
 
 // cron: ทุกนาที → ดูดัชนีก่อน แล้วค่อยหาคนที่มีคาบเริ่มในอีก N นาทีพอดีเพื่อส่ง push (ตรงนาทีเท่านั้น · ไม่เก็บประวัติส่งซ้ำ เพื่อไม่เปลืองโควตาเขียน KV)
 export async function runReminders(env, now = Date.now(), send = sendPush) {
-  if (!env.PUSH || !env.VAPID_PUBLIC_KEY || !env.VAPID_PRIVATE_KEY) return { sent: 0 };
+  if (!env.PUSH || !env.VAPID_PUBLIC_KEY || !env.VAPID_PRIVATE_KEY) { console.warn('push: ยังตั้งค่าไม่ครบ — ขาด', ['PUSH', 'VAPID_PUBLIC_KEY', 'VAPID_PRIVATE_KEY'].filter(k => !env[k]).join(', ')); return { sent: 0 }; }   // เดิมเงียบ → ดูได้ด้วย wrangler tail
   const { day, hm } = thaiNow(now);
   if (day < 1 || day > 5) return { sent: 0 };
   // ดัชนีนาทีที่ต้องแจ้ง: ไม่ใช่นาทีที่มีใครต้องแจ้ง → จบเลย (ไม่ list) · ยังไม่มี/ไม่ใช่ของวันนี้ → สแกนสร้างใหม่ (วันละครั้ง)
