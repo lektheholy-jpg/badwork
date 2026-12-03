@@ -163,7 +163,7 @@ function renderRoute(route) {
 // ---------- เกี่ยวกับ (บนสุดของหน้าตั้งค่า): เวอร์ชันเว็บ · ผู้สร้าง ----------
 // version รูปแบบ v<รุ่นใหญ่>.<ฟีเจอร์>.<วันเวลา> เช่น v1.15.26OC201912 — **ห้ามแก้มือ**
 //   npm run build:version (รวมใน npm run build) เขียนให้ทั้งตรงนี้และ VERSION ใน sw.js · รายละเอียดดู tools/version.js
-const APP_INFO = { version: 'v1.15.26DE031119', creator: 'lektheholy', email: 'lektheholy@gmail.com' };
+const APP_INFO = { version: 'v1.15.26DE031202', creator: 'lektheholy', email: 'lektheholy@gmail.com' };
 
 function aboutHtml() {
   const a = APP_INFO;
@@ -185,14 +185,14 @@ const SETTINGS_TABS = [['look', 'รูปแบบหน้าเว็บ'], [
 // หน้าตั้งค่า > รูปแบบหน้าเว็บ: โหมดสว่าง/มืด + สีพระ (เลือกจากชุดที่ทีมทำเท่านั้น · ผู้ใช้สร้างธีมเองไม่ได้ · ตรรกะ/รายชื่อสีอยู่ที่ js/monk-theme.js)
 function monkSkinCardHtml() {
   if (typeof MONK_SKIN_IDS === 'undefined' || !MONK_SKIN_IDS.length) return '';
-  const opts = MONK_SKIN_IDS.map(id => `<button type="button" class="monk-skin-opt" data-monk-skin="${id}" aria-pressed="false"><span class="monk-skin-sw"><img class="monk-skin-img" src="${MONK_SKINS[id].logo}" alt="" width="52" height="52"></span><span class="monk-skin-label">${MONK_SKINS[id].label}</span></button>`).join('');
+  const opts = MONK_SKIN_IDS.map(id => `<button type="button" class="monk-skin-opt" data-monk-skin="${id}" aria-pressed="false"><span class="monk-skin-sw"></span><img class="monk-skin-img" src="${MONK_SKINS[id].logo}" alt="" width="104" height="104"><span class="monk-skin-label">${MONK_SKINS[id].label}</span></button>`).join('');
   const dice = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="4"/><circle cx="8.5" cy="8.5" r="1" fill="currentColor"/><circle cx="15.5" cy="8.5" r="1" fill="currentColor"/><circle cx="12" cy="12" r="1" fill="currentColor"/><circle cx="8.5" cy="15.5" r="1" fill="currentColor"/><circle cx="15.5" cy="15.5" r="1" fill="currentColor"/></svg>';
   const rand = `<button type="button" class="monk-skin-rand" data-monk-random>${dice}<span>สุ่มสี</span></button>`;
   return `
     <div class="card card-pad set-monk">
-      <h2 class="card-title">สีพระ</h2>
+      <h2 class="card-title">BuddhaRhythm</h2>
       <div class="u-note">เลือกสีพระ สีของทั้งแอปจะเปลี่ยนตามโทนนั้น ใช้ได้ทั้งโหมดสว่างและโหมดมืด</div>
-      <div class="monk-skin-grid" role="group" aria-label="สีพระ">${opts}${rand}</div>
+      <div class="monk-skin-grid" role="group" aria-label="BuddhaRhythm">${opts}${rand}</div>
     </div>`;
 }
 

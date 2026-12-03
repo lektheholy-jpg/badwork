@@ -2420,22 +2420,30 @@ table.sheet tbody tr:nth-child(n) td.over-max { background: var(--danger-tint); 
 .settings-grid > .card { margin: 0; min-width: 0; }
 .settings-grid .card-title { margin: 0 0 4px; }
 /* ตัวเลือกสีพระ (ตั้งค่า → รูปแบบหน้าเว็บ): ปุ่มรูปพระ + ชื่อ · เลือกอยู่ = กรอบสีหลักของธีมปัจจุบัน (ไม่ใช้พื้นหลัง active ที่ตัวปุ่มแบบแท็บ เพราะไม่ใช่แถบสลับ) */
-.monk-skin-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin-top: 14px; }
-.monk-skin-opt { position: relative; display: flex; flex-direction: column; align-items: center; gap: 6px; min-width: 0; padding: 12px 6px 10px; border: 2px solid transparent; border-radius: var(--radius-ui); background: var(--surface-sunken); color: var(--ink-soft); font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; -webkit-tap-highlight-color: transparent; transition: border-color .15s ease, color .15s ease, transform .12s ease; }
+.monk-skin-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; max-width: 640px; margin-top: 14px; }
+.monk-skin-opt { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; min-width: 0; aspect-ratio: 3 / 4; overflow: hidden; padding: 8px 4px; border: 2px solid transparent; border-radius: var(--radius-ui); background: var(--surface-sunken); color: var(--ink); font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; -webkit-tap-highlight-color: transparent; transition: border-color .15s ease, color .15s ease, transform .12s ease; }
 .monk-skin-opt:active { transform: scale(.96); }
 .monk-skin-opt:focus-visible { outline: 3px solid var(--primary); outline-offset: 2px; }
 .monk-skin-opt[aria-pressed="true"] { border-color: var(--primary-solid); color: var(--ink); }
-/* ช่องตัวอย่างสี: ครึ่งบนซ้าย = โหมดสว่าง · ครึ่งล่างขวา = โหมดมืด ของสีพระนั้น (ค่า --pv-* ต้องตรงกับบล็อกสีของธีม · เทสต์ test:monk ตรวจ) */
-.monk-skin-sw { position: relative; display: block; width: 68px; height: 68px; overflow: hidden; border-radius: var(--radius-m); background: linear-gradient(135deg, var(--pv-l1), var(--pv-l2) 50%, var(--pv-d1) 50%, var(--pv-d2)); box-shadow: inset 0 0 0 1px var(--border); }
-.monk-skin-sw::before { content: ""; position: absolute; top: 6px; left: 6px; width: 10px; height: 10px; border-radius: var(--radius-pill); background: var(--pv-lp); }
-.monk-skin-sw::after { content: ""; position: absolute; right: 6px; bottom: 6px; width: 10px; height: 10px; border-radius: var(--radius-pill); background: var(--pv-dp); }
-.monk-skin-img { position: relative; display: block; width: 52px; height: 52px; margin: 8px; object-fit: contain; }
-.monk-skin-label { max-width: 100%; overflow: hidden; line-height: 1.3; text-overflow: ellipsis; white-space: nowrap; }
+/* การ์ดแนวตั้ง พื้นเต็มการ์ด: สามเหลี่ยมบนซ้าย = โหมดสว่าง · ล่างขวา = โหมดมืด (จุดคู่มุมซ้ายบน = สีปุ่มหลักสว่าง/มืด) ของสีพระนั้น (ค่า --pv-* ต้องตรงกับบล็อกสีของธีม · เทสต์ test:monk ตรวจ) */
+.monk-skin-sw { position: absolute; inset: 0; background: linear-gradient(to bottom right, var(--pv-l1), var(--pv-l2) 50%, var(--pv-d1) 50%, var(--pv-d2)); }
+.monk-skin-sw::before { content: ""; position: absolute; top: 8px; left: 8px; width: 10px; height: 10px; border-radius: var(--radius-pill); background: var(--pv-lp); }
+.monk-skin-sw::after { content: ""; position: absolute; top: 8px; left: 22px; width: 10px; height: 10px; border-radius: var(--radius-pill); background: var(--pv-dp); }
+.monk-skin-img { position: relative; z-index: 1; display: block; width: 72%; height: auto; aspect-ratio: 1; object-fit: contain; }
+.monk-skin-label { position: relative; z-index: 1; max-width: 92%; overflow: hidden; padding: 3px 10px; border-radius: var(--radius-pill); background: color-mix(in srgb, var(--card) 88%, transparent); line-height: 1.3; text-overflow: ellipsis; white-space: nowrap; }
 /* ป้ายติ๊กมุมช่องที่เลือกอยู่ (ไม่ต้องพึ่งแค่สีขอบ) */
-.monk-skin-opt[aria-pressed="true"]::after { content: "✓"; position: absolute; top: 6px; right: 6px; display: grid; place-items: center; width: 20px; height: 20px; border-radius: var(--radius-pill); background: var(--primary-solid); color: var(--on-primary); font-size: 12px; font-weight: 800; line-height: 1; }
+.monk-skin-opt[aria-pressed="true"]::after { content: "✓"; position: absolute; z-index: 2; top: 6px; right: 6px; display: grid; place-items: center; width: 20px; height: 20px; border-radius: var(--radius-pill); background: var(--primary-solid); color: var(--on-primary); font-size: 12px; font-weight: 800; line-height: 1; }
 /* พระเด้งยิ้มกว้าง (ยืดแล้วบีบ) ตอนเลือก 220ms — เพิ่ม/ลบ .is-picked ด้วย JS · ปิดใน prefers-reduced-motion ด้านล่าง */
 @keyframes monk-skin-hop { 0% { transform: scale(1, 1); } 35% { transform: scale(1.12, .86); } 70% { transform: scale(.96, 1.06); } 100% { transform: scale(1, 1); } }
 .monk-skin-opt.is-picked .monk-skin-img { transform-origin: 50% 100%; animation: monk-skin-hop .22s ease-out; }
+/* จอแคบมาก (โทรศัพท์): การ์ดสูงขึ้น ป้ายชื่อ/จุด/ติ๊กเล็กลง ให้ชื่อไม่ถูกตัดและไม่ทับหน้าพระ */
+@media (max-width: 520px) {
+  .monk-skin-opt { aspect-ratio: 2 / 3; gap: 4px; padding: 6px 2px; }
+  .monk-skin-label { padding: 2px 6px; font-size: 11.5px; }
+  .monk-skin-sw::before { top: 6px; left: 6px; width: 8px; height: 8px; }
+  .monk-skin-sw::after { top: 6px; left: 17px; width: 8px; height: 8px; }
+  .monk-skin-opt[aria-pressed="true"]::after { top: 4px; right: 4px; width: 16px; height: 16px; font-size: 10px; }
+}
 /* ปุ่มสุ่มสี = ช่องที่ 9 เต็มแถว */
 .monk-skin-rand { grid-column: 1 / -1; display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; padding: 10px 14px; border: 2px dashed var(--border); border-radius: var(--radius-ui); background: transparent; color: var(--ink-soft); font: inherit; font-size: 14px; font-weight: 700; cursor: pointer; -webkit-tap-highlight-color: transparent; transition: border-color .15s ease, color .15s ease, transform .12s ease; }
 .monk-skin-rand:active { transform: scale(.98); }
