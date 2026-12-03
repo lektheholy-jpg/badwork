@@ -1,5 +1,6 @@
 // ==========================================================================
 // โน้ตและงาน (โพสต์อิต) — กล่องล่างสุดของหน้าแรก (js/dashboard.js buildNotesHtml วางโครง · initNotesBoard เติมข้อมูล)
+// สร้างโน้ตใหม่: ปุ่ม "สร้างโน้ต" (ใส่ให้ใน .notes-tools) → เด้ง modal (openModal ใน utils.js) กรอกหัวข้อ/วันที่/สี
 // เก็บที่ users/{uid}/notes/{id}
 //   { title, color: 'y'|'p'|'m'|'b', date (YYYY-MM-DD วันที่ของโน้ต · '' = ไม่กำหนดวัน), items: [{ t: ข้อความ, d: 0|1 ทำแล้ว }], createdAt, updatedAt }
 // แสดงเป็นรายการเดียว (ไม่แยกตามวัน/ทั่วไป): โน้ตที่มีวันที่ขึ้นก่อน เรียงจากใกล้วันนี้ที่สุด (เลยกำหนดแล้วก็นับว่าใกล้) · ที่เหลือ (ไม่กำหนดวัน) ตามลำดับที่สร้าง — noteSort
@@ -152,16 +153,26 @@ function noteCardHtml(n, todayKey) {
     </article>`;
 }
 
-function noteFormHtml() {
+// เนื้อหา modal สร้างโน้ตใหม่ (ฟอร์มเดียว: หัวข้อ · วันที่ไม่บังคับ · สี)
+function noteModalHtml() {
   return `
-    <form class="pi-note pi-new" data-new>
-      <h3>โน้ตใหม่</h3>
-      <input type="text" name="title" maxlength="${NOTE_MAX_TITLE}" placeholder="หัวข้อ เช่น เตรียมสอบกลางภาค" aria-label="หัวข้อโน้ตใหม่">
-      <label class="pi-dt">วันที่ (ไม่ใส่ก็ได้)<input type="date" name="date"></label>
-      <div class="pi-sw" role="radiogroup" aria-label="สีโพสต์อิต">${NOTE_COLORS.map((c, i) => `
-        <label class="pi-c-${c}" title="${NOTE_COLOR_NAMES[c]}"><input type="radio" name="color" value="${c}"${i ? '' : ' checked'} aria-label="สี${NOTE_COLOR_NAMES[c]}"><span></span></label>`).join('')}
+    <h2>สร้างโน้ตใหม่</h2>
+    <div class="modal-sub">จดงานที่ต้องทำ จะใส่วันที่หรือไม่ก็ได้</div>
+    <form id="note-new-form" novalidate>
+      <div class="field"><label for="note-new-title">หัวข้อ</label>
+        <input type="text" id="note-new-title" name="title" maxlength="${NOTE_MAX_TITLE}" placeholder="เช่น เตรียมสอบกลางภาค" autocomplete="off"></div>
+      <div class="field"><label for="note-new-date">วันที่ (ไม่ใส่ก็ได้)</label>
+        <input type="date" id="note-new-date" name="date"></div>
+      <div class="pi-pick">
+        <span class="pi-pick-lbl" id="note-new-color-lbl">สี</span>
+        <div class="pi-sw" role="radiogroup" aria-labelledby="note-new-color-lbl">${NOTE_COLORS.map((c, i) => `
+          <label class="pi-c-${c}" title="${NOTE_COLOR_NAMES[c]}"><input type="radio" name="color" value="${c}"${i ? '' : ' checked'} aria-label="สี${NOTE_COLOR_NAMES[c]}"><span></span></label>`).join('')}
+        </div>
       </div>
-      <button type="submit" class="btn btn-primary btn-sm">สร้างโน้ต</button>
+      <div class="modal-actions">
+        <button type="button" class="btn btn-ghost" data-note-cancel>ยกเลิก</button>
+        <button type="submit" class="btn btn-primary">สร้างโน้ต</button>
+      </div>
     </form>`;
 }
 
@@ -171,7 +182,6 @@ async function initNotesBoard(root) {
   if (!boardEl || !filterEl) return;
   const todayKey = noteDateKey(new Date());
   let filter = 'all', notes = [];
-  let draftTitle = ''; // กันข้อความที่พิมพ์ค้างหายตอนวาดใหม่
 
   const find = id => notes.find(n => n.id === id);
 
@@ -181,10 +191,7 @@ async function initNotesBoard(root) {
     const list = noteSort(notes, todayKey);
     const shown = list.filter(n => filter === 'all' || (filter === 'done' ? n.items.length && n.items.every(x => x.d) : noteIsOpen(n)));
     boardEl.innerHTML = shown.map(n => noteCardHtml(n, todayKey)).join('')
-      + (!shown.length ? `<p class="pi-empty">${list.length ? 'ไม่มีโน้ตในตัวกรองนี้' : 'ยังไม่มีโน้ต — จดงานที่ต้องทำไว้ที่นี่ จะใส่วันที่หรือไม่ก็ได้'}</p>` : '')
-      + noteFormHtml();
-    const t = boardEl.querySelector('[data-new] [name="title"]');
-    if (t && draftTitle) t.value = draftTitle;
+      + (!shown.length ? `<p class="pi-empty">${list.length ? 'ไม่มีโน้ตในตัวกรองนี้' : 'ยังไม่มีโน้ต — กด "สร้างโน้ต" เพื่อจดงานที่ต้องทำ จะใส่วันที่หรือไม่ก็ได้'}</p>` : '');
   };
 
   const persist = async n => { if (!(await noteSave(n))) { try { notes = await noteLoadAll(todayKey); } catch (e) { /* คงค่าในหน้าไว้ */ } draw(); } };
@@ -194,9 +201,6 @@ async function initNotesBoard(root) {
     filter = b.dataset.f; draw();
   });
 
-  boardEl.addEventListener('input', ev => {
-    if (ev.target.matches('[data-new] [name="title"]')) draftTitle = ev.target.value;
-  });
   boardEl.addEventListener('change', ev => {
     const mv = ev.target.closest('[data-mv]'); if (!mv) return;
     const n = find(mv.closest('[data-note]').dataset.note); if (!n) return;
@@ -236,16 +240,40 @@ async function initNotesBoard(root) {
       if (n.items.length >= NOTE_MAX_ITEMS) { showToast(`โน้ตหนึ่งใบมีได้ไม่เกิน ${NOTE_MAX_ITEMS} รายการ`); return; }
       n.items.push({ t: v, d: 0 }); draw(); persist(n);
       const again = boardEl.querySelector(`[data-note="${CSS.escape(n.id)}"] [data-add] input`); if (again) again.focus();
-    } else if (f.matches('[data-new]')) {
-      const title = noteText(f.elements.title.value, NOTE_MAX_TITLE);
-      if (!title) { f.elements.title.focus(); return; }
-      const date = /^\d{4}-\d{2}-\d{2}$/.test(f.elements.date.value) ? f.elements.date.value : ''; // ไม่ใส่วันที่ = ไม่กำหนดวัน
-      if (notes.filter(x => x.date === date).length >= NOTE_MAX_PER_DAY) { showToast(date ? `วันเดียวมีโน้ตได้ไม่เกิน ${NOTE_MAX_PER_DAY} ใบ` : `โน้ตที่ไม่กำหนดวันมีได้ไม่เกิน ${NOTE_MAX_PER_DAY} ใบ`); return; }
-      const n = { id: noteCol().doc().id, title, color: NOTE_COLORS.includes(f.elements.color.value) ? f.elements.color.value : 'y', date, items: [], createdAt: null };
-      notes.push(n); draftTitle = '';
-      draw(); persist(n);
     }
   });
+
+  // สร้างโน้ตจากค่าใน modal · คืน true เมื่อสร้างแล้ว (ปิด modal ได้) · false = ยังกรอกไม่ครบ/เกินจำนวน (modal เปิดค้างไว้)
+  const createNote = f => {
+    const title = noteText(f.elements.title.value, NOTE_MAX_TITLE);
+    if (!title) { showToast('ใส่หัวข้อโน้ตก่อน'); f.elements.title.focus(); return false; }
+    const date = /^\d{4}-\d{2}-\d{2}$/.test(f.elements.date.value) ? f.elements.date.value : ''; // ไม่ใส่วันที่ = ไม่กำหนดวัน
+    if (notes.filter(x => x.date === date).length >= NOTE_MAX_PER_DAY) { showToast(date ? `วันเดียวมีโน้ตได้ไม่เกิน ${NOTE_MAX_PER_DAY} ใบ` : `โน้ตที่ไม่กำหนดวันมีได้ไม่เกิน ${NOTE_MAX_PER_DAY} ใบ`); return false; }
+    const n = { id: noteCol().doc().id, title, color: NOTE_COLORS.includes(f.elements.color.value) ? f.elements.color.value : 'y', date, items: [], createdAt: null };
+    notes.push(n);
+    draw(); persist(n);
+    return true;
+  };
+  const openNewNote = () => {
+    openModal(noteModalHtml());
+    const form = document.getElementById('note-new-form'); if (!form) return;
+    form.addEventListener('submit', ev => { ev.preventDefault(); if (createNote(form)) closeModal(); });
+    form.querySelector('[data-note-cancel]').addEventListener('click', closeModal);
+    form.elements.title.focus();
+  };
+
+  // ปุ่มสร้างโน้ต: อยู่ข้างตัวกรอง (ไม่ต้องแก้ dashboard.js/bundle — ใส่ให้ตอนเริ่มบอร์ด)
+  let newBtn = root.querySelector('[data-new-note]');
+  if (!newBtn) {
+    newBtn = document.createElement('button');
+    newBtn.type = 'button';
+    newBtn.className = 'btn btn-primary btn-sm pi-add-btn';
+    newBtn.setAttribute('data-new-note', '');
+    newBtn.innerHTML = `${icon('plus')}<span>สร้างโน้ต</span>`;
+    (root.querySelector('.notes-tools') || filterEl.parentNode).appendChild(newBtn);
+  }
+  newBtn.addEventListener('click', openNewNote);
+  newBtn.disabled = true; // เปิดใช้เมื่อโหลดโน้ตเสร็จ (กันสร้างก่อนโหลดแล้วโดนทับ)
 
   initNavPill(filterEl, '[data-f]', 'seg-pill', { activeSel: '[aria-pressed="true"]', watch: true });
   showLoading('mascot-sm', boardEl);
@@ -258,5 +286,6 @@ async function initNotesBoard(root) {
     return;
   }
   clearLoading(boardEl);
+  newBtn.disabled = false;
   draw();
 }

@@ -13,7 +13,7 @@ const tick = () => new Promise(r => setTimeout(r, 0));
 function makeEnv(docs = {}) {
   const dom = new JSDOM('<!doctype html><body><section class="notes" id="notes"><div id="notes-filter">'
     + '<button data-f="all" aria-pressed="true"></button><button data-f="todo" aria-pressed="false"></button><button data-f="done" aria-pressed="false"></button>'
-    + '</div><div id="notes-board"></div></section></body>');
+    + '</div><div id="notes-board"></div></section><div id="modal-root"></div></body>');
   const store = new Map(Object.entries(docs));
   const log = { sets: [], deletes: [], undo: null, toasts: [] };
   let n = 0;
@@ -37,6 +37,9 @@ function makeEnv(docs = {}) {
     islandSave() {}, islandUndo: (t, fn) => { log.undo = fn; }, showToast: m => log.toasts.push(m), showLoading() {}, clearLoading() {},
     escapeHtml: s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])),
     icon: () => '<svg></svg>', initNavPill() {},
+    // จำลอง openModal/closeModal ของ js/utils.js (วาดลง #modal-root)
+    openModal: html => { dom.window.document.getElementById('modal-root').innerHTML = `<div class="modal-backdrop" id="modal-backdrop"><div class="modal">${html}</div></div>`; },
+    closeModal: () => { dom.window.document.getElementById('modal-root').innerHTML = ''; },
   };
   vm.createContext(ctx);
   vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'js', 'notes.js'), 'utf8') + '\nthis.__t = { noteClean, noteDateTh, noteDateKey, noteDayDiff, noteSort, noteDueText, initNotesBoard };', ctx);
@@ -103,18 +106,39 @@ const ids = board => [...board.querySelectorAll('[data-note]')].map(e => e.datas
   submit(add, win); await tick();
   ok(c.store.get('n1').items.length === 3 && c.store.get('n1').items[2].t === 'เพิ่มข้อ', 'เพิ่มรายการ');
 
-  console.log('สร้างโน้ตใหม่');
-  let f = board.querySelector('[data-new]');
-  ok(f.elements.date.value === '' && !f.elements.date.required, 'ช่องวันที่ในฟอร์มว่างและไม่บังคับ');
+  console.log('สร้างโน้ตใหม่ (ปุ่ม → modal)');
+  const mroot = c.document.getElementById('modal-root');
+  const newBtn = c.document.querySelector('[data-new-note]');
+  ok(!!newBtn && !newBtn.disabled && newBtn.textContent.includes('สร้างโน้ต'), 'มีปุ่ม "สร้างโน้ต" (เปิดใช้งานหลังโหลดเสร็จ)');
+  ok(!board.querySelector('form[data-new]') && !board.querySelector('.pi-new'), 'ไม่มีฟอร์มสร้างโน้ตฝังในบอร์ดแล้ว');
+  ok(mroot.innerHTML === '', 'ยังไม่เปิด modal ก่อนกดปุ่ม');
+  click(newBtn, win);
+  let f = mroot.querySelector('#note-new-form');
+  ok(!!f && f.elements.date.value === '' && !f.elements.date.required, 'กดปุ่มแล้วเด้ง modal · ช่องวันที่ว่างและไม่บังคับ');
+  ok([...f.querySelectorAll('input[name="color"]')].map(i => i.value).join() === 'y,p,m,b' && f.querySelector('input[value="y"]').checked, 'เลือกสีได้ 4 สี · ตั้งต้นเหลือง');
+  submit(f, win); await tick();
+  ok(!!mroot.querySelector('#note-new-form') && !c.log.sets.some(x => x.d.title === ''), 'ไม่ใส่หัวข้อ → modal ค้างไว้ ไม่บันทึก');
   f.elements.title.value = 'ไม่ใส่วัน'; f.querySelector('input[value="b"]').checked = true;
   submit(f, win); await tick();
+  ok(mroot.innerHTML === '', 'สร้างสำเร็จ → ปิด modal');
   const made = [...c.store.values()].find(d => d.title === 'ไม่ใส่วัน');
   ok(made && made.date === '' && made.color === 'b' && made.items.length === 0, 'ไม่ใส่วันที่ → ไม่กำหนดวัน', made);
   ok(ids(board).join() === 'n1,n2,oldDone,old,later,free1,free2,new1', 'โน้ตไม่กำหนดวันที่สร้างใหม่ ต่อท้ายสุดตามลำดับสร้าง', ids(board));
-  f = board.querySelector('[data-new]'); f.elements.title.value = 'ส่งแผน'; f.elements.date.value = dk(2);
+  ok(board.querySelector('[data-note="new1"]').classList.contains('pi-c-b'), 'การ์ดใหม่ได้ class สีที่เลือก (pi-c-b)');
+  click(newBtn, win); f = mroot.querySelector('#note-new-form');
+  f.elements.title.value = 'ส่งแผน'; f.elements.date.value = dk(2); f.querySelector('input[value="m"]').checked = true;
   submit(f, win); await tick();
   ok(ids(board).join() === 'n1,n2,new2,oldDone,old,later,free1,free2,new1', 'ใส่วันที่ → แทรกตามความใกล้วัน (ห่าง 2 วัน)', ids(board));
-  ok([...c.store.values()].some(d => d.title === 'ส่งแผน' && d.date === dk(2)), 'บันทึกวันที่ที่เลือก');
+  ok([...c.store.values()].some(d => d.title === 'ส่งแผน' && d.date === dk(2) && d.color === 'm'), 'บันทึกวันที่และสีที่เลือก');
+  click(newBtn, win); click(mroot.querySelector('[data-note-cancel]'), win);
+  ok(mroot.innerHTML === '' && c.log.sets.length === 4, 'กดยกเลิก → ปิด modal ไม่สร้างโน้ต', c.log.sets.length);
+
+  console.log('สีการ์ด (CSS)');
+  const css = fs.readFileSync(path.join(__dirname, '..', 'css', 'style.css'), 'utf8');
+  const noteRule = css.split('\n').find(l => l.startsWith('.pi-note {')) || '';
+  ok(!/--pc\s*:/.test(noteRule), '.pi-note ไม่ตั้ง --pc เอง (ไม่เช่นนั้นทับ .pi-c-* ทำให้ทุกการ์ดเป็นสีเหลือง)');
+  ok(/background:\s*var\(--pc,\s*var\(--pi-y\)\)/.test(noteRule), '.pi-note ใช้ --pc พร้อมค่าสำรองสีเหลือง');
+  ok(['y', 'p', 'm', 'b'].every(k => new RegExp(`\\.pi-c-${k}\\s*\\{\\s*--pc:\\s*var\\(--pi-${k}\\)`).test(css)), 'ทั้ง 4 สีมีกฎ .pi-c-* ครบ');
 
   console.log('กรอง');
   click(c.document.querySelector('#notes-filter [data-f="done"]'), win); await tick();
