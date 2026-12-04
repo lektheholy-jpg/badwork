@@ -130,8 +130,7 @@ function dwOffHtml(w) {
   return `<section class="dw-off" data-dw="${w.id}" aria-label="${w.label} (ซ่อนอยู่)"></section>`;
 }
 
-// ปุ่ม "แก้ไขหน้าจอหลัก" — อยู่ในแถบหัวของแบนเนอร์ (ข้างคำทักทาย) เห็นทันทีโดยไม่ต้องเลื่อน
-// (แบนเนอร์สูง 400–600px ถ้าวางไว้ใต้แบนเนอร์ จอมือถือต้องเลื่อนลงไปหา) · จอแคบแสดงเป็นไอคอนอย่างเดียว (ซ่อนข้อความด้วย css)
+// ปุ่ม "แก้ไขหน้าจอหลัก" — อยู่ล่างสุดของหน้าแรก (.dash-edit-row) ไม่อยู่มุมขวาบนอีก เพราะชนกับ Island/ปุ่มอากาศที่ลอยอยู่
 function dwEditBtnHtml() {
   return `<button type="button" class="dash-edit-btn" id="dash-widget-btn" aria-label="แก้ไขหน้าจอหลัก" title="แก้ไขหน้าจอหลัก">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" width="16" height="16">
@@ -158,7 +157,7 @@ function buildDashWithWidgets(sectionCards, tt, courses, totalStudents, totalPro
 
     switch (w.id) {
       case 'hero':
-        html = buildHeroHtml(sectionCards, tt).replace('</header>', () => dwEditBtnHtml() + '</header>');  // ปุ่มแก้ไขอยู่ท้ายแถบหัวแบนเนอร์
+        html = buildHeroHtml(sectionCards, tt);  // ปุ่มแก้ไขอยู่ล่างสุดของหน้า (ท้าย parts) ไม่ฝังในแบนเนอร์ เพื่อไม่ทับ Island/ปุ่มอากาศมุมขวาบน
         break;
 
       case 'timetable':
@@ -229,6 +228,8 @@ function buildDashWithWidgets(sectionCards, tt, courses, totalStudents, totalPro
         </div></div>
       </section>`);
   }
+
+  parts.push(`<div class="dash-edit-row">${dwEditBtnHtml()}</div>`);  // ปุ่ม "แก้ไขหน้าจอหลัก" ล่างสุดของหน้า (ไม่มี data-dw จึงไม่นับเป็นการ์ด)
 
   return parts.join('\n');
 }

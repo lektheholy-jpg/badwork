@@ -2984,13 +2984,13 @@ table.tt tr.is-today td.tt-cell { background: color-mix(in srgb, var(--hue-orang
 }
 .dash-edit-btn:hover { background: var(--hover-wash); color: var(--ink); border-color: var(--ink-soft); }
 .dash-edit-btn:active { opacity: .75; }
-/* ปุ่มแก้ไขอยู่ในแถบหัวแบนเนอร์ (ท้ายแถวถัดจากคำทักทาย · ขวามีที่เว้นให้ไอคอนอากาศอยู่แล้ว) — จอแคบเหลือแต่ไอคอน */
-.hero-top .dash-edit-btn { flex: none; margin-left: auto; padding: 8px 14px; background: color-mix(in srgb, var(--card) 72%, transparent); }
-.hero-top .dash-edit-btn:hover { background: var(--card); }
-@media (max-width: 600px) {
-  .hero-top .dash-edit-btn { width: 40px; height: 40px; padding: 0; justify-content: center; }
-  .hero-top .dash-edit-btn span { display: none; }
-}
+/* ปุ่มแก้ไขอยู่ล่างสุดของหน้าแรก (ท้ายการ์ดทั้งหมด) — ไม่อยู่มุมขวาบนที่ Island/ปุ่มอากาศลอยทับ */
+.dash-edit-row { display: flex; justify-content: center; padding: 8px 0 4px; }
+.dash-edit-row .dash-edit-btn { padding: 10px 20px; background: var(--card); }
+.dash-edit-row .dash-edit-btn:hover { background: var(--hover-wash); }
+.dash.is-editing .dash-edit-row { display: none; }
+/* โหมดแก้ไข: ดันเนื้อหาลงใต้ Island + ปุ่มอากาศ (ลอยแบบ fixed มุมขวาบน สูง 46px) ไม่ให้ที่จับ/ปุ่มบนการ์ดใบแรกซ้อนกัน */
+.dash.is-editing { padding-top: calc(var(--wx-gap) + 46px + 10px); }
 .dash > .dw-off { display: none; }  /* widget ที่นำออก: ไม่แสดงเลย (แม้ตอนแก้ไข) — เพิ่มกลับผ่านแผง "เพิ่ม widget" */
 .dash.is-editing .dash-edit-btn { display: none; }
 .dash.is-editing > [data-dw] { position: relative; border-radius: var(--radius-m); outline: 2px dashed var(--border); outline-offset: 4px; }

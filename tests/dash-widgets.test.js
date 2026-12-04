@@ -17,7 +17,7 @@ const w = dom.window;
 w.AppState = { user: { uid: 'u1' }, currentRoute: 'dashboard' };
 w.icon = () => '';
 w.scrollTo = () => {};  // jsdom ไม่มี scrollTo
-w.buildHeroHtml = () => '<section class="hero"><header class="hero-top">hero</header></section>';  // ต้องมี </header> — widget ฝังปุ่มแก้ไขตรงนี้
+w.buildHeroHtml = () => '<section class="hero"><header class="hero-top">hero</header></section>';  
 w.buildNotesHtml = () => '<section class="notes" id="notes">notes</section>';
 w.buildRoomsHtml = () => '<section class="rooms">rooms</section>';
 w.renderRoomCompare = () => '<section class="rc-card">rc</section>';
@@ -350,15 +350,15 @@ async function editUxTests() {
     return e;
   };
 
-  console.log('ปุ่มแก้ไขอยู่ใต้แบนเนอร์');
+  console.log('ปุ่มแก้ไขอยู่ล่างสุด');
   dash = fresh();
-  ok(dash.children[0].dataset.dw === 'hero' && dash.children[1].classList.contains('dash-edit-row') && dash.querySelectorAll('#dash-widget-btn').length === 1, 'ปุ่มแก้ไขอยู่ติดใต้แบนเนอร์ และมีปุ่มเดียว');
-  ok(!dash.lastElementChild.classList.contains('dash-edit-row'), 'ท้ายหน้าไม่มีปุ่มแก้ไขแล้ว (ไม่ต้องเลื่อนหา)');
+  ok(dash.lastElementChild.classList.contains('dash-edit-row') && dash.querySelectorAll('#dash-widget-btn').length === 1, 'ปุ่มแก้ไขอยู่ล่างสุดของหน้า และมีปุ่มเดียว');
+  ok(!dash.querySelector('[data-dw="hero"] #dash-widget-btn'), 'ปุ่มแก้ไขไม่อยู่ในแบนเนอร์ (ไม่ทับ Island/ปุ่มอากาศมุมขวาบน)');
   edit();
-  dash.insertBefore(q('rooms'), dash.querySelector('.dash-edit-row')); // จำลองลากการ์ดไปวางคั่นระหว่างแบนเนอร์กับปุ่ม
+  dash.insertBefore(q('rooms'), dash.querySelector('.dash-edit-row')); // จำลองลากการ์ดไปวางท้ายสุด
   w.layoutDash(dash);
-  ok(dash.children[1].classList.contains('dash-edit-row'), 'ลากการ์ดมาต่อท้ายแบนเนอร์ → ปุ่มแก้ไขยังอยู่ใต้แบนเนอร์');
-  ok(ids(dash).join() === 'hero,rooms,timetable,notes,weather,docs,compare,grades,charts', 'ปุ่มแก้ไขไม่ถูกนับเป็นการ์ด (ไม่มี data-dw)', ids(dash));
+  ok(dash.querySelector('.dash-edit-row').previousElementSibling.dataset.dw === 'rooms', 'ลากการ์ดไปท้ายสุด → ยังอยู่เหนือปุ่มแก้ไข');
+  ok(ids(dash).join() === 'hero,timetable,notes,weather,docs,compare,grades,charts,rooms', 'ปุ่มแก้ไขไม่ถูกนับเป็นการ์ด (ไม่มี data-dw)', ids(dash));
 
   console.log('มุมมองย่อ');
   dash = fresh(); edit();
