@@ -5,14 +5,21 @@
 // สไตล์ทั้งหมดอยู่ที่ css/style.css (ส่วน "แก้ไขหน้าแรก") — ห้ามเขียน CSS ในไฟล์นี้
 // ==========================================================================
 
-// รายการ widget ทั้งหมด: id · label · icon · visible (default) · movable
+// หมวดหมู่ widget (ใช้จัดกลุ่มในหน้า ตั้งค่า > Widget) — เรียงตามลำดับที่แสดง
+const DW_CATEGORIES = [
+  { id: 'teach', label: 'การสอนและงานประจำวัน', hint: 'ตารางสอนกับโน้ตที่ใช้ดูทุกวัน' },
+  { id: 'score', label: 'คะแนนและความคืบหน้า',  hint: 'ภาพรวมการบันทึกคะแนนของแต่ละห้อง/วิชา' },
+];
+
+// รายการ widget ทั้งหมด: id · label · icon · desc (คำอธิบายสั้นในหน้าตั้งค่า) · cat (หมวด) · visible (default) · movable
+// เพิ่ม widget ใหม่ = เพิ่มแถวตรงนี้ + case ใน buildDashWithWidgets (หน้าตั้งค่าจะแสดงให้เองตามหมวด)
 const DASH_WIDGETS = [
-  { id: 'hero',         label: 'แบนเนอร์ทักทาย',           icon: '🏠', defaultOn: true,  movable: false }, // hero อยู่ด้านบนเสมอ
-  { id: 'timetable',   label: 'ตารางสอน',                  icon: '📅', defaultOn: true,  movable: true },
-  { id: 'notes',       label: 'โน้ตและงาน',                icon: '📝', defaultOn: true,  movable: true },
-  { id: 'rooms',       label: 'ความคืบหน้ารายห้อง',        icon: '🔵', defaultOn: true,  movable: true },
-  { id: 'compare',     label: 'เปรียบเทียบคะแนนรายห้อง',   icon: '📊', defaultOn: true,  movable: true },
-  { id: 'charts',      label: 'กราฟสรุปภาพรวม',            icon: '📈', defaultOn: true,  movable: true },
+  { id: 'hero',         label: 'แบนเนอร์ทักทาย',           icon: '🏠', defaultOn: true,  movable: false, desc: 'ทักทายและแสดงห้องของวัน' }, // hero อยู่ด้านบนเสมอ · ไม่อยู่ในรายการเลือก
+  { id: 'timetable',   label: 'ตารางสอน',                  icon: '📅', defaultOn: true,  movable: true, cat: 'teach', desc: 'คาบสอนของแต่ละวัน เลือกดูรายวันได้' },
+  { id: 'notes',       label: 'โน้ตและงาน',                icon: '📝', defaultOn: true,  movable: true, cat: 'teach', desc: 'โพสต์อิตจดงานที่ต้องทำ แยกทำแล้ว/ยังไม่ทำ' },
+  { id: 'rooms',       label: 'ความคืบหน้ารายห้อง',        icon: '🔵', defaultOn: true,  movable: true, cat: 'score', desc: 'วงกลมแสดง % การบันทึกคะแนนของแต่ละห้อง' },
+  { id: 'compare',     label: 'เปรียบเทียบคะแนนรายห้อง',   icon: '📊', defaultOn: true,  movable: true, cat: 'score', desc: 'กราฟเทียบคะแนนระหว่างห้องในวิชาเดียวกัน' },
+  { id: 'charts',      label: 'กราฟสรุปภาพรวม',            icon: '📈', defaultOn: true,  movable: true, cat: 'score', desc: 'ความคืบหน้าต่อวิชา และสัดส่วนนักเรียนต่อวิชา' },
 ];
 
 // --------------------------------------------------------------------------
@@ -62,6 +69,21 @@ function getOrderedWidgets() {
     const def = DASH_WIDGETS.find(w => w.id === id);
     return def ? { ...def, visible: !hidden.has(id) } : null;
   }).filter(Boolean);
+}
+
+// เปิด/ปิด widget จากหน้าตั้งค่า — คงลำดับเดิมไว้ · แบนเนอร์ (movable: false) เปลี่ยนไม่ได้
+function setWidgetVisible(id, on) {
+  const def = DASH_WIDGETS.find(w => w.id === id);
+  if (!def || !def.movable) return false;
+  const ordered = getOrderedWidgets();
+  const hidden = new Set(ordered.filter(w => !w.visible).map(w => w.id));
+  if (on) hidden.delete(id); else hidden.add(id);
+  saveWidgetPrefs({ order: ordered.map(w => w.id), hidden });
+  return true;
+}
+
+function resetWidgetPrefs() {
+  try { localStorage.removeItem(getWidgetStorageKey()); } catch { /* ไม่ crash */ }
 }
 
 // --------------------------------------------------------------------------
@@ -395,4 +417,73 @@ function initWidgetSystem() {
     enterDashEdit(dash);
     window.scrollTo(0, back.y);
   }
+}
+
+// --------------------------------------------------------------------------
+// หน้าตั้งค่า > แท็บ Widget — เลือก widget ที่จะแสดงบนหน้าแรก แยกตามหมวด
+// สวิตช์ = บันทึกทันที (หน้าแรกอ่านค่าจาก localStorage ตอนวาด) · ลำดับ/ตำแหน่งจัดต่อได้ที่ปุ่ม "จัดเรียงบนหน้าแรก"
+// สไตล์อยู่ที่ css/style.css (ส่วน "ตั้งค่า > Widget") — ห้ามเขียน CSS ในไฟล์นี้
+// --------------------------------------------------------------------------
+function settingsWidgetHtml() {
+  const esc = typeof escapeHtml === 'function' ? escapeHtml : (x => String(x));
+  const list = getOrderedWidgets().filter(w => w.movable);
+  const row = w => `
+        <li><label class="wg-row${w.visible ? ' is-on' : ''}" for="wg-${w.id}" data-wg-row="${w.id}">
+          <span class="wg-ico" aria-hidden="true">${w.icon}</span>
+          <span class="wg-text"><b>${esc(w.label)}</b><small>${esc(w.desc || '')}</small></span>
+          <span class="switch"><input type="checkbox" id="wg-${w.id}" data-wg="${w.id}" role="switch" aria-label="แสดง ${esc(w.label)} บนหน้าแรก"${w.visible ? ' checked' : ''}><span class="switch-slider"></span></span>
+        </label></li>`;
+  const groups = DW_CATEGORIES.map(c => {
+    const items = list.filter(w => w.cat === c.id);
+    if (!items.length) return '';
+    return `
+      <div class="wg-group" data-wg-cat="${c.id}">
+        <div class="wg-group-head">
+          <h3 class="skin-group-title">${esc(c.label)}</h3>
+          <span class="wg-count u-note-sm" data-wg-count="${c.id}"></span>
+        </div>
+        <ul class="wg-list">${items.map(row).join('')}</ul>
+      </div>`;
+  }).join('');
+  return `
+    <div class="settings-grid">
+      <div class="card card-pad set-widget">
+        <h2 class="card-title">Widget หน้าแรก</h2>
+        <div class="u-note">เปิดสวิตช์ของ widget ที่ต้องการให้แสดงบนหน้าแรก ปิดเมื่อไม่อยากเห็น (แบนเนอร์ทักทายแสดงบนสุดเสมอ)</div>${groups}
+        <div class="settings-actions">
+          <button type="button" class="btn btn-ghost btn-sm" data-wg-go>จัดเรียงตำแหน่งบนหน้าแรก</button>
+          <button type="button" class="btn btn-ghost btn-sm" data-wg-reset>รีเซ็ตเป็นค่าเริ่มต้น</button>
+        </div>
+      </div>
+    </div>`;
+}
+
+function bindSettingsWidget(root) {
+  const toast = (m, t) => { if (typeof showToast === 'function') showToast(m, t); };
+  const count = () => {
+    DW_CATEGORIES.forEach(c => {
+      const boxes = [...root.querySelectorAll(`[data-wg-cat="${c.id}"] input[data-wg]`)];
+      const el = root.querySelector(`[data-wg-count="${c.id}"]`);
+      if (el) el.textContent = `แสดง ${boxes.filter(b => b.checked).length} จาก ${boxes.length}`;
+    });
+  };
+  root.querySelectorAll('input[data-wg]').forEach(box => box.addEventListener('change', () => {
+    const id = box.dataset.wg, def = dwDef(id);
+    if (!setWidgetVisible(id, box.checked)) { box.checked = !box.checked; return; }
+    box.closest('.wg-row')?.classList.toggle('is-on', box.checked);
+    count();
+    toast(box.checked ? `เพิ่ม “${def.label}” ไปที่หน้าแรกแล้ว` : `ซ่อน “${def.label}” จากหน้าแรกแล้ว`, box.checked ? 'success' : undefined);
+  }));
+  root.querySelector('[data-wg-reset]')?.addEventListener('click', () => {
+    resetWidgetPrefs();
+    root.innerHTML = settingsWidgetHtml();
+    bindSettingsWidget(root);
+    toast('รีเซ็ต Widget เป็นค่าเริ่มต้นแล้ว', 'success');
+  });
+  // ไปหน้าแรกแล้วเข้าโหมดจัดเรียงทันที (initWidgetSystem อ่าน dashEditRestore)
+  root.querySelector('[data-wg-go]')?.addEventListener('click', () => {
+    AppState.dashEditRestore = { y: 0 };
+    navigate('dashboard');
+  });
+  count();
 }

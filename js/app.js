@@ -163,7 +163,7 @@ function renderRoute(route) {
 // ---------- เกี่ยวกับ (บนสุดของหน้าตั้งค่า): เวอร์ชันเว็บ · ผู้สร้าง ----------
 // version รูปแบบ v<รุ่นใหญ่>.<ฟีเจอร์>.<วันเวลา> เช่น v1.15.26OC201912 — **ห้ามแก้มือ**
 //   npm run build:version (รวมใน npm run build) เขียนให้ทั้งตรงนี้และ VERSION ใน sw.js · รายละเอียดดู tools/version.js
-const APP_INFO = { version: 'v1.15.26DE040753', creator: 'lektheholy', email: 'lektheholy@gmail.com' };
+const APP_INFO = { version: 'v1.15.26DE040800', creator: 'lektheholy', email: 'lektheholy@gmail.com' };
 
 function aboutHtml() {
   const a = APP_INFO;
@@ -178,9 +178,10 @@ function aboutHtml() {
     </div>`;
 }
 
-// ---------- หน้าตั้งค่า: 2 แท็บ (รูปแบบหน้าเว็บ · เกี่ยวกับ) ----------
+// ---------- หน้าตั้งค่า: 3 แท็บ (รูปแบบหน้าเว็บ · Widget · เกี่ยวกับ) ----------
 // แท็บ "เกี่ยวกับ" รวมเรื่องที่ไม่เกี่ยวกับหน้าตา: เวอร์ชัน/ผู้สร้าง · บัญชี · ความเป็นส่วนตัว
-const SETTINGS_TABS = [['look', 'รูปแบบหน้าเว็บ'], ['about', 'เกี่ยวกับ']];
+// แท็บ "Widget" เลือก widget ที่แสดงบนหน้าแรก แยกตามหมวด (js/dashboard-widgets.js: settingsWidgetHtml · bindSettingsWidget)
+const SETTINGS_TABS = [['look', 'รูปแบบหน้าเว็บ'], ['widget', 'Widget'], ['about', 'เกี่ยวกับ']];
 
 // หน้าตั้งค่า > รูปแบบหน้าเว็บ: โหมดสว่าง/มืด + สีพระ (เลือกจากชุดที่ทีมทำเท่านั้น · ผู้ใช้สร้างธีมเองไม่ได้ · ตรรกะ/รายชื่อสีอยู่ที่ js/mascot-theme.js)
 function mascotSkinCardHtml() {
@@ -375,6 +376,7 @@ function renderSettings() {
 
   const draw = animate => {
     if (AppState.settingsTab === 'about') { body.innerHTML = settingsAboutHtml(); bindSettingsAbout(body); }
+    else if (AppState.settingsTab === 'widget') { body.innerHTML = settingsWidgetHtml(); bindSettingsWidget(body); }
     else { body.innerHTML = settingsLookHtml(); bindSettingsLook(body); }
     if (animate) { body.classList.remove('tab-swap'); void body.offsetWidth; body.classList.add('tab-swap'); }
   };

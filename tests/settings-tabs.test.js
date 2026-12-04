@@ -1,4 +1,4 @@
-// หน้าตั้งค่า 2 แท็บ (รูปแบบหน้าเว็บ · เกี่ยวกับ) — แท็บรูปแบบหน้าเว็บเหลือเฉพาะโหมดสี สว่าง/มืด/ตามระบบ (js/app.js: SETTINGS_TABS · settingsLookHtml · bindSettingsLook)
+// หน้าตั้งค่า 3 แท็บ (รูปแบบหน้าเว็บ · Widget · เกี่ยวกับ) — แท็บรูปแบบหน้าเว็บเหลือเฉพาะโหมดสี สว่าง/มืด/ตามระบบ (js/app.js: SETTINGS_TABS · settingsLookHtml · bindSettingsLook)
 //   ระบบธีมที่ผู้ใช้สร้างเอง (พื้นหลัง/สีหลัก/ความโปร่งใส/ชุดตั้งค่าของฉัน) ถูกถอดออกแล้ว · ธีมสำเร็จรูปให้เลือกจะเพิ่มภายหลัง
 // วิธีรัน: node tests/settings-tabs.test.js
 const fs = require('fs'), path = require('path');
@@ -28,7 +28,7 @@ w.eval(code + '\nwindow.__t = { SETTINGS_TABS, settingsLookHtml, bindSettingsLoo
 const t = w.__t;
 
 console.log('แท็บ');
-ok(t.SETTINGS_TABS.length === 2 && t.SETTINGS_TABS.map(x => x[0]).join() === 'look,about', 'มี 2 แท็บ: look (รูปแบบหน้าเว็บ) และ about (เกี่ยวกับ)', t.SETTINGS_TABS);
+ok(t.SETTINGS_TABS.length === 3 && t.SETTINGS_TABS.map(x => x[0]).join() === 'look,widget,about', 'มี 3 แท็บ: look (รูปแบบหน้าเว็บ) · widget (Widget) · about (เกี่ยวกับ)', t.SETTINGS_TABS);
 
 console.log('รูปแบบหน้าเว็บ (เหลือเฉพาะโหมดสี)');
 const view = w.document.createElement('div');

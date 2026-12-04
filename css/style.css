@@ -3007,6 +3007,24 @@ table.tt tr.is-today td.tt-cell { background: color-mix(in srgb, var(--hue-orang
 .dw-bar-hint { flex: 1 1 220px; color: var(--ink-soft); font-size: 13px; }
 @media (max-width: 860px) { .dash > .dw-bar { bottom: calc(92px + env(safe-area-inset-bottom, 0px)); } }  /* เหนือแถบเมนูล่าง */
 
+/* ===== ตั้งค่า > Widget (js/dashboard-widgets.js: settingsWidgetHtml) — รายการสวิตช์แยกตามหมวด · ใช้ .switch เดิม ===== */
+.wg-group { margin-top: 18px; }
+.wg-group-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.wg-count { flex: none; color: var(--ink-soft); }
+.wg-list { list-style: none; margin: 10px 0 0; padding: 0; display: grid; gap: 8px; }
+.wg-row {
+  display: flex; align-items: center; gap: 12px; min-width: 0; padding: 10px 12px;
+  border: 2px solid transparent; border-radius: var(--radius-ui); background: var(--surface-sunken);
+  cursor: pointer; -webkit-tap-highlight-color: transparent; transition: border-color .15s ease;
+}
+.wg-row.is-on { border-color: var(--primary-solid); }
+.wg-ico { flex: none; width: 36px; text-align: center; font-size: 22px; line-height: 1; }
+.wg-text { flex: 1 1 auto; min-width: 0; display: grid; gap: 2px; }
+.wg-text b { font-size: 15px; }
+.wg-text small { color: var(--ink-soft); font-size: 13px; line-height: 1.45; }
+@media (hover: hover) { .wg-row:hover { border-color: var(--border); } .wg-row.is-on:hover { border-color: var(--primary-solid); } }
+@media (min-width: 861px) { .wg-list { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
 /* @bundle docs — ส่วนนี้แยกเป็น css/docs.min.css โหลดเมื่อเปิดหน้าระบบเอกสาร (PA · ID-Plan · วิจัยในชั้นเรียน · …) — กฎในนี้ต้องไม่ใช้ class ที่หน้าหลักใช้ (tools/split-css.js ตรวจให้) · วางกฎใหม่ของระบบเอกสารไว้ในบล็อกนี้ */
 /* ==========================================================================
    ผู้ช่วย AI ในฟอร์มเอกสาร (แกน js/badwork-ai.js · ใช้ร่วมทุกระบบ) — การ์ดบนสุด · แถวปุ่มใต้ช่อง · หน้าต่างตรวจทาน

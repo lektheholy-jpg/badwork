@@ -1,4 +1,4 @@
-// ทดสอบโหมดแก้ไขหน้าแรก (js/dashboard-widgets.js): แท็ก data-dw · ซ่อน/แสดง · สลับลำดับ + บันทึก · จัดคู่การ์ดครึ่งแถว · ไม่มี CSS ใน JS
+// ทดสอบโหมดแก้ไขหน้าแรก + หน้าตั้งค่า > Widget (js/dashboard-widgets.js): แท็ก data-dw · ซ่อน/แสดง · สลับลำดับ + บันทึก · จัดคู่การ์ดครึ่งแถว · ไม่มี CSS ใน JS
 // วิธีรัน: node tests/dash-widgets.test.js   (หรือ npm run test:dashw)
 const fs = require('fs');
 const path = require('path');
@@ -24,7 +24,7 @@ w.renderProgressChart = () => '';
 w.renderStudentDonut = () => '';
 w.__rerenders = 0;
 w.renderDashboard = () => { w.__rerenders++; };
-w.eval(src);
+w.eval(src + '\nwindow.__dw = { DW_CATEGORIES, DASH_WIDGETS };'); // const ใน eval มองไม่เห็นจากข้างนอก → ส่งออกให้เทสต์ใช้
 
 const ids = dash => [...dash.querySelectorAll(':scope > [data-dw]')].map(e => e.dataset.dw);
 const solo = dash => [...dash.querySelectorAll(':scope > .dw-solo')].map(e => e.dataset.dw);
@@ -97,6 +97,46 @@ w.AppState.dashEditRestore = { y: 120 };
 dash = mount();
 ok(dash.classList.contains('is-editing'), 'มี dashEditRestore → เข้าโหมดแก้ไขอัตโนมัติ');
 ok(w.AppState.dashEditRestore === null, 'ใช้แล้วเคลียร์ (ไม่ค้างข้ามหน้า)');
+
+console.log('ตั้งค่า > Widget (เลือก widget แยกหมวด)');
+w.localStorage.clear();
+w.AppState.dashEditRestore = null;
+w.__toasts = []; w.showToast = m => w.__toasts.push(m);
+w.__nav = []; w.navigate = r => w.__nav.push(r);
+const { DW_CATEGORIES, DASH_WIDGETS } = w.__dw;
+const cats = DW_CATEGORIES.map(c => c.id + ':' + DASH_WIDGETS.filter(x => x.cat === c.id).map(x => x.id).join('+')).join('|');
+ok(cats === 'teach:timetable+notes|score:rooms+compare+charts', 'จัดหมวดตามความคล้าย: การสอน/งาน · คะแนน/ความคืบหน้า', cats);
+ok(DASH_WIDGETS.filter(x => x.movable).every(x => DW_CATEGORIES.some(c => c.id === x.cat) && x.desc), 'ทุก widget ที่เลือกได้มีหมวดและคำอธิบาย');
+const sroot = w.document.createElement('div');
+sroot.innerHTML = w.settingsWidgetHtml();
+w.bindSettingsWidget(sroot);
+const boxes = () => [...sroot.querySelectorAll('input[data-wg]')];
+ok(sroot.querySelectorAll('[data-wg-cat]').length === 2 && boxes().length === 5, 'แสดง 2 หมวด 5 widget (ไม่มีแบนเนอร์ในรายการ)');
+ok(!sroot.querySelector('#wg-hero') && /แบนเนอร์/.test(sroot.textContent), 'แบนเนอร์ไม่มีสวิตช์ แต่มีข้อความบอกว่าแสดงบนสุดเสมอ');
+ok(boxes().every(b => b.checked && b.getAttribute('role') === 'switch' && b.getAttribute('aria-label')), 'เริ่มต้นเปิดทั้งหมด · สวิตช์มี role/aria-label');
+ok(sroot.querySelector('[data-wg-count="score"]').textContent === 'แสดง 3 จาก 3', 'ตัวนับต่อหมวด', sroot.querySelector('[data-wg-count="score"]').textContent);
+const toggle = (id, on) => { const b = sroot.querySelector('#wg-' + id); b.checked = on; b.dispatchEvent(new w.Event('change', { bubbles: true })); };
+toggle('charts', false);
+ok(stored().hidden.join() === 'charts' && !sroot.querySelector('[data-wg-row="charts"]').classList.contains('is-on'), 'ปิดสวิตช์ → บันทึกซ่อน + ขอบเลือกหาย');
+ok(sroot.querySelector('[data-wg-count="score"]').textContent === 'แสดง 2 จาก 3' && w.__toasts.length === 1, 'ตัวนับอัปเดต + แจ้งผล');
+dash = mount();
+ok(ids(dash).join() === 'hero,timetable,notes,rooms,compare,charts' && dash.querySelector(':scope > [data-dw="charts"]').classList.contains('dw-off'), 'หน้าแรกไม่แสดง widget ที่ปิด (เหลือที่ว่างเฉพาะโหมดแก้ไข)');
+toggle('charts', true);
+dash = mount();
+ok(stored().hidden.length === 0 && !dash.querySelector('.dw-off') && !!dash.querySelector('#dash-widget-btn'), 'เปิดกลับ → หน้าแรกแสดงอีกครั้ง');
+ok(w.setWidgetVisible('hero', false) === false && w.setWidgetVisible('nope', false) === false, 'แบนเนอร์/id แปลก ๆ ปิดไม่ได้');
+dash.querySelector('#dash-widget-btn').click(); // เข้าโหมดแก้ไขเพื่อย้ายตำแหน่งก่อน
+click(q('rooms'), 'up'); click(q('rooms'), 'up');
+toggle('notes', false);
+ok(stored().order.join() === 'hero,rooms,timetable,notes,compare,charts', 'สลับสวิตช์ไม่ทำให้ลำดับที่จัดไว้เปลี่ยน', stored());
+sroot.querySelector('[data-wg-reset]').click();
+ok(stored() === null && boxes().every(b => b.checked), 'รีเซ็ต → ล้างค่า เปิดทั้งหมด');
+sroot.querySelector('[data-wg-go]').click();
+ok(w.__nav.join() === 'dashboard' && w.AppState.dashEditRestore, 'ปุ่ม "จัดเรียงตำแหน่งบนหน้าแรก" → ไปหน้าแรกและเข้าโหมดแก้ไข');
+w.AppState.dashEditRestore = null;
+const appSrc = fs.readFileSync(path.join(root, 'js', 'app.js'), 'utf8');
+ok(/\['widget', 'Widget'\]/.test(appSrc) && /settingsWidgetHtml\(\)/.test(appSrc), 'app.js มีแท็บ Widget ในหน้าตั้งค่า');
+ok(/\.wg-row\b/.test(css) && /\.wg-list\b/.test(css), 'สไตล์รายการ Widget อยู่ใน css/style.css');
 
 console.log('กฎโปรเจกต์');
 ok(!/createElement\(['"]style['"]\)|<style|\.style\./.test(src), 'ไม่มี CSS ใน JS (ไม่สร้าง <style> / ไม่ตั้ง el.style)');
