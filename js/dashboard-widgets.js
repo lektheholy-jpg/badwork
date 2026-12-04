@@ -1,6 +1,7 @@
 // ==========================================================================
 // Dashboard Widget System — ให้ผู้ใช้เลือก/เรียงลำดับ widget บนหน้าแรกเองได้
-// กด "แก้ไขหน้าจอหลัก" = เข้าโหมดแก้ไขบนหน้าแรกจริง: ลากที่จับของแต่ละการ์ดเพื่อสลับตำแหน่ง · ปุ่ม ↑ ↓ · ปุ่มตา = ซ่อน/แสดง
+// เข้าโหมดแก้ไขบนหน้าแรกจริงได้ 2 ทาง: ปุ่ม "แก้ไขหน้าจอหลัก" (ใต้แบนเนอร์) หรือ กดค้างที่การ์ดบนจอสัมผัส
+// ในโหมดแก้ไข: ลากที่จับ/ปุ่ม ↑ ↓ = ย้าย · ปุ่ม − = นำออก (มี "เลิกทำ") · ปุ่ม "+ เพิ่ม widget" = เลือกจากที่นำออกไว้ · "มุมมองย่อ" = ย่อการ์ดเป็นแถบสั้นให้ลากง่าย
 // เก็บค่าลง localStorage (key: 'dashWidgets:<uid>') ต่อบัญชี
 // สไตล์ทั้งหมดอยู่ที่ css/style.css (ส่วน "แก้ไขหน้าแรก") — ห้ามเขียน CSS ในไฟล์นี้
 // ==========================================================================
@@ -95,12 +96,16 @@ function resetWidgetPrefs() {
 // --------------------------------------------------------------------------
 const DW_HALF = new Set(['timetable', 'notes', 'weather', 'docs']);
 
+// กดค้างที่การ์ดบนจอสัมผัสนานเท่านี้ (ms) = เข้าโหมดแก้ไข · นิ้วขยับเกิน SLOP (px) = กำลังเลื่อนหน้า ไม่ใช่กดค้าง
+const DW_LONGPRESS_MS = 480;
+const DW_LONGPRESS_SLOP = 8;
+
 const DW_ICON = {
   grip: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="9" cy="6" r="1.5"/><circle cx="15" cy="6" r="1.5"/><circle cx="9" cy="12" r="1.5"/><circle cx="15" cy="12" r="1.5"/><circle cx="9" cy="18" r="1.5"/><circle cx="15" cy="18" r="1.5"/></svg>',
   up: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" width="18" height="18"><path d="m6 15 6-6 6 6"/></svg>',
   down: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" width="18" height="18"><path d="m6 9 6 6 6-6"/></svg>',
-  eye: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" width="18" height="18"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>',
-  eyeOff: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" width="18" height="18"><path d="M3 3l18 18M10.6 5.1A10.6 10.6 0 0 1 12 5c6.5 0 10 7 10 7a17 17 0 0 1-3.2 4.2M6.6 6.6A17 17 0 0 0 2 12s3.5 7 10 7a10 10 0 0 0 4.4-1M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg>',
+  minus: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" width="20" height="20"><circle cx="12" cy="12" r="9"/><path d="M8 12h8"/></svg>',
+  plus: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" width="20" height="20"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg>',
 };
 
 // ใส่ data-dw="<id>" ที่แท็กแรกของ widget (ไม่ห่อ div เพิ่ม — CSS กริดหน้าแรกอิง .dash > .tt-widget ฯลฯ โดยตรง)
@@ -111,6 +116,22 @@ function dwTag(html, id) {
 // ที่ว่างแทน widget ที่ซ่อนอยู่ — ซ่อนไว้ตามปกติ เห็นเฉพาะตอนแก้ไข (จะได้กดแสดงกลับได้)
 function dwOffHtml(w) {
   return `<section class="dw-off" data-dw="${w.id}" aria-label="${w.label} (ซ่อนอยู่)"></section>`;
+}
+
+// ปุ่ม "แก้ไขหน้าจอหลัก" — วางใต้แบนเนอร์ (เห็นทันที ไม่ต้องเลื่อนหาท้ายหน้า) · ไม่มี data-dw จึงไม่ถูกนับเป็นการ์ด
+function dwEditRowHtml() {
+  return `
+    <div class="dash-edit-row">
+      <button type="button" class="dash-edit-btn" id="dash-widget-btn" aria-label="แก้ไขหน้าจอหลัก">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" width="16" height="16">
+          <rect x="3" y="3" width="7" height="7" rx="1.5"/>
+          <rect x="14" y="3" width="7" height="7" rx="1.5"/>
+          <rect x="3" y="14" width="7" height="7" rx="1.5"/>
+          <rect x="14" y="14" width="7" height="7" rx="1.5"/>
+        </svg>
+        แก้ไขหน้าจอหลัก
+      </button>
+    </div>`;
 }
 
 // --------------------------------------------------------------------------
@@ -199,19 +220,9 @@ function buildDashWithWidgets(sectionCards, tt, courses, totalStudents, totalPro
       </section>`);
   }
 
-  // ปุ่ม "แก้ไขหน้าจอหลัก" ล่างสุดของ content เสมอ
-  parts.push(`
-    <div class="dash-edit-row">
-      <button type="button" class="dash-edit-btn" id="dash-widget-btn" aria-label="แก้ไขหน้าจอหลัก">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" width="16" height="16">
-          <rect x="3" y="3" width="7" height="7" rx="1.5"/>
-          <rect x="14" y="3" width="7" height="7" rx="1.5"/>
-          <rect x="3" y="14" width="7" height="7" rx="1.5"/>
-          <rect x="14" y="14" width="7" height="7" rx="1.5"/>
-        </svg>
-        แก้ไขหน้าจอหลัก
-      </button>
-    </div>`);
+  // ปุ่ม "แก้ไขหน้าจอหลัก" ต่อท้ายแบนเนอร์ (ถ้าไม่มีแบนเนอร์ → บนสุดของหน้า)
+  const heroAt = parts.findIndex(p => /data-dw="hero"/.test(p));
+  parts.splice(heroAt + 1, 0, dwEditRowHtml());
 
   return parts.join('\n');
 }
@@ -222,7 +233,15 @@ function buildDashWithWidgets(sectionCards, tt, courses, totalStudents, totalPro
 // --------------------------------------------------------------------------
 function dwItems(dash) { return [...dash.querySelectorAll(':scope > [data-dw]')]; }
 
+// ปุ่มแก้ไขต้องอยู่ติดใต้แบนเนอร์เสมอ แม้ผู้ใช้ลากการ์ดมาวางต่อจากแบนเนอร์
+function dwKeepEditRow(dash) {
+  const row = dash.querySelector(':scope > .dash-edit-row');
+  const hero = dash.querySelector(':scope > [data-dw="hero"]');
+  if (row && hero && hero.nextElementSibling !== row) hero.after(row);
+}
+
 function layoutDash(dash) {
+  dwKeepEditRow(dash);
   const editing = dash.classList.contains('is-editing');
   let run = [];
   const flush = () => { if (run.length % 2 === 1) run[run.length - 1].classList.add('dw-solo'); run = []; };
@@ -273,6 +292,29 @@ function dwHide(dash, el) {
   dwAddChip(off);
   layoutDash(dash);
   dwPersist(dash, hidden);
+  dwSyncBar(dash);
+  // เลิกทำได้ ~6 วินาที (เกาะเดียวกับตัวเลิกทำของที่อื่นในแอป) — เก็บตำแหน่งเดิมไว้แล้วจึงกลับที่เดิม
+  if (typeof islandUndo === 'function') islandUndo(`นำ “${dwDef(id).label}” ออกจากหน้าแรกแล้ว`, () => dwUnhide(dash, id), 6000);
+}
+
+// เลิกทำการนำออก — อ่านสถานะจากที่บันทึกไว้ (ไม่พึ่ง DOM เก่า เพราะอาจออกจากหน้านี้ไปแล้ว)
+function dwUnhide(dash, id) {
+  setWidgetVisible(id, true);
+  if (!dash.isConnected) return;
+  if (dash.classList.contains('is-editing')) AppState.dashEditRestore = { y: window.scrollY };
+  rerenderDashboard();
+}
+
+// เพิ่ม widget ที่นำออกไว้กลับมา — where: 'top' = ใต้แบนเนอร์ · 'end' = ท้ายสุด
+function dwAddWidget(id, where) {
+  const def = dwDef(id);
+  if (!def || !def.movable) return false;
+  const ordered = getOrderedWidgets();
+  const order = ordered.map(w => w.id).filter(x => x !== id);
+  const hidden = new Set(ordered.filter(w => !w.visible && w.id !== id).map(w => w.id));
+  if (where === 'top') order.splice(order.indexOf('hero') + 1, 0, id); else order.push(id);
+  saveWidgetPrefs({ order, hidden });
+  return true;
 }
 
 // แสดงกลับ: ต้องวาดเนื้อหาจริงใหม่ → วาดหน้าแรกใหม่แล้วกลับเข้าโหมดแก้ไขที่ตำแหน่งเลื่อนเดิม
@@ -298,7 +340,7 @@ function dwAddChip(el) {
   const btns = def.movable ? `
     <button type="button" class="dw-btn" data-dw-act="up" aria-label="เลื่อน ${def.label} ขึ้น">${DW_ICON.up}</button>
     <button type="button" class="dw-btn" data-dw-act="down" aria-label="เลื่อน ${def.label} ลง">${DW_ICON.down}</button>
-    <button type="button" class="dw-btn" data-dw-act="${off ? 'show' : 'hide'}" aria-label="${off ? 'แสดง' : 'ซ่อน'} ${def.label}">${off ? DW_ICON.eyeOff : DW_ICON.eye}</button>` : '';
+    <button type="button" class="dw-btn" data-dw-act="${off ? 'show' : 'hide'}" aria-label="${off ? 'เพิ่ม ' + def.label + ' กลับมา' : 'นำ ' + def.label + ' ออกจากหน้าแรก'}">${off ? DW_ICON.plus : DW_ICON.minus}</button>` : '';
   el.insertAdjacentHTML('afterbegin', `<div class="dw-shield" data-dw-shield></div><div class="dw-chip">${grip}<span class="dw-chip-gap"></span>${btns}</div>`);
 }
 
@@ -308,19 +350,111 @@ function enterDashEdit(dash) {
   dwItems(dash).forEach(dwAddChip);
   dash.insertAdjacentHTML('beforeend', `
     <div class="dw-bar" role="region" aria-label="โหมดแก้ไขหน้าจอหลัก">
-      <span class="dw-bar-hint">ลากที่จับ เพื่อสลับตำแหน่งการ์ด · ปุ่มตา = ซ่อน/แสดง</span>
-      <button type="button" class="btn btn-ghost btn-sm" data-dw-bar="reset">รีเซ็ตเป็นค่าเริ่มต้น</button>
+      <span class="dw-bar-hint">ลากที่จับหรือกด ↑ ↓ เพื่อย้าย · ปุ่ม − = นำออก</span>
+      <button type="button" class="btn btn-ghost btn-sm" data-dw-bar="add">+ เพิ่ม widget</button>
+      <button type="button" class="btn btn-ghost btn-sm" data-dw-bar="compact" aria-pressed="true">มุมมองย่อ</button>
+      <button type="button" class="btn btn-ghost btn-sm" data-dw-bar="reset">รีเซ็ต</button>
       <button type="button" class="btn btn-primary btn-sm" data-dw-bar="done">เสร็จสิ้น</button>
     </div>`);
+  dwSyncBar(dash);
+  dwSetCompact(dash, AppState.dashCompact !== false);
   layoutDash(dash);
   dash.querySelector('.dw-bar [data-dw-bar="done"]')?.focus({ preventScroll: true });
 }
 
 function exitDashEdit(dash) {
-  dash.classList.remove('is-editing', 'is-dragging-any');
+  dash.classList.remove('is-editing', 'is-compact', 'is-dragging-any');
   dash.querySelectorAll('.dw-chip, .dw-shield, .dw-bar').forEach(n => n.remove());
   dash.querySelectorAll('.is-dragging').forEach(n => n.classList.remove('is-dragging'));
   layoutDash(dash);
+}
+
+// มุมมองย่อ: การ์ดทุกใบย่อเป็นแถบสั้น → ทุก widget อยู่ในจอเดียว ลากสลับตำแหน่งได้ง่ายโดยไม่ต้องเลื่อนไกล (เนื้อหายังอยู่ครบ แค่ซ่อนด้วย CSS)
+function dwSetCompact(dash, on) {
+  AppState.dashCompact = on;
+  dash.classList.toggle('is-compact', on);
+  dash.querySelector('[data-dw-bar="compact"]')?.setAttribute('aria-pressed', String(on));
+}
+
+// ปุ่ม "+ เพิ่ม widget" บอกจำนวนที่นำออกไว้ — จะได้รู้ว่ามีอะไรให้เพิ่มโดยไม่ต้องเปิดดู
+function dwSyncBar(dash) {
+  const n = dash.querySelectorAll(':scope > .dw-off').length;
+  const add = dash.querySelector('[data-dw-bar="add"]');
+  if (add) add.textContent = n ? `+ เพิ่ม widget (${n})` : '+ เพิ่ม widget';
+}
+
+// แผง "เพิ่ม widget" — ใช้ openModal เดิมของแอป (ปุ่มย้อนกลับ/กดพื้นหลังปิดได้เอง) · มือถือ = ลอยจากด้านล่าง (css)
+function dwOpenAddSheet(dash) {
+  const esc = typeof escapeHtml === 'function' ? escapeHtml : (x => String(x));
+  const off = getOrderedWidgets().filter(w => w.movable && !w.visible);
+  const row = w => `
+      <li class="dwa-row" data-dwa-row="${w.id}">
+        <span class="wg-ico" aria-hidden="true">${w.icon}</span>
+        <span class="wg-text"><b>${esc(w.label)}</b><small>${esc(w.desc || '')}</small></span>
+        <span class="dwa-acts">
+          <button type="button" class="btn btn-ghost btn-sm" data-dwa="top" data-id="${w.id}">วางบนสุด</button>
+          <button type="button" class="btn btn-primary btn-sm" data-dwa="end" data-id="${w.id}">วางท้ายสุด</button>
+        </span>
+      </li>`;
+  openModal(`
+    <div class="dw-add">
+      <h2>เพิ่ม widget</h2>
+      <div class="modal-sub">${off.length ? 'เลือก widget ที่นำออกไว้ แล้วเลือกว่าจะวางตรงไหน (ย้ายต่อได้ภายหลัง)' : 'แสดง widget ครบทุกตัวบนหน้าแรกแล้ว'}</div>
+      ${off.length ? `<ul class="wg-list dwa-list">${off.map(row).join('')}</ul>` : ''}
+      <div class="modal-actions"><button type="button" class="btn btn-ghost" data-dwa-close>ปิด</button></div>
+    </div>`);
+  document.querySelector('.dw-add')?.addEventListener('click', ev => {
+    if (ev.target.closest('[data-dwa-close]')) { closeModal(); return; }
+    const b = ev.target.closest('[data-dwa]');
+    if (!b || !dwAddWidget(b.dataset.id, b.dataset.dwa)) return;
+    const top = b.dataset.dwa === 'top';
+    closeModal();
+    if (typeof showToast === 'function') showToast(`เพิ่ม “${dwDef(b.dataset.id).label}” ไว้${top ? 'บนสุด' : 'ท้ายสุด'}แล้ว`, 'success');
+    if (dash.isConnected) { AppState.dashEditRestore = { y: top ? 0 : document.documentElement.scrollHeight }; rerenderDashboard(); }
+  });
+}
+
+// ปุ่มบนแถบล่างของโหมดแก้ไข
+function dwBarAction(dash, act) {
+  if (act === 'done') exitDashEdit(dash);
+  else if (act === 'compact') dwSetCompact(dash, !dash.classList.contains('is-compact'));
+  else if (act === 'add') dwOpenAddSheet(dash);
+  else if (act === 'reset') {
+    openConfirmModal({
+      title: 'รีเซ็ตหน้าแรก?',
+      body: 'ลำดับการ์ดและ widget ที่นำออกไว้จะกลับเป็นค่าเริ่มต้นทั้งหมด',
+      confirmLabel: 'รีเซ็ต', danger: true,
+      onConfirm: () => { resetWidgetPrefs(); AppState.dashEditRestore = { y: window.scrollY }; rerenderDashboard(); },
+    });
+  }
+}
+
+// กดค้างที่การ์ดบนจอสัมผัส (นิ้ว/ปากกา) = เข้าโหมดแก้ไข เหมือนกดค้างไอคอนบนมือถือ · เมาส์ไม่ใช้ (มีปุ่มอยู่แล้ว)
+// นิ้วขยับ/ยกนิ้ว/เบราว์เซอร์เริ่มเลื่อนหน้า (pointercancel) ก่อนครบเวลา = ยกเลิก จึงไม่ชนกับการเลื่อนหน้าปกติ
+function dwBindLongPress(dash) {
+  let timer = 0, sx = 0, sy = 0, fired = false;
+  const cancel = () => { clearTimeout(timer); timer = 0; };
+  dash.addEventListener('pointerdown', ev => {
+    cancel();
+    fired = false;  // แตะใหม่ = ท่าก่อนหน้าจบแล้ว (กันธง "กลืน click" ค้าง หากไม่ได้รับ pointerup)
+    if (dash.classList.contains('is-editing') || ev.pointerType === 'mouse' || ev.isPrimary === false) return;  // นิ้วที่ 2 (ซูม/หลายนิ้ว) ไม่นับ
+    if (!ev.target.closest('[data-dw]') || ev.target.closest('input, textarea, select, [contenteditable="true"], #dash-widget-btn')) return;
+    sx = ev.clientX; sy = ev.clientY;
+    timer = setTimeout(() => {
+      timer = 0; fired = true;
+      try { navigator.vibrate && navigator.vibrate(12); } catch { /* ไม่รองรับ ก็ข้าม */ }
+      enterDashEdit(dash);
+    }, DW_LONGPRESS_MS);
+  });
+  dash.addEventListener('pointermove', ev => {
+    if (timer && Math.hypot(ev.clientX - sx, ev.clientY - sy) > DW_LONGPRESS_SLOP) cancel();
+  });
+  dash.addEventListener('pointerup', () => { cancel(); if (fired) setTimeout(() => { fired = false; }, 60); });
+  dash.addEventListener('pointercancel', () => { cancel(); fired = false; });
+  // เมนู/กรอบเลือกข้อความที่เบราว์เซอร์เปิดตอนกดค้าง — กันไว้ระหว่างรอและหลังเข้าโหมดแล้ว
+  dash.addEventListener('contextmenu', ev => { if (timer || fired) ev.preventDefault(); });
+  // ยกนิ้วหลังกดค้าง จะเกิด click ที่การ์ด/ปุ่มใต้นิ้ว — กลืนไว้ ไม่ให้พาไปหน้าอื่น
+  dash.addEventListener('click', ev => { if (fired) { fired = false; ev.preventDefault(); ev.stopPropagation(); } }, true);
 }
 
 // ลากด้วย pointer (เมาส์/นิ้ว/ปากกา) — ย้าย DOM จริงระหว่างลากให้เห็นผลทันที · เลื่อนหน้าอัตโนมัติเมื่อใกล้ขอบจอ
@@ -581,16 +715,13 @@ function initWidgetSystem() {
   const dash = document.querySelector('#view .dash');
   if (!dash) return;
   layoutDash(dash);
+  dwBindLongPress(dash);
 
   dash.addEventListener('click', ev => {
     if (ev.target.closest('#dash-widget-btn')) { enterDashEdit(dash); return; }
     if (!dash.classList.contains('is-editing')) return;
     const bar = ev.target.closest('[data-dw-bar]');
-    if (bar) {
-      if (bar.dataset.dwBar === 'done') exitDashEdit(dash);
-      else { try { localStorage.removeItem(getWidgetStorageKey()); } catch { /* ไม่ crash */ } rerenderDashboard(); }
-      return;
-    }
+    if (bar) { dwBarAction(dash, bar.dataset.dwBar); return; }
     const btn = ev.target.closest('[data-dw-act]');
     const el = btn && btn.closest('[data-dw]');
     if (!el) return;
@@ -618,11 +749,11 @@ function initWidgetSystem() {
     grip.focus({ preventScroll: true });
   });
 
-  // Esc = ออกจากโหมดแก้ไข (ผูกครั้งเดียวทั้งแอป)
+  // Esc = ออกจากโหมดแก้ไข (ผูกครั้งเดียวทั้งแอป) · ถ้ามีป๊อปอัปเปิดอยู่ Esc ปิดป๊อปอัปก่อน ไม่ออกโหมด
   if (!window.__dwEsc) {
     window.__dwEsc = true;
     document.addEventListener('keydown', ev => {
-      const d = ev.key === 'Escape' && document.querySelector('#view .dash.is-editing');
+      const d = ev.key === 'Escape' && !document.getElementById('modal-backdrop') && document.querySelector('#view .dash.is-editing');
       if (d) exitDashEdit(d);
     });
   }

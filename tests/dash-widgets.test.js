@@ -1,4 +1,5 @@
 // ทดสอบโหมดแก้ไขหน้าแรก + หน้าตั้งค่า > Widget (js/dashboard-widgets.js): แท็ก data-dw · ซ่อน/แสดง · สลับลำดับ + บันทึก · จัดคู่การ์ดครึ่งแถว · ไม่มี CSS ใน JS
+// + ประสบการณ์แบบมือถือ: ปุ่มใต้แบนเนอร์ · กดค้างเข้าโหมด · มุมมองย่อ · นำออก+เลิกทำ · แผงเพิ่ม widget · ยืนยันรีเซ็ต
 // วิธีรัน: node tests/dash-widgets.test.js   (หรือ npm run test:dashw)
 const fs = require('fs');
 const path = require('path');
@@ -33,7 +34,13 @@ w.LAZY_BUNDLES = { docConfigs: [] };
 w.docSystem = () => ({ col: () => ({ get: async () => ({ docs: [] }) }) });
 w.__rerenders = 0;
 w.renderDashboard = () => { w.__rerenders++; };
-w.eval(src + '\nwindow.__dw = { DW_CATEGORIES, DASH_WIDGETS };'); // const ใน eval มองไม่เห็นจากข้างนอก → ส่งออกให้เทสต์ใช้
+// ตัวช่วยของแอป (js/utils.js) — จำลองเท่าที่ widget ใช้: ป๊อปอัปลงใน #modal-root · ถามยืนยัน · แถบเลิกทำ
+w.document.body.insertAdjacentHTML('beforeend', '<div id="modal-root"></div>');
+w.openModal = html => { w.document.getElementById('modal-root').innerHTML = `<div class="modal-backdrop" id="modal-backdrop"><div class="modal">${html}</div></div>`; };
+w.closeModal = () => { w.document.getElementById('modal-root').innerHTML = ''; };
+w.openConfirmModal = o => { w.__confirm = o; };
+w.islandUndo = (text, fn, ms) => { w.__undo = { text, fn, ms }; };
+w.eval(src + '\nwindow.__dw = { DW_CATEGORIES, DASH_WIDGETS, DW_LONGPRESS_MS };'); // const ใน eval มองไม่เห็นจากข้างนอก → ส่งออกให้เทสต์ใช้
 
 const ids = dash => [...dash.querySelectorAll(':scope > [data-dw]')].map(e => e.dataset.dw);
 const solo = dash => [...dash.querySelectorAll(':scope > .dw-solo')].map(e => e.dataset.dw);
@@ -100,7 +107,9 @@ ok(!dash.classList.contains('is-editing') && !dash.querySelector('.dw-chip, .dw-
 ok(ids(dash).includes('hero'), 'เนื้อหาคงอยู่');
 dash.querySelector('#dash-widget-btn').click();
 dash.querySelector('[data-dw-bar="reset"]').click();
-ok(stored() === null, 'รีเซ็ต → ลบค่าที่บันทึกไว้');
+ok(!!stored() && !!w.__confirm, 'กดรีเซ็ต → ถามยืนยันก่อน ยังไม่ลบ');
+w.__confirm.onConfirm();
+ok(stored() === null, 'ยืนยันรีเซ็ต → ลบค่าที่บันทึกไว้');
 
 console.log('กลับเข้าโหมดแก้ไขหลังวาดใหม่');
 w.AppState.dashEditRestore = { y: 120 };
@@ -315,7 +324,156 @@ async function newWidgetTests() {
   ok(await enter(null) === 'form', 'เปิดจากเมนูข้างตามปกติ → แท็บแรก');
 }
 
-newWidgetTests().then(() => {
+// ==========================================================================
+// ประสบการณ์แบบมือถือ: ปุ่มใต้แบนเนอร์ · มุมมองย่อ · นำออก+เลิกทำ · ยืนยันรีเซ็ต · แผงเพิ่ม widget · กดค้าง
+// ==========================================================================
+async function editUxTests() {
+  const sleep = ms => new Promise(r => setTimeout(r, ms));
+  const { DW_LONGPRESS_MS } = w.__dw;
+  const fresh = () => { w.loadModules = async () => {}; w.docSystem = () => ({ col: () => ({ get: async () => ({ docs: [] }) }) }); w.localStorage.clear(); w.AppState.dashEditRestore = null; w.AppState.dashCompact = undefined; w.__rerenders = 0; w.closeModal(); return mount(); };
+  let dash;
+  const q = id => dash.querySelector(`:scope > [data-dw="${id}"]`);
+  const edit = () => dash.querySelector('#dash-widget-btn').click();
+  const bar = k => dash.querySelector(`[data-dw-bar="${k}"]`);
+  const ptr = (el, type, o = {}) => {
+    const e = new w.MouseEvent(type, { bubbles: true, cancelable: true, clientX: o.x || 0, clientY: o.y || 0 });
+    Object.defineProperty(e, 'pointerType', { value: o.kind || 'touch' });
+    Object.defineProperty(e, 'isPrimary', { value: o.primary !== false });
+    el.dispatchEvent(e);
+    return e;
+  };
+
+  console.log('ปุ่มแก้ไขอยู่ใต้แบนเนอร์');
+  dash = fresh();
+  ok(dash.children[0].dataset.dw === 'hero' && dash.children[1].classList.contains('dash-edit-row') && dash.querySelectorAll('#dash-widget-btn').length === 1, 'ปุ่มแก้ไขอยู่ติดใต้แบนเนอร์ และมีปุ่มเดียว');
+  ok(!dash.lastElementChild.classList.contains('dash-edit-row'), 'ท้ายหน้าไม่มีปุ่มแก้ไขแล้ว (ไม่ต้องเลื่อนหา)');
+  edit();
+  dash.insertBefore(q('rooms'), dash.querySelector('.dash-edit-row')); // จำลองลากการ์ดไปวางคั่นระหว่างแบนเนอร์กับปุ่ม
+  w.layoutDash(dash);
+  ok(dash.children[1].classList.contains('dash-edit-row'), 'ลากการ์ดมาต่อท้ายแบนเนอร์ → ปุ่มแก้ไขยังอยู่ใต้แบนเนอร์');
+  ok(ids(dash).join() === 'hero,rooms,timetable,notes,weather,docs,compare,grades,charts', 'ปุ่มแก้ไขไม่ถูกนับเป็นการ์ด (ไม่มี data-dw)', ids(dash));
+
+  console.log('มุมมองย่อ');
+  dash = fresh(); edit();
+  ok(dash.classList.contains('is-compact') && bar('compact').getAttribute('aria-pressed') === 'true', 'เข้าโหมดแก้ไข → เริ่มที่มุมมองย่อ');
+  bar('compact').click();
+  ok(!dash.classList.contains('is-compact') && bar('compact').getAttribute('aria-pressed') === 'false', 'กดสลับ → ขยายการ์ด');
+  bar('done').click(); edit();
+  ok(!dash.classList.contains('is-compact'), 'จำค่าที่เลือกไว้ในรอบใช้งานนี้ (เข้าใหม่ยังเป็นขยาย)');
+  bar('done').click();
+  ok(!dash.classList.contains('is-compact') && !dash.querySelector('.dw-bar'), 'ออกโหมดแก้ไข → ไม่มีคลาสย่อค้าง');
+
+  console.log('นำออก + เลิกทำ');
+  dash = fresh(); edit();
+  w.__undo = null;
+  q('weather').querySelector('[data-dw-act="hide"]').click();
+  ok(!!w.__undo && w.__undo.text.includes('สภาพอากาศ'), 'นำออก → ขึ้นแถบเลิกทำที่ระบุชื่อ widget', w.__undo);
+  ok(stored().hidden.includes('weather'), 'บันทึกสถานะนำออก');
+  ok(bar('add').textContent.includes('(1)'), 'ปุ่ม "+ เพิ่ม widget" บอกจำนวนที่นำออก (1)', bar('add').textContent);
+  const before = stored().order.join();
+  w.__rerenders = 0;
+  w.__undo.fn();
+  ok(!stored().hidden.includes('weather') && stored().order.join() === before, 'เลิกทำ → กลับมาที่ตำแหน่งเดิม');
+  ok(w.__rerenders === 1 && !!w.AppState.dashEditRestore, 'เลิกทำขณะอยู่โหมดแก้ไข → วาดใหม่ แล้วอยู่โหมดแก้ไขต่อ');
+  dash = fresh(); edit();
+  q('notes').querySelector('[data-dw-act="hide"]').click();
+  const undoLater = w.__undo.fn;
+  w.document.getElementById('view').innerHTML = ''; // ออกจากหน้าแรกไปแล้ว
+  w.__rerenders = 0;
+  undoLater();
+  ok(!stored().hidden.includes('notes') && w.__rerenders === 0 && !w.AppState.dashEditRestore, 'เลิกทำหลังออกจากหน้า → คืนค่าอย่างเดียว ไม่เด้งเข้าโหมดแก้ไขตอนกลับมา');
+
+  console.log('รีเซ็ตต้องยืนยัน');
+  dash = fresh(); edit();
+  q('notes').querySelector('[data-dw-act="hide"]').click();
+  w.__confirm = null;
+  bar('reset').click();
+  ok(!!w.__confirm && w.__confirm.danger === true, 'กดรีเซ็ต → ถามยืนยันก่อน (ปุ่มสีอันตราย)');
+  ok(stored() !== null && stored().hidden.includes('notes'), 'ยังไม่ยืนยัน = ค่าเดิมยังอยู่ (กดพลาดไม่เสียของ)');
+  w.__rerenders = 0;
+  w.__confirm.onConfirm();
+  ok(stored() === null && w.__rerenders === 1 && !!w.AppState.dashEditRestore, 'ยืนยัน → รีเซ็ตแล้ววาดใหม่ และยังอยู่โหมดแก้ไข');
+
+  console.log('เพิ่ม widget (แผงเลือก)');
+  dash = fresh(); edit();
+  bar('add').click();
+  ok(!!w.document.querySelector('.dw-add') && !w.document.querySelector('[data-dwa-row]'), 'ไม่มีอะไรนำออก → แผงบอกว่าครบแล้ว ไม่มีรายการ');
+  w.document.querySelector('[data-dwa-close]').click();
+  ok(!w.document.querySelector('.dw-add'), 'ปุ่มปิด → ปิดแผง');
+  q('weather').querySelector('[data-dw-act="hide"]').click();
+  q('charts').querySelector('[data-dw-act="hide"]').click();
+  bar('add').click();
+  const rows = [...w.document.querySelectorAll('[data-dwa-row]')].map(r => r.dataset.dwaRow);
+  ok(rows.join() === 'weather,charts', 'แผงแสดงเฉพาะ widget ที่นำออก เรียงตามลำดับหน้าแรก', rows);
+  w.__rerenders = 0;
+  w.document.querySelector('[data-dwa-row="charts"] [data-dwa="top"]').click();
+  ok(stored().order.slice(0, 3).join() === 'hero,charts,timetable' && !stored().hidden.includes('charts') && stored().hidden.includes('weather'), 'วางบนสุด → ต่อจากแบนเนอร์ · ตัวอื่นที่ยังนำออกอยู่ก็ยังซ่อน', stored());
+  ok(w.__rerenders === 1 && !!w.AppState.dashEditRestore && !w.document.querySelector('.dw-add'), 'เพิ่มแล้วปิดแผง · วาดใหม่ · อยู่โหมดแก้ไขต่อ');
+  w.AppState.dashEditRestore = null;
+  dash = mount(); edit();
+  bar('add').click();
+  w.document.querySelector('[data-dwa-row="weather"] [data-dwa="end"]').click();
+  ok(stored().order.slice(-1)[0] === 'weather' && stored().hidden.length === 0, 'วางท้ายสุด → อยู่ท้ายลำดับ', stored());
+  w.AppState.dashEditRestore = null;
+
+  console.log('Esc กับป๊อปอัป');
+  dash = fresh(); edit();
+  bar('add').click();
+  w.document.dispatchEvent(new w.KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+  ok(dash.classList.contains('is-editing'), 'มีแผงเปิดอยู่ → Esc ไม่ออกโหมดแก้ไข');
+  w.closeModal();
+  w.document.dispatchEvent(new w.KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+  ok(!dash.classList.contains('is-editing'), 'ไม่มีป๊อปอัป → Esc ออกโหมดแก้ไขตามเดิม');
+
+  console.log('กดค้างเพื่อเข้าโหมดแก้ไข (จอสัมผัส)');
+  const wait = () => sleep(DW_LONGPRESS_MS + 80);
+  const notEditing = msg => ok(!dash.classList.contains('is-editing'), msg);
+  dash = fresh();
+  const card = () => q('timetable');
+  ptr(card(), 'pointerdown', { x: 50, y: 50 });
+  await sleep(DW_LONGPRESS_MS / 2);
+  ok(!dash.classList.contains('is-editing'), 'ยังไม่ครบเวลา → ยังไม่เข้าโหมด');
+  await sleep(DW_LONGPRESS_MS / 2 + 80);
+  ok(dash.classList.contains('is-editing'), 'กดค้างที่การ์ด (นิ้ว) ครบเวลา → เข้าโหมดแก้ไข');
+  ptr(card(), 'pointerup');
+  const clk = new w.MouseEvent('click', { bubbles: true, cancelable: true });
+  card().dispatchEvent(clk);
+  ok(clk.defaultPrevented, 'ยกนิ้วหลังกดค้าง → กลืน click ไม่ให้กดโดนปุ่ม/ลิงก์ใต้นิ้ว');
+  const clk2 = new w.MouseEvent('click', { bubbles: true, cancelable: true });
+  card().dispatchEvent(clk2);
+  ok(!clk2.defaultPrevented, 'กลืนเฉพาะ click แรก ไม่ค้างไปกลืนการกดครั้งต่อไป');
+  bar('done').click();
+  ptr(card(), 'pointerdown', { x: 50, y: 50 }); ptr(card(), 'pointermove', { x: 50, y: 72 }); await wait();
+  notEditing('นิ้วขยับเกิน 8px (กำลังเลื่อนหน้า) → ไม่ถือเป็นกดค้าง');
+  ptr(card(), 'pointerdown', { x: 50, y: 50 }); ptr(card(), 'pointermove', { x: 53, y: 52 }); await wait();
+  ok(dash.classList.contains('is-editing'), 'นิ้วสั่นเล็กน้อย (ไม่เกิน 8px) → ยังนับเป็นกดค้าง');
+  ptr(card(), 'pointerup'); await sleep(80);  // ยกนิ้วจริง → ธงกลืน click หมดอายุ
+  bar('done').click();
+  notEditing('หลังยกนิ้ว กดปุ่ม "เสร็จสิ้น" ได้ตามปกติ (ไม่ถูกกลืน)');
+  ptr(card(), 'pointerdown', { x: 50, y: 50 }); ptr(card(), 'pointerup'); await wait();
+  notEditing('ยกนิ้วก่อนครบเวลา = แตะธรรมดา ไม่เข้าโหมด');
+  ptr(card(), 'pointerdown', { x: 50, y: 50 }); ptr(card(), 'pointercancel'); await wait();
+  notEditing('เบราว์เซอร์เริ่มเลื่อนหน้า (pointercancel) → ยกเลิก');
+  ptr(card(), 'pointerdown', { x: 50, y: 50, kind: 'mouse' }); await wait();
+  notEditing('เมาส์ไม่ใช้ท่ากดค้าง (มีปุ่มอยู่แล้ว)');
+  ptr(card(), 'pointerdown', { x: 50, y: 50, primary: false }); await wait();
+  notEditing('นิ้วที่ 2 ไม่นับ');
+  const area = w.document.createElement('textarea');
+  card().appendChild(area);
+  ptr(area, 'pointerdown', { x: 50, y: 50 }); await wait();
+  notEditing('กดค้างในช่องกรอก (เลือกข้อความ) → ไม่เข้าโหมด');
+  ptr(dash.querySelector('#dash-widget-btn'), 'pointerdown', { x: 5, y: 5 }); await wait();
+  notEditing('กดค้างที่ปุ่มแก้ไข → ไม่ทำงานซ้ำซ้อน');
+  ptr(w.document.body, 'pointerdown', { x: 5, y: 5 }); await wait();
+  notEditing('กดค้างนอกการ์ด → ไม่เข้าโหมด');
+
+  console.log('สไตล์ (css/style.css)');
+  const ruleOf = sel => { const m = css.match(new RegExp(sel.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\s*\\{([^}]*)\\}')); return m ? m[1] : ''; };
+  ok(/width:\s*44px/.test(ruleOf('.dw-btn')) && /height:\s*44px/.test(ruleOf('.dw-btn')) && /min-height:\s*44px/.test(ruleOf('.dw-grip')), 'ปุ่มในโหมดแก้ไขกว้าง/สูง ≥ 44px (เหมาะกับนิ้ว)');
+  ok(/\.dash\.is-editing\.is-compact\s*>\s*\[data-dw\]/.test(css) && /\.dw-add\b/.test(css) && /pointer:\s*coarse/.test(css), 'มีสไตล์มุมมองย่อ · แผงเพิ่ม widget · กันเลือกข้อความบนจอสัมผัส');
+}
+
+newWidgetTests().then(editUxTests).then(() => {
 console.log('กฎโปรเจกต์');
 ok(!/createElement\(['"]style['"]\)|<style|\.style\./.test(src), 'ไม่มี CSS ใน JS (ไม่สร้าง <style> / ไม่ตั้ง el.style)');
 ok(!/injectWidgetStyles/.test(src), 'ลบ injectWidgetStyles แล้ว');

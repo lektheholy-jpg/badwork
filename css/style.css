@@ -2968,7 +2968,7 @@ table.tt tr.is-today td.tt-cell { background: color-mix(in srgb, var(--hue-orang
 @media (max-width: 600px) { .ck-list li { flex-wrap: wrap; } .ck-btns { margin-left: 36px; } }
 
 /* ===== แก้ไขหน้าแรก (js/dashboard-widgets.js) — กด "แก้ไขหน้าจอหลัก" แล้วลากการ์ดบนหน้าจริง ===== */
-.dash-edit-row { display: flex; justify-content: center; padding: 8px 0 32px; }
+.dash-edit-row { display: flex; justify-content: flex-end; padding: 0 0 14px; }  /* ปุ่มแก้ไข: ใต้แบนเนอร์ ชิดขวา */
 .dash-edit-btn {
   display: inline-flex; align-items: center; gap: 7px; padding: 9px 20px; border-radius: var(--radius-pill);
   background: transparent; color: var(--ink-soft); border: 1.5px solid var(--border);
@@ -2983,10 +2983,10 @@ table.tt tr.is-today td.tt-cell { background: color-mix(in srgb, var(--hue-orang
 .dash.is-editing > [data-dw].is-dragging { opacity: .55; outline-color: var(--primary); }
 .dash.is-dragging-any { user-select: none; -webkit-user-select: none; }
 .dw-shield { position: absolute; inset: 0; z-index: 4; border-radius: inherit; background: color-mix(in srgb, var(--card) 40%, transparent); }  /* กันกดโดนเนื้อหาการ์ดตอนแก้ไข */
-.dw-chip { position: absolute; top: 10px; left: 10px; right: 10px; z-index: 6; display: flex; align-items: center; gap: 6px; pointer-events: none; }
+.dw-chip { position: absolute; top: 8px; left: 10px; right: 10px; z-index: 6; display: flex; align-items: center; gap: 6px; pointer-events: none; }
 .dw-chip-gap { flex: 1 1 0; }
 .dw-grip {
-  display: inline-flex; align-items: center; gap: 8px; min-width: 0; max-width: 100%; padding: 8px 14px 8px 10px;
+  display: inline-flex; align-items: center; gap: 8px; min-width: 0; min-height: 44px; max-width: 100%; padding: 8px 14px 8px 10px;
   border: 1px solid var(--border); border-radius: var(--radius-pill); background: var(--card); color: var(--ink);
   box-shadow: 0 4px 14px var(--shadow-ink-md); font: 700 13.5px/1 var(--font); cursor: grab; touch-action: none; pointer-events: auto;
 }
@@ -2996,7 +2996,7 @@ table.tt tr.is-today td.tt-cell { background: color-mix(in srgb, var(--hue-orang
 .dw-grip.is-fixed { padding-left: 14px; cursor: default; }
 .dash.is-dragging-any .dw-grip { cursor: grabbing; }
 .dw-btn {
-  display: grid; place-items: center; flex: none; width: 36px; height: 36px; padding: 0; border: 1px solid var(--border);
+  display: grid; place-items: center; flex: none; width: 44px; height: 44px; padding: 0; border: 1px solid var(--border);
   border-radius: var(--radius-pill); background: var(--card); color: var(--ink); box-shadow: 0 4px 14px var(--shadow-ink-md); cursor: pointer; pointer-events: auto;
 }
 .dw-btn:hover, .dw-grip:hover { background: var(--primary-tint); }
@@ -3007,6 +3007,28 @@ table.tt tr.is-today td.tt-cell { background: color-mix(in srgb, var(--hue-orang
 }
 .dw-bar-hint { flex: 1 1 220px; color: var(--ink-soft); font-size: 13px; }
 @media (max-width: 860px) { .dash > .dw-bar { bottom: calc(92px + env(safe-area-inset-bottom, 0px)); } }  /* เหนือแถบเมนูล่าง */
+.dw-btn[data-dw-act="hide"] { color: var(--danger); }  /* นำออก */
+.dw-btn[data-dw-act="show"] { color: var(--primary-solid); }  /* เพิ่มกลับ */
+.dw-bar .btn[aria-pressed="true"] { background: var(--primary-tint); border-color: var(--primary-solid); color: var(--ink); }  /* ปุ่มสลับ "มุมมองย่อ" ที่เปิดอยู่ */
+
+/* มุมมองย่อ: การ์ดทุกใบเหลือแถบสูงเท่ากัน (เนื้อหายังอยู่ แค่ถูกตัดด้วย overflow) — ทั้งหมดลงจอเดียว ลากง่าย · ฉากทึบบังเนื้อหาที่โผล่ */
+.dash.is-editing.is-compact > [data-dw] { height: 60px; min-height: 0; overflow: hidden; }
+.dash.is-compact .dw-shield { background: var(--card); }
+
+/* แผง "เพิ่ม widget" (เปิดด้วย openModal) — ใช้ .wg-ico/.wg-text/.wg-list จากหน้าตั้งค่าซ้ำ */
+.dwa-row { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 8px 10px; padding: 12px; border: 1.5px solid var(--border); border-radius: var(--radius-m); }
+.dwa-acts { grid-column: 1 / -1; display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 8px; }
+@media (max-width: 860px) {  /* มือถือ: แผงลอยจากขอบล่างเหมือน bottom sheet */
+  .modal-backdrop:has(.dw-add) { align-items: flex-end; padding: 0; }
+  .modal:has(.dw-add) { width: 100%; border-radius: var(--radius-ui) var(--radius-ui) 0 0; padding-bottom: calc(22px + env(safe-area-inset-bottom, 0px)); }
+}
+
+/* จอสัมผัส: กดค้างการ์ดเพื่อเข้าโหมดแก้ไข (js/dashboard-widgets.js dwBindLongPress) — กันกรอบเลือกข้อความ/เมนูค้างของเบราว์เซอร์แย่งท่านี้
+   ข้อแลกเปลี่ยน: เลือก/คัดลอกข้อความบนการ์ดหน้าแรกด้วยนิ้วไม่ได้ (ช่องกรอกยังเลือกได้) */
+@media (pointer: coarse) {
+  .dash:not(.is-editing) > [data-dw] { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+  .dash:not(.is-editing) > [data-dw] :is(input, textarea) { -webkit-user-select: text; user-select: text; }
+}
 
 /* ===== ตั้งค่า > Widget (js/dashboard-widgets.js: settingsWidgetHtml) — รายการสวิตช์แยกตามหมวด · ใช้ .switch เดิม ===== */
 .wg-group { margin-top: 18px; }
