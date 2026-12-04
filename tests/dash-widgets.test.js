@@ -22,6 +22,15 @@ w.buildRoomsHtml = () => '<section class="rooms">rooms</section>';
 w.renderRoomCompare = () => '<section class="rc-card">rc</section>';
 w.renderProgressChart = () => '';
 w.renderStudentDonut = () => '';
+// ฟังก์ชันจริงจาก js/dashboard.js ที่ widget ใหม่ใช้ร่วม (ตารางสรุปผลการเรียน · ชุดสภาพอากาศ) — ดึงจากซอร์สมาทดสอบ ไม่จำลองซ้ำ
+const dashSrc = fs.readFileSync(path.join(root, 'js', 'dashboard.js'), 'utf8');
+const gsSrc = dashSrc.match(/const GS_GRADE_COLS[^\n]*\n/)[0] + dashSrc.match(/function gradeSummaryCounts[\s\S]*?\n}\n/)[0];
+const wxSrc = dashSrc.slice(dashSrc.indexOf('const WX_CODES'), dashSrc.indexOf('function getWxPosition'));
+w.eval(gsSrc + wxSrc + '\nObject.assign(window, { GS_GRADE_COLS, gradeSummaryCounts, wxSky, wxDescribe });');
+// widget ความคืบหน้าเอกสารอ่านข้อมูลตอนวาด — ค่าเริ่มต้น = ไม่มีเอกสารเลย (เทสต์ของ widget นั้นจะแทนที่ด้านล่าง)
+w.loadModules = async () => {};
+w.LAZY_BUNDLES = { docConfigs: [] };
+w.docSystem = () => ({ col: () => ({ get: async () => ({ docs: [] }) }) });
 w.__rerenders = 0;
 w.renderDashboard = () => { w.__rerenders++; };
 w.eval(src + '\nwindow.__dw = { DW_CATEGORIES, DASH_WIDGETS };'); // const ใน eval มองไม่เห็นจากข้างนอก → ส่งออกให้เทสต์ใช้
@@ -40,15 +49,16 @@ const mount = () => {
 console.log('วาดหน้าแรก');
 w.localStorage.clear();
 let dash = mount();
-ok(ids(dash).join() === 'hero,timetable,notes,rooms,compare,charts', 'ลำดับเริ่มต้น + ทุก widget มี data-dw', ids(dash));
-ok(solo(dash).length === 0, 'ตารางสอน+โน้ตเป็นคู่กัน ไม่มี solo');
+const DEF = 'hero,timetable,notes,weather,docs,rooms,compare,grades,charts';
+ok(ids(dash).join() === DEF, 'ลำดับเริ่มต้น + ทุก widget มี data-dw', ids(dash));
+ok(solo(dash).length === 0, 'ตารางสอน+โน้ต · อากาศ+เอกสาร เป็นคู่กัน ไม่มี solo', solo(dash));
 ok(!!dash.querySelector('#dash-widget-btn'), 'มีปุ่มแก้ไขหน้าจอหลัก');
 ok(!dash.querySelector('.dw-chip'), 'ยังไม่เข้าโหมดแก้ไข = ไม่มีที่จับ');
 
 console.log('เข้า/ออกโหมดแก้ไข');
 dash.querySelector('#dash-widget-btn').click();
 ok(dash.classList.contains('is-editing'), 'กดปุ่ม → เข้าโหมดแก้ไขบนหน้าจริง (ไม่มีแผงแยก)');
-ok(dash.querySelectorAll(':scope > [data-dw] > .dw-chip').length === 6, 'ทุกการ์ดมีแถบที่จับ');
+ok(dash.querySelectorAll(':scope > [data-dw] > .dw-chip').length === 9, 'ทุกการ์ดมีแถบที่จับ');
 ok(!dash.querySelector('.hero [data-dw-grip]') && !!dash.querySelector('.hero .dw-grip.is-fixed'), 'แบนเนอร์ล็อกอยู่บนสุด ไม่มีที่จับให้ลาก');
 ok(!!dash.querySelector('.dw-bar'), 'มีแถบ เสร็จสิ้น/รีเซ็ต');
 ok(!w.document.getElementById('dash-widget-panel'), 'ไม่มีแผง panel แบบเดิม');
@@ -57,19 +67,19 @@ console.log('สลับลำดับด้วยปุ่ม ↑ ↓');
 const click = (el, act) => el.querySelector(`[data-dw-act="${act}"]`).click();
 const q = id => dash.querySelector(`:scope > [data-dw="${id}"]`);
 click(q('notes'), 'up');
-ok(ids(dash).join() === 'hero,notes,timetable,rooms,compare,charts', 'โน้ตเลื่อนขึ้นก่อนตารางสอน', ids(dash));
-ok(stored().order.join() === 'hero,notes,timetable,rooms,compare,charts', 'บันทึกลำดับลง localStorage', stored());
+ok(ids(dash).join() === 'hero,notes,timetable,weather,docs,rooms,compare,grades,charts', 'โน้ตเลื่อนขึ้นก่อนตารางสอน', ids(dash));
+ok(stored().order.join() === 'hero,notes,timetable,weather,docs,rooms,compare,grades,charts', 'บันทึกลำดับลง localStorage', stored());
 click(q('notes'), 'up');
 ok(ids(dash)[0] === 'hero', 'เลื่อนขึ้นสุดแล้วไม่แทรกเหนือแบนเนอร์');
 click(q('charts'), 'down');
 ok(ids(dash).slice(-1)[0] === 'charts', 'ล่างสุดแล้วกดลง = ไม่เปลี่ยน');
 
 console.log('จัดคู่การ์ดครึ่งแถว (กันช่องว่างค้าง)');
-click(q('rooms'), 'up'); click(q('rooms'), 'up'); // hero,rooms,notes,timetable,...
-ok(ids(dash).join() === 'hero,rooms,notes,timetable,compare,charts', 'ย้ายห้องขึ้น', ids(dash));
-ok(solo(dash).length === 0, 'โน้ต+ตารางสอนยังติดกัน = คู่ ไม่ solo');
-click(q('compare'), 'up'); // hero,rooms,notes,compare,timetable
-ok(solo(dash).sort().join() === 'notes,timetable', 'คั่นด้วยการ์ดเต็มแถว → ทั้งคู่ขยายเต็มแถว (solo)', solo(dash));
+for (let i = 0; i < 4; i++) click(q('rooms'), 'up'); // hero,rooms,notes,timetable,weather,docs,...
+ok(ids(dash).join() === 'hero,rooms,notes,timetable,weather,docs,compare,grades,charts', 'ย้ายห้องขึ้น', ids(dash));
+ok(solo(dash).length === 0, 'การ์ดครึ่งแถว 4 ใบยังติดกัน = 2 คู่ ไม่ solo', solo(dash));
+for (let i = 0; i < 3; i++) click(q('compare'), 'up'); // hero,rooms,notes,compare,timetable,weather,docs
+ok(solo(dash).sort().join() === 'docs,notes', 'คั่นด้วยการ์ดเต็มแถว → โน้ตโดดเดี่ยว · เหลือ 3 ใบต่อกัน ใบสุดท้าย (เอกสาร) ไม่มีคู่ → ขยายเต็มแถว (solo)', solo(dash));
 
 console.log('ซ่อน / แสดง');
 click(q('notes'), 'hide');
@@ -105,22 +115,22 @@ w.__toasts = []; w.showToast = m => w.__toasts.push(m);
 w.__nav = []; w.navigate = r => w.__nav.push(r);
 const { DW_CATEGORIES, DASH_WIDGETS } = w.__dw;
 const cats = DW_CATEGORIES.map(c => c.id + ':' + DASH_WIDGETS.filter(x => x.cat === c.id).map(x => x.id).join('+')).join('|');
-ok(cats === 'teach:timetable+notes|score:rooms+compare+charts', 'จัดหมวดตามความคล้าย: การสอน/งาน · คะแนน/ความคืบหน้า', cats);
+ok(cats === 'teach:timetable+notes+weather|score:rooms+compare+grades+charts|docs:docs', 'จัดหมวดตามความคล้าย: การสอน/งาน · คะแนน/ความคืบหน้า', cats);
 ok(DASH_WIDGETS.filter(x => x.movable).every(x => DW_CATEGORIES.some(c => c.id === x.cat) && x.desc), 'ทุก widget ที่เลือกได้มีหมวดและคำอธิบาย');
 const sroot = w.document.createElement('div');
 sroot.innerHTML = w.settingsWidgetHtml();
 w.bindSettingsWidget(sroot);
 const boxes = () => [...sroot.querySelectorAll('input[data-wg]')];
-ok(sroot.querySelectorAll('[data-wg-cat]').length === 2 && boxes().length === 5, 'แสดง 2 หมวด 5 widget (ไม่มีแบนเนอร์ในรายการ)');
+ok(sroot.querySelectorAll('[data-wg-cat]').length === 3 && boxes().length === 8, 'แสดง 3 หมวด 8 widget (ไม่มีแบนเนอร์ในรายการ)');
 ok(!sroot.querySelector('#wg-hero') && /แบนเนอร์/.test(sroot.textContent), 'แบนเนอร์ไม่มีสวิตช์ แต่มีข้อความบอกว่าแสดงบนสุดเสมอ');
 ok(boxes().every(b => b.checked && b.getAttribute('role') === 'switch' && b.getAttribute('aria-label')), 'เริ่มต้นเปิดทั้งหมด · สวิตช์มี role/aria-label');
-ok(sroot.querySelector('[data-wg-count="score"]').textContent === 'แสดง 3 จาก 3', 'ตัวนับต่อหมวด', sroot.querySelector('[data-wg-count="score"]').textContent);
+ok(sroot.querySelector('[data-wg-count="score"]').textContent === 'แสดง 4 จาก 4', 'ตัวนับต่อหมวด', sroot.querySelector('[data-wg-count="score"]').textContent);
 const toggle = (id, on) => { const b = sroot.querySelector('#wg-' + id); b.checked = on; b.dispatchEvent(new w.Event('change', { bubbles: true })); };
 toggle('charts', false);
 ok(stored().hidden.join() === 'charts' && !sroot.querySelector('[data-wg-row="charts"]').classList.contains('is-on'), 'ปิดสวิตช์ → บันทึกซ่อน + ขอบเลือกหาย');
-ok(sroot.querySelector('[data-wg-count="score"]').textContent === 'แสดง 2 จาก 3' && w.__toasts.length === 1, 'ตัวนับอัปเดต + แจ้งผล');
+ok(sroot.querySelector('[data-wg-count="score"]').textContent === 'แสดง 3 จาก 4' && w.__toasts.length === 1, 'ตัวนับอัปเดต + แจ้งผล');
 dash = mount();
-ok(ids(dash).join() === 'hero,timetable,notes,rooms,compare,charts' && dash.querySelector(':scope > [data-dw="charts"]').classList.contains('dw-off'), 'หน้าแรกไม่แสดง widget ที่ปิด (เหลือที่ว่างเฉพาะโหมดแก้ไข)');
+ok(ids(dash).join() === DEF && dash.querySelector(':scope > [data-dw="charts"]').classList.contains('dw-off'), 'หน้าแรกไม่แสดง widget ที่ปิด (เหลือที่ว่างเฉพาะโหมดแก้ไข)');
 toggle('charts', true);
 dash = mount();
 ok(stored().hidden.length === 0 && !dash.querySelector('.dw-off') && !!dash.querySelector('#dash-widget-btn'), 'เปิดกลับ → หน้าแรกแสดงอีกครั้ง');
@@ -128,7 +138,7 @@ ok(w.setWidgetVisible('hero', false) === false && w.setWidgetVisible('nope', fal
 dash.querySelector('#dash-widget-btn').click(); // เข้าโหมดแก้ไขเพื่อย้ายตำแหน่งก่อน
 click(q('rooms'), 'up'); click(q('rooms'), 'up');
 toggle('notes', false);
-ok(stored().order.join() === 'hero,rooms,timetable,notes,compare,charts', 'สลับสวิตช์ไม่ทำให้ลำดับที่จัดไว้เปลี่ยน', stored());
+ok(stored().order.join() === 'hero,timetable,notes,rooms,weather,docs,compare,grades,charts', 'สลับสวิตช์ไม่ทำให้ลำดับที่จัดไว้เปลี่ยน', stored());
 sroot.querySelector('[data-wg-reset]').click();
 ok(stored() === null && boxes().every(b => b.checked), 'รีเซ็ต → ล้างค่า เปิดทั้งหมด');
 sroot.querySelector('[data-wg-go]').click();
@@ -138,6 +148,174 @@ const appSrc = fs.readFileSync(path.join(root, 'js', 'app.js'), 'utf8');
 ok(/\['widget', 'Widget'\]/.test(appSrc) && /settingsWidgetHtml\(\)/.test(appSrc), 'app.js มีแท็บ Widget ในหน้าตั้งค่า');
 ok(/\.wg-row\b/.test(css) && /\.wg-list\b/.test(css), 'สไตล์รายการ Widget อยู่ใน css/style.css');
 
+// ---- widget ใหม่ (อากาศ · ภาพรวมเกรด · ความคืบหน้าเอกสาร) — มีขั้นรอข้อมูล จึงรันใน async
+const tick = (ms = 0) => new Promise(r => setTimeout(r, ms));
+const mountWith = (courses, resetCache = true) => {
+  if (resetCache) w.AppState.docProgress = null;
+  w.AppState.courses = courses;
+  const view = w.document.getElementById('view');
+  view.innerHTML = `<div class="dash">${w.buildDashWithWidgets([], null, courses, 10, 50)}</div>`;
+  const d = view.querySelector('.dash');
+  w.initWidgetSystem();
+  return d;
+};
+const text = (el, sel) => (el.querySelector(sel) || {}).textContent;
+
+async function newWidgetTests() {
+  w.localStorage.clear();
+  w.AppState.dashEditRestore = null;
+  w.__nav = []; w.navigate = r => w.__nav.push(r);
+
+  console.log('widget สภาพอากาศ');
+  w.loadWeather = () => Promise.resolve({ weather_code: 0, is_day: 1, temperature_2m: 31.4, apparent_temperature: 35.2, relative_humidity_2m: 70, place: 'นครราชสีมา' });
+  let d = mountWith([]);
+  const wx = d.querySelector(':scope > [data-dw="weather"]');
+  ok(!!wx && wx.classList.contains('wxw'), 'มี widget อากาศบนหน้าแรก (data-dw=weather)');
+  ok(!/id="cw-/.test(wx.outerHTML), 'ไม่ใช้ id cw-* ของไอคอนอากาศลอย (กัน getElementById ของ initWeather ไปจับผิดตัว)');
+  await tick();
+  ok(text(wx, '[data-wxw="temp"]') === '31°C' && text(wx, '[data-wxw="desc"]') === 'ท้องฟ้าแจ่มใส', 'แสดงอุณหภูมิ/สภาพอากาศ', [text(wx, '[data-wxw="temp"]'), text(wx, '[data-wxw="desc"]')]);
+  ok(wx.dataset.sky === 'clear-day' && /นครราชสีมา/.test(text(wx, '[data-wxw="meta"]')) && /รู้สึกเหมือน 35°/.test(text(wx, '[data-wxw="meta"]')) && /ชื้น 70%/.test(text(wx, '[data-wxw="meta"]')), 'สีท้องฟ้า + สถานที่ · รู้สึกเหมือน · ความชื้น', [wx.dataset.sky, text(wx, '[data-wxw="meta"]')]);
+  w.loadWeather = () => Promise.reject(new Error('offline'));
+  d = mountWith([]);
+  await tick();
+  ok(text(d, '[data-wxw="desc"]') === 'โหลดสภาพอากาศไม่ได้' && d.querySelector('.wxw').dataset.sky === 'cloud-day', 'โหลดไม่ได้ → แจ้งข้อความ ไม่พัง');
+  delete w.loadWeather;
+  d = mountWith([]);
+  ok(!!d.querySelector('.wxw'), 'ไม่มี loadWeather (ยังไม่โหลดหน้าแรก) → ไม่ error');
+  w.setWidgetVisible('weather', false);
+  d = mountWith([]);
+  ok(d.querySelector(':scope > [data-dw="weather"]').classList.contains('dw-off') && !d.querySelector('.wxw'), 'ปิด widget อากาศ → ไม่แสดงบนหน้าแรก (ไอคอนลอยไม่เกี่ยว)');
+  w.resetWidgetPrefs();
+
+  console.log('widget ภาพรวมเกรด');
+  const st = (grade, hasScore = true) => ({ grade, hasScore });
+  const empty = { id: 'c0', name: 'วิชาที่ยังไม่มีคะแนน', roomsData: [{ room: '1', students: [st('0', false), st('0', false)] }] };
+  const math = { id: 'c1', name: 'คณิตศาสตร์', roomsData: [
+    { room: '1', students: [st('4'), st('4'), st('3.5'), st('0'), st('0', false)] },
+    { room: '2', students: [st('3')] },
+  ] };
+  const sci = { id: 'c2', name: 'วิทยาศาสตร์', roomsData: [{ room: '1', students: [st('2')] }] };
+  d = mountWith([empty, math, sci]);
+  const gv = d.querySelector(':scope > [data-dw="grades"]');
+  const pick = gv.querySelector('[data-gv-pick]');
+  ok(!!pick && pick.options.length === 3 && pick.value === 'c1', 'มีตัวเลือกวิชา · เริ่มที่วิชาแรกที่มีคะแนน (ข้ามวิชาที่ยังว่าง)', pick && pick.value);
+  const cols = [...gv.querySelectorAll('.gv-col')];
+  ok(cols.length === 8 && cols.map(c => c.querySelector('.gv-g').textContent).join() === '4,3.5,3,2.5,2,1.5,1,0', 'แท่ง 8 เกรด 4 → 0 ตามตารางสรุปผลการเรียน');
+  ok(cols.map(c => c.querySelector('.gv-n').textContent).join() === '2,1,1,0,0,0,0,1', 'รวมนักเรียนทุกห้องของวิชา · คนที่ยังไม่มีคะแนนไม่นับเป็นเกรด 0', cols.map(c => c.querySelector('.gv-n').textContent));
+  ok(cols[0].querySelector('.gv-bar').getAttribute('style') === '--h:100' && cols[1].querySelector('.gv-bar').getAttribute('style') === '--h:50', 'ความสูงแท่ง = สัดส่วนเทียบเกรดที่มากสุด (ตัวแปร --h เท่านั้น)');
+  ok(cols[3].classList.contains('is-zero') && cols[0].classList.contains('is-hi') && cols[4].classList.contains('is-mid') && cols[7].classList.contains('is-low'), 'สีตามช่วงเกรด · เกรดที่ไม่มีใคร = จาง');
+  ok(/มีคะแนนแล้ว 5 จาก 6 คน/.test(gv.querySelector('.gv-stats').textContent) && /เกรดเฉลี่ย 2\.90/.test(gv.querySelector('.gv-stats').textContent), 'สรุป: จำนวนที่มีคะแนน + เกรดเฉลี่ย', gv.querySelector('.gv-stats').textContent);
+  ok(/เกรด 4 2 คน/.test(gv.querySelector('.gv-plot').getAttribute('aria-label')), 'กราฟมี aria-label อ่านค่าได้');
+  pick.value = 'c0'; pick.dispatchEvent(new w.Event('change', { bubbles: true }));
+  ok(!!gv.querySelector('.gv-empty') && !gv.querySelector('.gv-col'), 'เลือกวิชาที่ยังไม่มีคะแนน → ข้อความว่าง ไม่แสดงแท่ง');
+  pick.value = 'c2'; pick.dispatchEvent(new w.Event('change', { bubbles: true }));
+  ok(gv.querySelectorAll('.gv-col')[4].querySelector('.gv-n').textContent === '1' && /เกรดเฉลี่ย 2\.00/.test(gv.textContent), 'เปลี่ยนวิชา → วาดกราฟใหม่ตามวิชานั้น');
+  d = mountWith([math]);
+  ok(!d.querySelector('[data-gv-pick]') && /คณิตศาสตร์/.test(d.querySelector('.gv-course').textContent), 'วิชาเดียว → แสดงชื่อ ไม่มีตัวเลือก');
+  d = mountWith([]);
+  ok(!d.querySelector('[data-dw="grades"]'), 'ยังไม่มีรายวิชา → ไม่มีการ์ดเกรด');
+
+  console.log('widget ความคืบหน้าเอกสาร');
+  await tick(5); // ให้การอ่านเอกสารที่ค้างจากการวาดหน้าก่อนหน้าจบก่อนเปลี่ยนตัวจำลอง (ไม่งั้นนับรวมในรอบนี้)
+  const warn = w.console.warn; w.console.warn = () => {}; // ส่วนนี้จงใจให้อ่าน/โหลดพลาดบางระบบ — ไม่ต้องพ่น warning รก
+  const ts = n => ({ toMillis: () => n });
+  const DATA = {
+    'pa.agreements': [{ id: 'a1', status: 'draft', fiscalYear: '2569', updatedAt: ts(2000) }, { id: 'a2', status: 'submitted', fiscalYear: '2567', updatedAt: ts(1000) }, { id: 'a3', status: 'draft', fiscalYear: '2568', updatedAt: ts(3000) }],
+    'idp.plans': [],
+    'idp.sar': [{ id: 's1', status: 'submitted', semester: '1', year: '2568', updatedAt: ts(500) }],
+    'car.docs': new Error('permission-denied'),
+  };
+  const reads = [];
+  w.loadModules = async () => {};
+  w.LAZY_BUNDLES = { docConfigs: ['doc-system'] };
+  w.docSystem = sys => ({ col: (kind, uid) => ({ get: async () => {
+    reads.push(`${sys}.${kind}:${uid}`);
+    const v = DATA[`${sys}.${kind}`];
+    if (v instanceof Error) throw v;
+    return { docs: v.map(x => ({ id: x.id, data: () => { const { id, ...rest } = x; return rest; } })) };
+  } }) });
+  d = mountWith([]);
+  const dp = d.querySelector(':scope > [data-dw="docs"]');
+  ok(dp.querySelectorAll('.dp-row').length === 4 && /กำลังโหลด/.test(dp.textContent), 'มี 4 ระบบ (PA · ID-Plan · SAR · วิจัยในชั้นเรียน) · ระหว่างโหลดมีข้อความรอ');
+  await tick(5);
+  const row = id => dp.querySelector(`[data-dp-row="${id}"]`);
+  ok(reads.sort().join() === 'car.docs:u1,idp.plans:u1,idp.sar:u1,pa.agreements:u1', 'อ่านเอกสารของผู้ใช้ผ่าน docSystem().col() (ไม่เขียนชื่อ collection ตรงๆ)', reads);
+  ok(/ร่าง 2/.test(row('pa').textContent) && /ส่งแล้ว 1/.test(row('pa').textContent), 'PA: นับร่าง 2 · ส่งแล้ว 1');
+  ok(/ปีงบประมาณ พ\.ศ\. 2568/.test(row('pa').textContent) && !/2569/.test(row('pa').textContent), 'ค้างล่าสุด = ฉบับร่างที่แก้ไขล่าสุด (2568)');
+  ok(row('pa').querySelector('.dp-bar').getAttribute('style') === '--done:33', 'แถบความคืบหน้า = ส่งแล้ว 1 ใน 3 ฉบับ');
+  ok(row('pa').querySelector('[data-dp-go]').dataset.dpOpen === 'a3', 'ปุ่ม "ไปต่อ" ชี้ฉบับร่างล่าสุด');
+  ok(/ยังไม่มีเอกสาร/.test(row('idp').textContent) && /เริ่มสร้าง/.test(row('idp').textContent), 'ระบบที่ยังไม่มีเอกสาร → "เริ่มสร้าง"');
+  ok(/ส่งครบทุกฉบับแล้ว/.test(row('sar').textContent) && /ดูทั้งหมด/.test(row('sar').textContent) && !row('sar').querySelector('[data-dp-open]'), 'ส่งครบแล้ว → "ดูทั้งหมด" ไม่มีฉบับค้าง');
+  ok(!!row('car').querySelector('[data-dp-retry]') && /โหลดข้อมูลไม่ได้/.test(row('car').textContent) && /ร่าง 2/.test(row('pa').textContent), 'ระบบหนึ่งอ่านไม่ได้ → แถวนั้นขึ้น "ลองใหม่" แถวอื่นยังแสดงปกติ');
+
+  row('pa').querySelector('[data-dp-go]').click();
+  const o1 = w.AppState.docOpenOnce;
+  ok(o1 && o1.sys === 'pa' && o1.tab === 'agreement' && o1.id === 'a3' && w.__nav.slice(-1)[0] === 'pa-page', 'กด "ไปต่อ" PA → ขอเปิดฉบับ a3 แล้วไปหน้า PA', [o1, w.__nav]);
+  row('sar').querySelector('[data-dp-go]').click();
+  const o2 = w.AppState.docOpenOnce;
+  ok(o2.sys === 'idp' && o2.tab === 'sar' && o2.id === null && w.__nav.slice(-1)[0] === 'idp-page', 'SAR อยู่ในระบบ idp แท็บ sar → ไปหน้า ID-Plan เปิดแท็บ SAR');
+  row('idp').querySelector('[data-dp-go]').click();
+  ok(w.AppState.docOpenOnce.tab === 'form' && w.AppState.docOpenOnce.sys === 'idp', 'ID-Plan → แท็บแบบฟอร์ม');
+
+  DATA['car.docs'] = [{ id: 'k1', status: 'draft', title: 'ปรับการสอนอ่านจับใจความ', semester: '2', year: '2568', updatedAt: ts(9) }];
+  row('car').querySelector('[data-dp-retry]').click();
+  await tick(5);
+  ok(/ปรับการสอนอ่านจับใจความ · ภาคเรียนที่ 2 ปีการศึกษา 2568/.test(row('car').textContent), 'กด "ลองใหม่" → โหลดสำเร็จ แสดงชื่อเรื่องวิจัย');
+
+  const readsBefore = reads.length;
+  d = mountWith([], false);
+  const dp2 = d.querySelector(':scope > [data-dw="docs"]');
+  ok(/ร่าง 2/.test(dp2.textContent) && !/กำลังโหลด/.test(dp2.textContent), 'กลับมาหน้าแรก → แสดงตัวเลขเดิมทันที (ไม่ขึ้นกำลังโหลด)');
+  await tick(5);
+  ok(reads.length === readsBefore + 4, 'แล้วอ่านใหม่ทับเสมอ (เพิ่งแก้เอกสารมาจะได้ตัวเลขล่าสุด)', reads.length - readsBefore);
+
+  w.loadModules = async () => { throw new Error('โหลดไม่ได้'); };
+  d = mountWith([]);
+  await tick(5);
+  ok(d.querySelectorAll('[data-dp-retry]').length === 4, 'โหลดโมดูลระบบเอกสารไม่ได้ → ทุกแถวขึ้น "ลองใหม่" ไม่พัง');
+  w.AppState.docProgress = null; w.AppState.docOpenOnce = null;
+  w.console.warn = warn;
+
+  console.log('ปุ่ม "ไปต่อ" → doc-shell (เปิดแท็บ/เอกสารที่ค้างไว้)');
+  const shellSrc = fs.readFileSync(path.join(root, 'js', 'doc-shell.js'), 'utf8');
+  const bindSrc = shellSrc.slice(shellSrc.indexOf('function docBindList'), shellSrc.indexOf('const DOC_OPEN_ONCE_MS = 20000;') + 'const DOC_OPEN_ONCE_MS = 20000;'.length);
+  const pageSrc = shellSrc.slice(shellSrc.indexOf('async function renderDocPage'));
+  const sw = new JSDOM('<!doctype html><div id="root"></div>', { runScripts: 'outside-only' }).window;
+  const sysObj = { id: 'idp', config: { tabs: [['form', 'แบบฟอร์ม'], ['preview', 'ตัวอย่าง'], ['sar', 'SAR']] }, state: { tab: 'sar', nextTab: null, view: 'list' } };
+  sw.AppState = {};
+  sw.docSystem = () => sysObj;
+  sw.docActivate = () => sysObj;
+  sw.docBuildShell = () => {};
+  sw.docRenderTab = () => Promise.resolve();
+  sw.eval(bindSrc + '\n' + pageSrc + '\nObject.assign(window, { docBindList, renderDocPage });');
+  const bind = (rowIds) => {
+    const root = sw.document.getElementById('root');
+    root.innerHTML = rowIds.map(id => `<div class="doc-row" data-id="${id}"></div>`).join('');
+    const opened = [];
+    sw.docBindList(root, { create() {}, open: id => opened.push(id) });
+    return opened;
+  };
+  sw.AppState.docOpenOnce = { sys: 'idp', tab: 'sar', id: 'x2', at: Date.now() };
+  ok(bind(['x1', 'x2']).join() === 'x2' && sw.AppState.docOpenOnce === null, 'รายการแสดงแล้ว: เปิดฉบับที่ขอให้เลย + เคลียร์ (ใช้ครั้งเดียว)');
+  ok(bind(['x1', 'x2']).length === 0, 'เข้ารายการรอบถัดไป → ไม่เปิดซ้ำ');
+  sw.AppState.docOpenOnce = { sys: 'idp', tab: 'sar', id: 'gone', at: Date.now() };
+  ok(bind(['x1']).length === 0 && sw.AppState.docOpenOnce === null, 'ฉบับนั้นถูกลบไปแล้ว → อยู่หน้ารายการเฉย ๆ ไม่ error');
+  sw.AppState.docOpenOnce = { sys: 'idp', tab: 'sar', id: 'x1', at: Date.now() - 60000 };
+  ok(bind(['x1']).length === 0 && sw.AppState.docOpenOnce === null, 'คำขอเก่าเกิน 20 วินาที → ไม่เปิด (กันค้างข้ามหน้า)');
+  sw.AppState.docOpenOnce = { sys: 'idp', tab: 'form', id: 'x1', at: Date.now() };
+  ok(bind(['x1']).length === 0 && !!sw.AppState.docOpenOnce, 'คนละแท็บ (รายการ SAR ไม่ใช่ของ ID-Plan) → ไม่เปิดและไม่ทิ้งคำขอ');
+  sw.AppState.docOpenOnce = null;
+
+  const enter = async (once, sysId = 'idp') => { sw.AppState.docOpenOnce = once; sysObj.state.tab = 'form'; await sw.renderDocPage(sysId); return sysObj.state.tab; };
+  ok(await enter({ sys: 'idp', tab: 'sar', id: 'x1', at: Date.now() }) === 'sar' && !!sw.AppState.docOpenOnce, 'เข้าหน้า: เปิดแท็บ SAR ตามที่ขอ · เก็บคำขอไว้รอเปิดเอกสาร');
+  ok(await enter({ sys: 'idp', tab: 'sar', id: null, at: Date.now() }) === 'sar' && sw.AppState.docOpenOnce === null, 'ขอแค่แท็บ → เปิดแท็บแล้วทิ้งคำขอ (ไม่ทำให้เมนูข้างครั้งหน้าไปแท็บผิด)');
+  ok(await enter({ sys: 'pa', tab: 'agreement', id: 'z', at: Date.now() }) === 'form' && sw.AppState.docOpenOnce === null, 'คำขอของระบบอื่น → ทิ้ง · เริ่มที่แท็บแรกตามปกติ');
+  ok(await enter({ sys: 'idp', tab: 'sar', id: 'x1', at: Date.now() - 60000 }) === 'form' && sw.AppState.docOpenOnce === null, 'คำขอหมดอายุ → เริ่มที่แท็บแรก');
+  ok(await enter({ sys: 'idp', tab: 'ไม่มีแท็บนี้', id: 'x1', at: Date.now() }) === 'form', 'ชื่อแท็บที่ไม่มีอยู่ → ถอยไปแท็บแรก ไม่พัง');
+  ok(await enter(null) === 'form', 'เปิดจากเมนูข้างตามปกติ → แท็บแรก');
+}
+
+newWidgetTests().then(() => {
 console.log('กฎโปรเจกต์');
 ok(!/createElement\(['"]style['"]\)|<style|\.style\./.test(src), 'ไม่มี CSS ใน JS (ไม่สร้าง <style> / ไม่ตั้ง el.style)');
 ok(!/injectWidgetStyles/.test(src), 'ลบ injectWidgetStyles แล้ว');
@@ -147,3 +325,4 @@ ok(!/grid-template-areas/.test(wide) && /\.dash > \* \{ grid-column: 1 \/ -1; \}
 
 console.log(`\n${fail ? 'ไม่ผ่าน ' + fail : 'ผ่านทั้งหมด'} (${pass} ผ่าน · ${fail} ไม่ผ่าน)`);
 process.exit(fail ? 1 : 0);
+}).catch(e => { console.error(e); process.exit(1); });

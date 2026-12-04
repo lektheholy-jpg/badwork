@@ -7,8 +7,9 @@
 
 // หมวดหมู่ widget (ใช้จัดกลุ่มในหน้า ตั้งค่า > Widget) — เรียงตามลำดับที่แสดง
 const DW_CATEGORIES = [
-  { id: 'teach', label: 'การสอนและงานประจำวัน', hint: 'ตารางสอนกับโน้ตที่ใช้ดูทุกวัน' },
-  { id: 'score', label: 'คะแนนและความคืบหน้า',  hint: 'ภาพรวมการบันทึกคะแนนของแต่ละห้อง/วิชา' },
+  { id: 'teach', label: 'การสอนและงานประจำวัน', hint: 'ตารางสอน โน้ต และสภาพอากาศที่ใช้ดูทุกวัน' },
+  { id: 'score', label: 'คะแนนและความคืบหน้า',  hint: 'ภาพรวมการบันทึกคะแนนและเกรดของแต่ละห้อง/วิชา' },
+  { id: 'docs',  label: 'เอกสารงานครู',          hint: 'PA · ID-Plan · SAR · วิจัยในชั้นเรียน ที่ร่างค้างอยู่' },
 ];
 
 // รายการ widget ทั้งหมด: id · label · icon · desc (คำอธิบายสั้นในหน้าตั้งค่า) · cat (หมวด) · visible (default) · movable
@@ -17,8 +18,11 @@ const DASH_WIDGETS = [
   { id: 'hero',         label: 'แบนเนอร์ทักทาย',           icon: '🏠', defaultOn: true,  movable: false, desc: 'ทักทายและแสดงห้องของวัน' }, // hero อยู่ด้านบนเสมอ · ไม่อยู่ในรายการเลือก
   { id: 'timetable',   label: 'ตารางสอน',                  icon: '📅', defaultOn: true,  movable: true, cat: 'teach', desc: 'คาบสอนของแต่ละวัน เลือกดูรายวันได้' },
   { id: 'notes',       label: 'โน้ตและงาน',                icon: '📝', defaultOn: true,  movable: true, cat: 'teach', desc: 'โพสต์อิตจดงานที่ต้องทำ แยกทำแล้ว/ยังไม่ทำ' },
+  { id: 'weather',     label: 'สภาพอากาศ',                 icon: '⛅', defaultOn: true,  movable: true, cat: 'teach', desc: 'อุณหภูมิและสภาพอากาศตอนนี้ตามตำแหน่งของคุณ (ไอคอนอากาศมุมขวาบนยังแสดงอยู่ทุกหน้า)' },
+  { id: 'docs',        label: 'ความคืบหน้าเอกสาร',         icon: '🗂️', defaultOn: true,  movable: true, cat: 'docs',  desc: 'PA · ID-Plan · SAR · วิจัยในชั้นเรียน ร่างอยู่/ส่งแล้วกี่ฉบับ กดไปต่อจากฉบับที่ค้างไว้ได้' },
   { id: 'rooms',       label: 'ความคืบหน้ารายห้อง',        icon: '🔵', defaultOn: true,  movable: true, cat: 'score', desc: 'วงกลมแสดง % การบันทึกคะแนนของแต่ละห้อง' },
   { id: 'compare',     label: 'เปรียบเทียบคะแนนรายห้อง',   icon: '📊', defaultOn: true,  movable: true, cat: 'score', desc: 'กราฟเทียบคะแนนระหว่างห้องในวิชาเดียวกัน' },
+  { id: 'grades',      label: 'ภาพรวมเกรด',                icon: '🎓', defaultOn: true,  movable: true, cat: 'score', desc: 'แท่งแสดงการกระจายเกรด 4 / 3.5 / 3 … ของวิชาที่เลือก' },
   { id: 'charts',      label: 'กราฟสรุปภาพรวม',            icon: '📈', defaultOn: true,  movable: true, cat: 'score', desc: 'ความคืบหน้าต่อวิชา และสัดส่วนนักเรียนต่อวิชา' },
 ];
 
@@ -89,7 +93,7 @@ function resetWidgetPrefs() {
 // --------------------------------------------------------------------------
 // การ์ดครึ่งความกว้าง (จอกว้าง ≥1360px วางคู่กัน 2 คอลัมน์) — ที่เหลือเต็มแถว
 // --------------------------------------------------------------------------
-const DW_HALF = new Set(['timetable', 'notes']);
+const DW_HALF = new Set(['timetable', 'notes', 'weather', 'docs']);
 
 const DW_ICON = {
   grip: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="9" cy="6" r="1.5"/><circle cx="15" cy="6" r="1.5"/><circle cx="9" cy="12" r="1.5"/><circle cx="15" cy="12" r="1.5"/><circle cx="9" cy="18" r="1.5"/><circle cx="15" cy="18" r="1.5"/></svg>',
@@ -142,12 +146,24 @@ function buildDashWithWidgets(sectionCards, tt, courses, totalStudents, totalPro
         html = buildNotesHtml();
         break;
 
+      case 'weather':
+        html = dwWeatherHtml();
+        break;
+
+      case 'docs':
+        html = dwDocsHtml();
+        break;
+
       case 'rooms':
         html = buildRoomsHtml(sectionCards);
         break;
 
       case 'compare':
         html = renderRoomCompare(courses);
+        break;
+
+      case 'grades':
+        html = dwGradesHtml(courses);
         break;
 
       case 'charts':
@@ -357,6 +373,207 @@ function rerenderDashboard() {
   if (AppState.currentRoute === 'dashboard') renderDashboard();
 }
 
+// ==========================================================================
+// Widget เพิ่มเติม: สภาพอากาศ · ภาพรวมเกรด · ความคืบหน้าเอกสาร
+// โครง HTML สร้างตอน buildDashWithWidgets · เติมข้อมูล/ผูกการกดใน initWidgetSystem (ท้ายไฟล์) · สไตล์อยู่ที่ css/style.css (ส่วน "วิดเจ็ตหน้าแรก")
+// ==========================================================================
+
+// ---------- สภาพอากาศ ----------
+// ใช้ loadWeather() ตัวเดียวกับไอคอนอากาศลอยมุมขวาบน (js/dashboard.js) → ยิง Open-Meteo ครั้งเดียว ใช้แคช 10 นาทีร่วมกัน
+// ห้ามใช้ id cw-* ของไอคอนลอย (initWeather อ้างด้วย getElementById) → ที่นี่ใช้ data-wxw แทน
+function dwWeatherHtml() {
+  return `
+    <section class="wxw" data-sky="clear-day" aria-label="สภาพอากาศ">
+      <span class="wxw-ico" data-wxw="ico" aria-hidden="true">…</span>
+      <div class="wxw-main" aria-live="polite">
+        <b class="wxw-temp" data-wxw="temp">--°</b>
+        <span class="wxw-desc" data-wxw="desc">กำลังโหลด</span>
+        <span class="wxw-meta" data-wxw="meta"></span>
+      </div>
+    </section>`;
+}
+
+function initWeatherWidget(dash) {
+  const el = dash.querySelector(':scope > [data-dw="weather"].wxw');
+  if (!el || typeof loadWeather !== 'function') return;
+  const q = k => el.querySelector(`[data-wxw="${k}"]`);
+  loadWeather().then(w => {
+    if (!el.isConnected) return;
+    const info = wxDescribe(w.weather_code, w.is_day);
+    el.dataset.sky = wxSky(w.weather_code, w.is_day);
+    q('ico').textContent = info.emoji;
+    q('temp').textContent = `${Math.round(w.temperature_2m)}°C`;
+    q('desc').textContent = info.text;
+    q('meta').textContent = `${w.place} · รู้สึกเหมือน ${Math.round(w.apparent_temperature)}° · ชื้น ${w.relative_humidity_2m}%`;
+  }).catch(() => {
+    if (!el.isConnected) return;
+    el.dataset.sky = 'cloud-day';
+    q('ico').textContent = '🌡️';
+    q('desc').textContent = 'โหลดสภาพอากาศไม่ได้';
+  });
+}
+
+// ---------- ภาพรวมเกรด ----------
+// นับเกรดของทุกห้องในวิชาเดียวกันรวมกัน — ใช้ gradeSummaryCounts / GS_GRADE_COLS ตัวเดียวกับตาราง "สรุปผลการเรียน" (js/dashboard.js)
+// n นับเฉพาะนักเรียนที่มีคะแนนบันทึกแล้ว (คนที่ยังไม่มีคะแนนไม่นับเป็นเกรด 0)
+function dwGradeCounts(course) {
+  return gradeSummaryCounts((course.roomsData || []).flatMap(r => r.students || []));
+}
+
+function dwGradeBodyHtml(course) {
+  const esc = typeof escapeHtml === 'function' ? escapeHtml : (x => String(x));
+  const { N, counts, n } = dwGradeCounts(course);
+  if (!n) return `<div class="gv-empty">ยังไม่มีคะแนนที่บันทึกในวิชานี้ — เมื่อบันทึกคะแนนแล้ว การกระจายเกรดจะแสดงที่นี่</div>`;
+  const top = Math.max(...counts);
+  const avg = counts.reduce((sum, c, i) => sum + c * GS_GRADE_COLS[i], 0) / n;
+  const tone = g => (g >= 3 ? 'is-hi' : g >= 1.5 ? 'is-mid' : 'is-low');
+  const cols = GS_GRADE_COLS.map((g, i) => `
+        <li class="gv-col ${tone(g)}${counts[i] ? '' : ' is-zero'}" title="เกรด ${g}: ${counts[i]} คน (${Math.round(counts[i] / n * 100)}%)">
+          <span class="gv-n">${counts[i]}</span>
+          <span class="gv-track"><i class="gv-bar" style="--h:${Math.round(counts[i] / top * 100)}"></i></span>
+          <span class="gv-g">${g}</span>
+        </li>`).join('');
+  const label = `การกระจายเกรดวิชา ${course.name}: ` + GS_GRADE_COLS.map((g, i) => `เกรด ${g} ${counts[i]} คน`).join(' · ');
+  return `
+    <div class="gv-stats">
+      <span>มีคะแนนแล้ว <b>${n}</b> จาก ${N} คน</span>
+      <span>เกรดเฉลี่ย <b>${(Math.round(avg * 100) / 100).toFixed(2)}</b></span>
+    </div>
+    <ol class="gv-plot" role="img" aria-label="${esc(label)}">${cols}
+    </ol>`;
+}
+
+function dwGradesHtml(courses) {
+  if (!courses || !courses.length) return '';
+  const esc = typeof escapeHtml === 'function' ? escapeHtml : (x => String(x));
+  const first = courses.find(c => dwGradeCounts(c).n > 0) || courses[0]; // เริ่มที่วิชาแรกที่มีคะแนน
+  const pick = courses.length > 1
+    ? `<select class="gv-select" data-gv-pick aria-label="เลือกวิชา">${courses.map(c => `<option value="${esc(c.id)}"${c === first ? ' selected' : ''}>${esc(c.name)}</option>`).join('')}</select>`
+    : `<span class="gv-course">${esc(first.name)}</span>`;
+  return `
+    <section class="card gv-card" aria-label="ภาพรวมเกรด">
+      <div class="gv-head">
+        <div class="chart-title">ภาพรวมเกรด</div>
+        ${pick}
+      </div>
+      <div class="gv-body" data-gv-body>${dwGradeBodyHtml(first)}</div>
+    </section>`;
+}
+
+function initGradesWidget(dash) {
+  const el = dash.querySelector(':scope > [data-dw="grades"]');
+  const pick = el && el.querySelector('[data-gv-pick]');
+  if (!pick) return;
+  pick.addEventListener('change', () => {
+    const c = (AppState.courses || []).find(x => x.id === pick.value);
+    const body = el.querySelector('[data-gv-body]');
+    if (c && body) body.innerHTML = dwGradeBodyHtml(c);
+  });
+}
+
+// ---------- ความคืบหน้าเอกสาร ----------
+// ระบบเอกสารที่แสดง: sys/kind = ระบบและชนิด collection ใน config (อ่านผ่าน docSystem(sys).col(kind, uid) — ไม่เขียนชื่อ collection ตรงๆ)
+//   route/tab = หน้าและแท็บที่ปุ่ม "ไปต่อ" พาไป · หมายเหตุ: SAR อยู่ในระบบ 'idp' (แท็บ sar) แต่เป็นเอกสารของตัวเอง
+const DW_DOCS = [
+  { id: 'pa',  label: 'PA',               name: 'Personal Agreement',  sys: 'pa',  kind: 'agreements', route: 'pa-page',  tab: 'agreement', hue: 'blue' },
+  { id: 'idp', label: 'ID-Plan',          name: 'แผนพัฒนาตนเอง',       sys: 'idp', kind: 'plans',      route: 'idp-page', tab: 'form',      hue: 'violet' },
+  { id: 'sar', label: 'SAR',              name: 'รายงานประเมินตนเอง',  sys: 'idp', kind: 'sar',        route: 'idp-page', tab: 'sar',       hue: 'teal' },
+  { id: 'car', label: 'วิจัยในชั้นเรียน', name: '',                     sys: 'car', kind: 'docs',       route: 'car-page', tab: 'form',      hue: 'pink' },
+];
+
+// ชื่อเอกสารที่ค้างอยู่ — ตรงกับชื่อในหน้ารายการของแต่ละระบบ (paDocTitle · idpDocTitle · sarTitle · carDocTitle) · ไม่โหลดโมดูลหน้าเอกสารมาแค่เพื่อชื่อ
+function dwDocTitle(def, d) {
+  const term = `ภาคเรียนที่ ${d.semester || '—'} ปีการศึกษา ${d.year || '—'}`;
+  if (def.id === 'pa') return d.fiscalYear ? `ปีงบประมาณ พ.ศ. ${d.fiscalYear}` : `ปีการศึกษา ${d.year || '—'} ภาคเรียนที่ ${d.semester || '—'}`;
+  if (def.id === 'car') return d.title ? `${d.title} · ${term}` : term;
+  return term;
+}
+
+const dwDocMs = d => { const t = d.updatedAt || d.createdAt; return t && typeof t.toMillis === 'function' ? t.toMillis() : 0; };
+
+// อ่านเอกสารของทุกระบบ → { <id>: { draft, done, latest:{id,title,at}|null } | null (อ่านไม่ได้) } · อ่านเฉพาะ config ของระบบเอกสาร (เบา) ไม่โหลดหน้าเอกสาร
+async function dwLoadDocProgress() {
+  const uid = AppState.user?.uid;
+  if (!uid) throw new Error('ยังไม่ได้เข้าสู่ระบบ');
+  await loadModules(LAZY_BUNDLES.docConfigs);
+  const out = {};
+  await Promise.all(DW_DOCS.map(async def => {
+    try {
+      const snap = await docSystem(def.sys).col(def.kind, uid).get();
+      const docs = snap.docs.map(x => ({ id: x.id, ...x.data() }));
+      const drafts = docs.filter(x => x.status !== 'submitted').sort((a, b) => dwDocMs(b) - dwDocMs(a));
+      const top = drafts[0];
+      out[def.id] = { draft: drafts.length, done: docs.length - drafts.length, latest: top ? { id: top.id, title: dwDocTitle(def, top), at: dwDocMs(top) } : null };
+    } catch (err) {
+      console.warn('อ่านความคืบหน้าเอกสารไม่ได้:', def.id, err);
+      out[def.id] = null;
+    }
+  }));
+  return out;
+}
+
+function dwDocsHtml() {
+  return `
+    <section class="card dp-widget" aria-label="ความคืบหน้าเอกสาร">
+      <div class="dp-head">
+        <div class="chart-title">ความคืบหน้าเอกสาร</div>
+      </div>
+      <ul class="dp-list" data-dp-list aria-live="polite">${DW_DOCS.map(def => dwDocRowHtml(def, undefined)).join('')}</ul>
+    </section>`;
+}
+
+// stat: undefined = กำลังโหลด · null = อ่านไม่ได้ · ออบเจ็กต์ = ข้อมูลจริง
+function dwDocRowHtml(def, stat) {
+  const esc = typeof escapeHtml === 'function' ? escapeHtml : (x => String(x));
+  const head = `<div class="dp-title"><b>${esc(def.label)}</b>${def.name ? `<small>${esc(def.name)}</small>` : ''}</div>`;
+  const li = inner => `<li class="dp-row" style="--dc:var(--hue-${def.hue})" data-dp-row="${def.id}">${head}${inner}</li>`;
+  if (stat === undefined) return li(`<div class="dp-sub u-note-sm">กำลังโหลด…</div>`);
+  if (stat === null) return li(`<button type="button" class="btn btn-ghost btn-sm" data-dp-retry>ลองใหม่</button><div class="dp-sub u-note-sm">โหลดข้อมูลไม่ได้</div>`);
+  const total = stat.draft + stat.done;
+  if (!total) return li(`<button type="button" class="btn btn-ghost btn-sm" data-dp-go="${def.id}">เริ่มสร้าง</button><div class="dp-sub u-note-sm">ยังไม่มีเอกสาร</div>`);
+  const pct = Math.round(stat.done / total * 100);
+  const btn = stat.latest
+    ? `<button type="button" class="btn btn-primary btn-sm" data-dp-go="${def.id}" data-dp-open="${esc(stat.latest.id)}" aria-label="ไปต่อ ${esc(def.label)} · ${esc(stat.latest.title)}">ไปต่อ</button>`
+    : `<button type="button" class="btn btn-ghost btn-sm" data-dp-go="${def.id}">ดูทั้งหมด</button>`;
+  const late = stat.latest ? `<span class="dp-late">ค้างล่าสุด: ${esc(stat.latest.title)}</span>` : `<span class="dp-late">ส่งครบทุกฉบับแล้ว</span>`;
+  return li(`${btn}
+      <div class="dp-sub">
+        <span class="badge badge-neutral">ร่าง ${stat.draft}</span><span class="badge badge-success">ส่งแล้ว ${stat.done}</span>${late}
+      </div>
+      <div class="dp-bar" style="--done:${pct}" role="img" aria-label="ส่งแล้ว ${stat.done} จาก ${total} ฉบับ"></div>`);
+}
+
+function initDocsWidget(dash) {
+  const el = dash.querySelector(':scope > [data-dw="docs"]');
+  const list = el && el.querySelector('[data-dp-list]');
+  if (!list) return;
+  const paint = data => { if (list.isConnected) list.innerHTML = DW_DOCS.map(def => dwDocRowHtml(def, data[def.id])).join(''); };
+  const uid = AppState.user?.uid;
+  const cached = AppState.docProgress;
+  if (cached && cached.uid === uid) paint(cached.data); // แสดงของเดิมทันที แล้วอ่านใหม่ทับ (เพิ่งกลับจากแก้เอกสารจะได้ตัวเลขล่าสุด)
+  const refresh = () => dwLoadDocProgress().then(data => {
+    AppState.docProgress = { uid, data };
+    paint(data);
+  }).catch(err => {
+    console.warn('โหลดความคืบหน้าเอกสารไม่สำเร็จ:', err);
+    paint(Object.fromEntries(DW_DOCS.map(d => [d.id, null])));
+  });
+  refresh();
+  list.addEventListener('click', ev => {
+    if (ev.target.closest('[data-dp-retry]')) {
+      list.innerHTML = DW_DOCS.map(def => dwDocRowHtml(def, undefined)).join('');
+      refresh();
+      return;
+    }
+    const btn = ev.target.closest('[data-dp-go]');
+    const def = btn && DW_DOCS.find(d => d.id === btn.dataset.dpGo);
+    if (!def) return;
+    // หน้าเอกสาร (doc-shell.js) อ่านค่านี้ครั้งเดียว: เปิดแท็บ def.tab แล้วเปิดเอกสาร id ให้เลย (ไม่มี id = แค่เปิดแท็บ)
+    AppState.docOpenOnce = { sys: def.sys, tab: def.tab, id: btn.dataset.dpOpen || null, at: Date.now() };
+    navigate(def.route);
+  });
+}
+
 // --------------------------------------------------------------------------
 // initWidgetSystem — เรียกจาก renderDashboard หลัง innerHTML เซ็ตแล้ว
 // --------------------------------------------------------------------------
@@ -409,6 +626,10 @@ function initWidgetSystem() {
       if (d) exitDashEdit(d);
     });
   }
+
+  initWeatherWidget(dash);
+  initGradesWidget(dash);
+  initDocsWidget(dash);
 
   // กลับเข้าโหมดแก้ไขหลังวาดใหม่ (เช่น หลังกดแสดง widget ที่ซ่อนไว้)
   const back = AppState.dashEditRestore;

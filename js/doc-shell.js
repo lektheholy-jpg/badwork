@@ -176,7 +176,19 @@ function docBindList(root, h) {
     try { await h.del(id); }
     catch (err) { b.disabled = false; alert('ลบไม่สำเร็จ: ' + err.message); }
   }));
+
+  // มาจากปุ่ม "ไปต่อ" ของ widget ความคืบหน้าเอกสารบนหน้าแรก (js/dashboard-widgets.js): เปิดเอกสารที่ค้างอยู่ให้เลย
+  //   ใช้ครั้งเดียว · ต้องตรงทั้งระบบและแท็บ · หมดอายุใน 20 วินาที (กันค้างข้ามหน้าถ้าโหลดรายการไม่สำเร็จ) · ไม่พบเอกสารแล้ว (ถูกลบ) = อยู่หน้ารายการเฉย ๆ
+  const want = typeof AppState !== 'undefined' ? AppState.docOpenOnce : null;
+  if (want && want.id) {
+    const sys = docSystem();
+    if (want.sys === sys.id && want.tab === sys.state.tab) {
+      AppState.docOpenOnce = null;
+      if (Date.now() - want.at < DOC_OPEN_ONCE_MS && [...root.querySelectorAll('.doc-row')].some(r => r.dataset.id === want.id)) h.open(want.id);
+    }
+  }
 }
+const DOC_OPEN_ONCE_MS = 20000;
 
 // ------------------------------------------------------------------
 // บล็อกรายการในฟอร์ม (หัวข้อ + หัวคอลัมน์ + แถว + ปุ่มเพิ่มแถว + ยอดรวม) — PA · ID-Plan ใช้ร่วมกัน · สไตล์อยู่ที่ .doc-lblock / .doc-lrow ใน css/style.css
@@ -744,7 +756,12 @@ async function docSwitchTab(tab) {
 // ------------------------------------------------------------------
 async function renderDocPage(id) {
   const sys = docActivate(id); // ตั้งให้ระบบนี้เป็นระบบที่กำลังแสดง
-  sys.state.tab = sys.state.nextTab || sys.config.tabs[0][0]; // กดจากเมนูข้าง = เริ่มที่แท็บแรก (ยกเว้นมีคนขอแท็บอื่นผ่าน state.nextTab)
+  // widget หน้าแรกขอเปิดแท็บ/เอกสาร (AppState.docOpenOnce): ใช้แท็บที่ขอ (docBindList เป็นคนเปิดเอกสาร)
+  const once = typeof AppState !== 'undefined' ? AppState.docOpenOnce : null;
+  const onceLive = !!once && once.sys === id && Date.now() - once.at < DOC_OPEN_ONCE_MS;
+  if (once && !(onceLive && once.id)) AppState.docOpenOnce = null; // เก็บไว้เฉพาะที่ยังรอเปิดเอกสาร (docBindList เป็นคนเคลียร์) — ขอแค่แท็บ/หมดอายุ/ของระบบอื่น = ใช้รอบนี้แล้วทิ้ง
+  const onceTab = onceLive && sys.config.tabs.some(t => t[0] === once.tab) ? once.tab : null;
+  sys.state.tab = sys.state.nextTab || onceTab || sys.config.tabs[0][0]; // กดจากเมนูข้าง = เริ่มที่แท็บแรก (ยกเว้นมีคนขอแท็บอื่นผ่าน state.nextTab)
   sys.state.nextTab = null;
   sys.state.view = 'list';
   docBuildShell();

@@ -2190,18 +2190,18 @@ button.brand:hover .mark { transform: rotate(-6deg) scale(1.04); }
   display: flex; flex-direction: row; align-items: center; justify-content: space-between; gap: 16px;
   transition: background .4s ease; background: color-mix(in srgb, rgb(0 18 60) calc(var(--sky-shade, 0) * 100%), var(--sky-solid, #5AA9FA));
 }
-.cw-weather[data-sky="clear-day"]  { --sky-solid: #4A9AF7; }
-.cw-weather[data-sky="part-day"]   { --sky-solid: #6C9FDB; }
-.cw-weather[data-sky="cloud-day"]  { --sky-solid: #7E92AB; }
-.cw-weather[data-sky="rain-day"]   { --sky-solid: #58779B; }
-.cw-weather[data-sky="fog-day"]    { --sky-solid: #8A9CAD; }
-.cw-weather[data-sky="snow"]       { --sky-solid: #86AAD0; }
-.cw-weather[data-sky="storm"]      { --sky-solid: #464C78; }
-.cw-weather[data-sky="clear-night"]{ --sky-solid: #172A5E; }
-.cw-weather[data-sky="part-night"] { --sky-solid: #27385F; }
-.cw-weather[data-sky="cloud-night"]{ --sky-solid: #384359; }
-.cw-weather[data-sky="rain-night"] { --sky-solid: #2A3B57; }
-.cw-weather[data-sky="fog-night"]  { --sky-solid: #465160; }
+.cw-weather[data-sky="clear-day"], .wxw[data-sky="clear-day"]  { --sky-solid: #4A9AF7; }
+.cw-weather[data-sky="part-day"], .wxw[data-sky="part-day"]   { --sky-solid: #6C9FDB; }
+.cw-weather[data-sky="cloud-day"], .wxw[data-sky="cloud-day"]  { --sky-solid: #7E92AB; }
+.cw-weather[data-sky="rain-day"], .wxw[data-sky="rain-day"]   { --sky-solid: #58779B; }
+.cw-weather[data-sky="fog-day"], .wxw[data-sky="fog-day"]    { --sky-solid: #8A9CAD; }
+.cw-weather[data-sky="snow"], .wxw[data-sky="snow"]       { --sky-solid: #86AAD0; }
+.cw-weather[data-sky="storm"], .wxw[data-sky="storm"]      { --sky-solid: #464C78; }
+.cw-weather[data-sky="clear-night"], .wxw[data-sky="clear-night"]{ --sky-solid: #172A5E; }
+.cw-weather[data-sky="part-night"], .wxw[data-sky="part-night"] { --sky-solid: #27385F; }
+.cw-weather[data-sky="cloud-night"], .wxw[data-sky="cloud-night"]{ --sky-solid: #384359; }
+.cw-weather[data-sky="rain-night"], .wxw[data-sky="rain-night"] { --sky-solid: #2A3B57; }
+.cw-weather[data-sky="fog-night"], .wxw[data-sky="fog-night"]  { --sky-solid: #465160; }
 
 .cw-row .cw-wx-main { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: .12em; text-shadow: 0 1px 8px rgba(0, 20, 60, .22); }
 .cw-row .cw-temp { font-size: clamp(40px, 15cqi, 112px); line-height: 1.05; font-weight: 700; color: var(--white); letter-spacing: -.02em; }
@@ -2237,10 +2237,11 @@ button.brand:hover .mark { transform: rotate(-6deg) scale(1.04); }
     column-gap: clamp(24px, 2vw, 44px); align-items: stretch;
   }
   .dash > * { grid-column: 1 / -1; }  /* ค่าเริ่มต้น: เต็มแถว */
-  .dash > .tt-widget:not(.dw-solo), .dash > .notes:not(.dw-solo) { grid-column: auto; }  /* ตารางสอน/โน้ต: ครึ่งแถว วางคู่กัน */
+  .dash > .tt-widget:not(.dw-solo), .dash > .notes:not(.dw-solo), .dash > .wxw:not(.dw-solo), .dash > .dp-widget:not(.dw-solo) { grid-column: auto; }  /* ตารางสอน/โน้ต: ครึ่งแถว วางคู่กัน */
   .dash > .hero { margin-bottom: var(--dash-gap); }
   .dash > .tt-widget { display: flex; flex-direction: column; margin-bottom: var(--dash-gap); padding: clamp(20px, 1.6vw, 34px) clamp(22px, 1.9vw, 40px); }
   .dash > .rc-card { margin-bottom: var(--dash-gap); padding: clamp(20px, 1.6vw, 34px) clamp(22px, 1.9vw, 40px) 14px; display: flex; flex-direction: column; }
+  .dash > .wxw, .dash > .dp-widget, .dash > .gv-card { margin-bottom: var(--dash-gap); }
   .dash > .rooms { margin: 0 0 var(--dash-gap); }
   .dash > .rooms .rooms-grid { grid-template-columns: repeat(auto-fill, minmax(clamp(88px, 6vw, 130px), 1fr)); }  /* วงกลมห้องกระจายเต็มความกว้าง ไม่กองชิดซ้าย */
   .dash > .book-inside { margin: 0 0 var(--dash-gap); }
@@ -3024,6 +3025,50 @@ table.tt tr.is-today td.tt-cell { background: color-mix(in srgb, var(--hue-orang
 .wg-text small { color: var(--ink-soft); font-size: 13px; line-height: 1.45; }
 @media (hover: hover) { .wg-row:hover { border-color: var(--border); } .wg-row.is-on:hover { border-color: var(--primary-solid); } }
 @media (min-width: 861px) { .wg-list { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+/* ===== วิดเจ็ตหน้าแรก: อากาศ · ภาพรวมเกรด · ความคืบหน้าเอกสาร (js/dashboard-widgets.js) ===== */
+.wxw {
+  --sky-solid: #5AA9FA; position: relative; overflow: hidden; display: flex; align-items: center; gap: 16px;
+  margin: 0 0 22px; padding: 20px 24px; min-height: 132px; border-radius: var(--radius-ui); color: var(--white);
+  background: color-mix(in srgb, rgb(0 18 60) calc(var(--sky-shade, 0) * 100%), var(--sky-solid)); transition: background .4s ease;
+}
+.wxw-ico { display: grid; place-items: center; flex: none; width: 68px; height: 68px; border-radius: var(--radius-ui); font-size: 36px; background: color-mix(in srgb, var(--white) 22%, transparent); }
+.wxw-main { min-width: 0; display: flex; flex-direction: column; gap: 2px; text-shadow: 0 1px 8px rgb(0 20 60 / .22); }
+.wxw-temp { font-family: var(--font-head); font-size: clamp(40px, 6vw, 56px); line-height: 1.05; font-weight: 700; letter-spacing: -.02em; }
+.wxw-desc { font-size: 17px; font-weight: 800; }
+.wxw-meta { font-size: 13.5px; font-weight: 600; line-height: 1.45; opacity: .92; }
+
+.gv-card { margin: 0 0 22px; padding: 18px 20px 16px; }
+.gv-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 12px; }
+.gv-head .chart-title { margin: 0; }
+.gv-select { width: auto; max-width: 100%; min-width: 180px; }
+.gv-course { font-size: 13px; font-weight: 700; color: var(--ink-soft); }
+.gv-stats { display: flex; flex-wrap: wrap; gap: 4px 18px; margin: 0 0 14px; color: var(--ink-soft); font-size: 13.5px; }
+.gv-stats b { color: var(--ink); }
+.gv-plot { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: clamp(6px, 1.2vw, 16px); height: clamp(180px, 16vw, 300px); }
+.gv-col { --gc: var(--success); display: grid; grid-template-rows: auto 1fr auto; justify-items: center; gap: 6px; min-width: 0; }
+.gv-col.is-mid { --gc: var(--warning); }
+.gv-col.is-low { --gc: var(--danger); }
+.gv-n { min-height: 1.3em; font-size: 13px; font-weight: 700; color: var(--ink); }
+.gv-track { position: relative; width: 100%; }
+.gv-bar { position: absolute; bottom: 0; left: 50%; width: min(100%, 56px); height: max(4px, calc(var(--h, 0) * 1%)); transform: translateX(-50%); border-radius: 8px 8px 3px 3px; background: var(--gc); transition: height .35s ease; }
+.gv-col.is-zero .gv-bar { opacity: .25; }
+.gv-g { font-size: 13px; font-weight: 700; color: var(--ink-soft); }
+.gv-empty { padding: 28px 12px; text-align: center; color: var(--ink-soft); font-size: 14px; }
+
+.dp-widget { margin: 0 0 22px; padding: 18px 20px 16px; }
+.dp-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 0 0 12px; }
+.dp-head .chart-title { margin: 0; }
+.dp-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.dp-row { --dc: var(--hue-blue); display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 6px 12px; padding: 10px 14px 12px; border-radius: var(--radius-ui); background: var(--surface-sunken); }
+.dp-title { display: flex; align-items: baseline; gap: 8px; min-width: 0; }
+.dp-title b { font-size: 15px; }
+.dp-title small { overflow: hidden; color: var(--ink-soft); font-size: 12.5px; text-overflow: ellipsis; white-space: nowrap; }
+.dp-row > .btn { grid-column: 2; grid-row: 1 / span 2; align-self: center; }
+.dp-sub { grid-column: 1; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; min-width: 0; }
+.dp-late { min-width: 0; color: var(--ink-soft); font-size: 13px; overflow-wrap: anywhere; }
+.dp-bar { grid-column: 1 / -1; position: relative; height: 6px; overflow: hidden; border-radius: var(--radius-pill); background: color-mix(in srgb, var(--dc) 22%, transparent); }
+.dp-bar::after { content: ""; position: absolute; inset: 0 auto 0 0; width: calc(var(--done, 0) * 1%); border-radius: inherit; background: var(--dc); }
 
 /* @bundle docs — ส่วนนี้แยกเป็น css/docs.min.css โหลดเมื่อเปิดหน้าระบบเอกสาร (PA · ID-Plan · วิจัยในชั้นเรียน · …) — กฎในนี้ต้องไม่ใช้ class ที่หน้าหลักใช้ (tools/split-css.js ตรวจให้) · วางกฎใหม่ของระบบเอกสารไว้ในบล็อกนี้ */
 /* ==========================================================================
