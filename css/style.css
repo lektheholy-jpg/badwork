@@ -2986,8 +2986,11 @@ table.tt tr.is-today td.tt-cell { background: color-mix(in srgb, var(--hue-orang
 .dash.is-editing .dash-edit-btn { display: none; }
 .dash.is-editing > [data-dw] { position: relative; border-radius: var(--radius-m); outline: 2px dashed var(--border); outline-offset: 4px; }
 .dash.is-editing > .dw-off { display: block; min-height: 72px; margin: 0 0 var(--dash-gap, 14px); background: var(--hover-wash); }
-.dash.is-editing > [data-dw].is-dragging { opacity: .55; outline-color: var(--primary); }
-.dash.is-dragging-any { user-select: none; -webkit-user-select: none; }
+.dash.is-editing > [data-dw].is-dragging { opacity: .4; outline: 2px solid var(--primary-solid); }  /* การ์ดจริงที่ถูกยกขึ้น = ช่องว่างบอกจุดที่จะลง */
+.dash.is-editing > [data-dw]:not(.is-dragging) .dw-shield { cursor: grab; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+.dash.is-editing > [data-dw="hero"] > .dw-shield { cursor: default; }
+.dash.is-dragging-any { user-select: none; -webkit-user-select: none; cursor: grabbing; }
+.dash.is-dragging-any .dw-shield { cursor: grabbing; }
 .dw-shield { position: absolute; inset: 0; z-index: 4; border-radius: inherit; background: color-mix(in srgb, var(--card) 40%, transparent); }  /* กันกดโดนเนื้อหาการ์ดตอนแก้ไข */
 .dw-chip { position: absolute; top: 8px; left: 10px; right: 10px; z-index: 6; display: flex; align-items: center; gap: 6px; pointer-events: none; }
 .dw-chip-gap { flex: 1 1 0; }
@@ -3007,6 +3010,14 @@ table.tt tr.is-today td.tt-cell { background: color-mix(in srgb, var(--hue-orang
 }
 .dw-btn:hover, .dw-grip:hover { background: var(--primary-tint); }
 .dw-btn:active { opacity: .75; }
+/* การ์ดลอยตามนิ้ว/เมาส์ระหว่างลาก (js ส่งตำแหน่งเป็นตัวแปร --gx --gy --gw --gh) */
+.dw-ghost {
+  position: fixed; left: 0; top: 0; z-index: 70; box-sizing: border-box; display: flex; align-items: center; gap: 10px;
+  width: var(--gw, 240px); height: var(--gh, 60px); padding: 0 18px; border: 1.5px solid var(--primary-solid); border-radius: var(--radius-m);
+  background: var(--card); color: var(--ink); box-shadow: 0 18px 40px var(--shadow-ink-md); font: 700 15px/1 var(--font);
+  transform: translate(var(--gx, 0px), var(--gy, 0px)) scale(1.04); will-change: transform; pointer-events: none;
+}
+.dw-ghost .dw-grip-ico { font-size: 22px; line-height: 1; }
 .dash > .dw-bar {
   position: sticky; bottom: calc(16px + env(safe-area-inset-bottom, 0px)); z-index: 30; display: flex; flex-wrap: wrap; align-items: center; gap: 10px;
   padding: 12px 16px; border: 1px solid var(--border); border-radius: var(--radius-l); background: var(--card); box-shadow: 0 10px 30px var(--shadow-ink-md);
@@ -3021,13 +3032,60 @@ table.tt tr.is-today td.tt-cell { background: color-mix(in srgb, var(--hue-orang
 .dash.is-editing.is-compact > [data-dw] { height: 60px; min-height: 0; overflow: hidden; }
 .dash.is-compact .dw-shield { background: var(--card); }
 
-/* แผง "เพิ่ม widget" (เปิดด้วย openModal) — ใช้ .wg-ico/.wg-text/.wg-list จากหน้าตั้งค่าซ้ำ */
-.dwa-row { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 8px 10px; padding: 12px; border: 1.5px solid var(--border); border-radius: var(--radius-m); }
-.dwa-acts { grid-column: 1 / -1; display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 8px; }
-@media (max-width: 860px) {  /* มือถือ: แผงลอยจากขอบล่างเหมือน bottom sheet */
-  .modal-backdrop:has(.dw-add) { align-items: flex-end; padding: 0; }
-  .modal:has(.dw-add) { width: 100%; border-radius: var(--radius-ui) var(--radius-ui) 0 0; padding-bottom: calc(22px + env(safe-area-inset-bottom, 0px)); }
+/* แผง "เพิ่ม widget" (เปิดด้วย openModal) — กริดการ์ดตัวอย่างให้แตะเลือก · มือถือ = bottom sheet ลอยจากขอบล่าง */
+.dw-add { display: grid; gap: 4px; }
+.dwa-grabber { display: none; justify-self: center; width: 40px; height: 5px; margin: -8px 0 10px; border-radius: var(--radius-pill); background: var(--border); }
+.dwa-grid { list-style: none; margin: 12px 0 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.dwa-card {
+  position: relative; display: grid; gap: 6px; align-content: start; width: 100%; height: 100%; padding: 10px 10px 12px; text-align: left;
+  border: 1.5px solid var(--border); border-radius: var(--radius-m); background: var(--card); color: var(--ink); font: inherit; cursor: pointer;
+  -webkit-tap-highlight-color: transparent; transition: border-color .15s ease, transform .12s ease;
 }
+.dwa-card:active { transform: scale(.97); border-color: var(--primary-solid); }
+@media (hover: hover) { .dwa-card:hover { border-color: var(--primary-solid); } }
+.dwa-prev { display: grid; place-items: center; height: 76px; border-radius: var(--radius-s, 10px); background: var(--surface-sunken); overflow: hidden; }
+.dwa-name { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.dwa-name i { font-style: normal; font-size: 16px; line-height: 1; }
+.dwa-name b { font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dwa-card small { color: var(--ink-soft); font-size: 12px; line-height: 1.4; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.dwa-plus { position: absolute; top: 16px; right: 16px; display: grid; place-items: center; width: 26px; height: 26px; border-radius: var(--radius-pill); background: var(--card); color: var(--primary-solid); box-shadow: 0 2px 8px var(--shadow-ink-md); }
+.dwa-plus svg { width: 20px; height: 20px; }
+@keyframes dwa-sheet-up { from { transform: translateY(100%); } to { transform: none; } }
+@media (max-width: 860px) {
+  .modal-backdrop:has(.dw-add) { align-items: flex-end; padding: 0; }
+  .modal:has(.dw-add) { width: 100%; max-height: 84vh; overflow-y: auto; border-radius: var(--radius-ui) var(--radius-ui) 0 0; padding-bottom: calc(22px + env(safe-area-inset-bottom, 0px)); animation: dwa-sheet-up .24s cubic-bezier(.2, .8, .2, 1); }
+  .dwa-grabber { display: block; }
+}
+@media (min-width: 861px) { .dwa-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+
+/* ภาพตัวอย่างย่อในการ์ด (วาดด้วย span ล้วน ใช้สีธีมปัจจุบัน) */
+.dwp { display: flex; width: 78%; height: 62%; }
+.dwp i, .dwp b { display: block; background: var(--primary-tint); border-radius: 4px; }
+.dwp-rows { flex-direction: column; justify-content: space-between; }
+.dwp-rows i { height: 15%; border-radius: var(--radius-pill); border-left: 14px solid var(--primary-solid); }
+.dwp-rows i:nth-child(2) { width: 80%; } .dwp-rows i:nth-child(3) { width: 62%; }
+.dwp-notes { flex-wrap: wrap; gap: 8%; align-content: space-between; }
+.dwp-notes i { width: 44%; height: 44%; border-radius: 3px; background: #f6d96b; transform: rotate(-3deg); }
+.dwp-notes i:nth-child(2) { background: #8fd3a8; transform: rotate(2deg); } .dwp-notes i:nth-child(3) { background: #f2a0b5; transform: rotate(2deg); } .dwp-notes i:nth-child(4) { background: #9cc7f0; transform: rotate(-2deg); }
+.dwp-wx { align-items: center; gap: 12%; }
+.dwp-wx i { flex: none; width: 38%; aspect-ratio: 1; border-radius: 50%; background: #f6c445; box-shadow: 0 0 0 6px color-mix(in srgb, #f6c445 28%, transparent); }
+.dwp-wx b { flex: 1; height: 34%; border-radius: var(--radius-pill); }
+.dwp-prog { flex-direction: column; justify-content: space-between; }
+.dwp-prog i { height: 18%; border-radius: var(--radius-pill); background: linear-gradient(90deg, var(--primary-solid) 70%, var(--primary-tint) 70%); }
+.dwp-prog i:nth-child(2) { background: linear-gradient(90deg, var(--primary-solid) 40%, var(--primary-tint) 40%); } .dwp-prog i:nth-child(3) { background: linear-gradient(90deg, var(--primary-solid) 85%, var(--primary-tint) 85%); }
+.dwp-rings { align-items: center; justify-content: space-between; }
+.dwp-rings i { width: 28%; aspect-ratio: 1; border-radius: 50%; background: conic-gradient(var(--primary-solid) 0 72%, var(--primary-tint) 0); -webkit-mask: radial-gradient(circle, transparent 46%, #000 48%); mask: radial-gradient(circle, transparent 46%, #000 48%); }
+.dwp-rings i:nth-child(2) { background: conic-gradient(var(--primary-solid) 0 40%, var(--primary-tint) 0); } .dwp-rings i:nth-child(3) { background: conic-gradient(var(--primary-solid) 0 90%, var(--primary-tint) 0); }
+.dwp-cmp, .dwp-bars { align-items: flex-end; justify-content: space-between; gap: 5%; border-bottom: 2px solid var(--border); }
+.dwp-cmp i { flex: 1; border-radius: 3px 3px 0 0; background: var(--primary-tint); height: 55%; }
+.dwp-cmp i:nth-child(odd) { background: var(--primary-solid); }
+.dwp-cmp i:nth-child(1) { height: 80%; } .dwp-cmp i:nth-child(3) { height: 50%; } .dwp-cmp i:nth-child(4) { height: 70%; } .dwp-cmp i:nth-child(5) { height: 90%; } .dwp-cmp i:nth-child(6) { height: 60%; }
+.dwp-bars i { flex: 1; border-radius: 3px 3px 0 0; background: var(--primary-solid); height: 30%; }
+.dwp-bars i:nth-child(2) { height: 55%; } .dwp-bars i:nth-child(3) { height: 90%; } .dwp-bars i:nth-child(4) { height: 70%; } .dwp-bars i:nth-child(5) { height: 45%; } .dwp-bars i:nth-child(6) { height: 25%; } .dwp-bars i:nth-child(7) { height: 12%; }
+.dwp-mix { align-items: flex-end; justify-content: space-between; gap: 4%; }
+.dwp-mix b { flex: none; align-self: center; width: 34%; aspect-ratio: 1; border-radius: 50%; background: conic-gradient(var(--primary-solid) 0 55%, #f6c445 0 80%, var(--primary-tint) 0); -webkit-mask: radial-gradient(circle, transparent 42%, #000 44%); mask: radial-gradient(circle, transparent 42%, #000 44%); }
+.dwp-mix i { flex: 1; background: var(--primary-solid); height: 40%; border-radius: 3px 3px 0 0; }
+.dwp-mix i:nth-child(3) { height: 75%; } .dwp-mix i:nth-child(4) { height: 55%; }
 
 /* จอสัมผัส: กดค้างการ์ดเพื่อเข้าโหมดแก้ไข (js/dashboard-widgets.js dwBindLongPress) — กันกรอบเลือกข้อความ/เมนูค้างของเบราว์เซอร์แย่งท่านี้
    ข้อแลกเปลี่ยน: เลือก/คัดลอกข้อความบนการ์ดหน้าแรกด้วยนิ้วไม่ได้ (ช่องกรอกยังเลือกได้) */
@@ -3052,7 +3110,6 @@ table.tt tr.is-today td.tt-cell { background: color-mix(in srgb, var(--hue-orang
 .wg-text b { font-size: 15px; }
 .wg-text small { color: var(--ink-soft); font-size: 13px; line-height: 1.45; }
 @media (hover: hover) { .wg-row:hover { border-color: var(--border); } .wg-row.is-on:hover { border-color: var(--primary-solid); } }
-@media (min-width: 861px) { .dw-add .wg-list { grid-template-columns: repeat(2, minmax(0, 1fr)); } }  /* 2 คอลัมน์เฉพาะแผง "เพิ่ม widget" · หน้าตั้งค่าเป็นคอลัมน์เดียว (มีปุ่ม ↑ ↓ ลำดับต้องอ่านบนลงล่างชัดๆ) */
 .wg-bulk { display: inline-flex; gap: 6px; margin-left: auto; }
 .wg-bulk .btn:disabled { opacity: .4; cursor: default; }
 .wg-pos { display: inline-block; margin-left: 8px; padding: 1px 8px; border-radius: var(--radius-pill); background: var(--primary-tint); color: var(--primary-solid); font-size: 11.5px; font-weight: 600; vertical-align: 1px; }

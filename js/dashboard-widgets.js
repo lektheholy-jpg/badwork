@@ -104,6 +104,8 @@ const DW_HALF = new Set(['timetable', 'notes', 'weather', 'docs']);
 // กดค้างที่การ์ดบนจอสัมผัสนานเท่านี้ (ms) = เข้าโหมดแก้ไข · นิ้วขยับเกิน SLOP (px) = กำลังเลื่อนหน้า ไม่ใช่กดค้าง
 const DW_LONGPRESS_MS = 480;
 const DW_LONGPRESS_SLOP = 8;
+// ในโหมดแก้ไข: แตะค้างที่ตัวการ์ดนานเท่านี้ (ms) = "ยกการ์ดขึ้น" แล้วลากได้เลย (ปัดสั้นๆ ยังเลื่อนหน้าได้ตามปกติ) · เมาส์ลากได้ทันที
+const DW_LIFT_MS = 220;
 
 const DW_ICON = {
   grip: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="9" cy="6" r="1.5"/><circle cx="15" cy="6" r="1.5"/><circle cx="9" cy="12" r="1.5"/><circle cx="15" cy="12" r="1.5"/><circle cx="9" cy="18" r="1.5"/><circle cx="15" cy="18" r="1.5"/></svg>',
@@ -261,13 +263,29 @@ function dwPersist(dash, hiddenOverride) {
 
 const dwDef = id => DASH_WIDGETS.find(w => w.id === id);
 
-// สลับตำแหน่งขึ้น/ลง 1 ช่อง — ห้ามแทรกเหนือแบนเนอร์ (ล็อกอยู่บนสุด)
+// เลื่อนการ์ดอื่นไปที่ใหม่แบบนุ่มๆ (FLIP ด้วย Web Animations — ไม่ตั้ง style ใน JS) · ผู้ใช้ตั้งลดแอนิเมชัน/เบราว์เซอร์ไม่รองรับ = สลับทันที
+function dwFlip(dash, mutate) {
+  const items = dwItems(dash);
+  const still = typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const can = !still && items.length && typeof items[0].animate === 'function';
+  const first = can ? new Map(items.map(e => [e, e.getBoundingClientRect()])) : null;
+  mutate();
+  if (!first) return;
+  items.forEach(e => {
+    if (e.classList.contains('is-dragging')) return;
+    const a = first.get(e), b = e.getBoundingClientRect();
+    const dx = a.left - b.left, dy = a.top - b.top;
+    if (Math.abs(dx) < 1 && Math.abs(dy) < 1) return;
+    e.animate([{ transform: `translate(${dx}px, ${dy}px)` }, { transform: 'none' }], { duration: 180, easing: 'cubic-bezier(.2,.8,.2,1)' });
+  });
+}
+
+// สลับตำแหน่งขึ้น/ลง 1 ช่อง (ใช้กับคีย์บอร์ด) — ห้ามแทรกเหนือแบนเนอร์ (ล็อกอยู่บนสุด)
 function dwMove(dash, el, dir) {
   const items = dwItems(dash);
   const j = items.indexOf(el) + dir;
   if (j < 0 || j >= items.length || !dwDef(items[j].dataset.dw)?.movable) return false;
-  dash.insertBefore(el, dir < 0 ? items[j] : items[j].nextElementSibling);
-  layoutDash(dash);
+  dwFlip(dash, () => { dash.insertBefore(el, dir < 0 ? items[j] : items[j].nextElementSibling); layoutDash(dash); });
   dwPersist(dash);
   return true;
 }
@@ -326,11 +344,10 @@ function dwAddChip(el) {
   const off = el.classList.contains('dw-off');
   const label = `<span class="dw-grip-ico" aria-hidden="true">${def.icon}</span><span class="dw-grip-name">${def.label}${off ? ' · ซ่อนอยู่' : ''}</span>`;
   const grip = def.movable
-    ? `<button type="button" class="dw-grip" data-dw-grip aria-label="ลากเพื่อย้าย ${def.label} (หรือกดลูกศรขึ้น/ลง)">${DW_ICON.grip}${label}</button>`
+    ? `<button type="button" class="dw-grip" data-dw-grip aria-label="ลากเพื่อย้าย ${def.label} (หรือโฟกัสแล้วกดลูกศรขึ้น/ลง)">${DW_ICON.grip}${label}</button>`
     : `<span class="dw-grip is-fixed">${label}<span class="dw-grip-note">อยู่บนสุดเสมอ</span></span>`;
+  // ย้ายด้วยการลาก (ทั้งตัวการ์ดหรือที่จับ) · คีย์บอร์ด: โฟกัสที่จับแล้วกด ↑ ↓ · เหลือปุ่มเดียวคือ − / +
   const btns = def.movable ? `
-    <button type="button" class="dw-btn" data-dw-act="up" aria-label="เลื่อน ${def.label} ขึ้น">${DW_ICON.up}</button>
-    <button type="button" class="dw-btn" data-dw-act="down" aria-label="เลื่อน ${def.label} ลง">${DW_ICON.down}</button>
     <button type="button" class="dw-btn" data-dw-act="${off ? 'show' : 'hide'}" aria-label="${off ? 'เพิ่ม ' + def.label + ' กลับมา' : 'นำ ' + def.label + ' ออกจากหน้าแรก'}">${off ? DW_ICON.plus : DW_ICON.minus}</button>` : '';
   el.insertAdjacentHTML('afterbegin', `<div class="dw-shield" data-dw-shield></div><div class="dw-chip">${grip}<span class="dw-chip-gap"></span>${btns}</div>`);
 }
@@ -341,7 +358,7 @@ function enterDashEdit(dash) {
   dwItems(dash).forEach(dwAddChip);
   dash.insertAdjacentHTML('beforeend', `
     <div class="dw-bar" role="region" aria-label="โหมดแก้ไขหน้าจอหลัก">
-      <span class="dw-bar-hint">ลากที่จับหรือกด ↑ ↓ เพื่อย้าย · ปุ่ม − = นำออก</span>
+      <span class="dw-bar-hint">ลากการ์ดเพื่อย้าย (จอสัมผัส: แตะค้างก่อนแล้วลาก) · ปุ่ม − = นำออก</span>
       <button type="button" class="btn btn-ghost btn-sm" data-dw-bar="add">+ เพิ่ม widget</button>
       <button type="button" class="btn btn-ghost btn-sm" data-dw-bar="compact" aria-pressed="true">มุมมองย่อ</button>
       <button type="button" class="btn btn-ghost btn-sm" data-dw-bar="reset">รีเซ็ต</button>
@@ -374,34 +391,55 @@ function dwSyncBar(dash) {
   if (add) add.textContent = n ? `+ เพิ่ม widget (${n})` : '+ เพิ่ม widget';
 }
 
-// แผง "เพิ่ม widget" — ใช้ openModal เดิมของแอป (ปุ่มย้อนกลับ/กดพื้นหลังปิดได้เอง) · มือถือ = ลอยจากด้านล่าง (css)
+// ภาพตัวอย่างย่อของแต่ละ widget ในแผง "เพิ่ม widget" — วาดด้วย span + คลาส (css/style.css ส่วน .dwp-*) ไม่ใช่ข้อมูลจริง
+const DW_PREVIEW = {
+  timetable: '<span class="dwp dwp-rows"><i></i><i></i><i></i></span>',
+  notes:     '<span class="dwp dwp-notes"><i></i><i></i><i></i><i></i></span>',
+  weather:   '<span class="dwp dwp-wx"><i></i><b></b></span>',
+  docs:      '<span class="dwp dwp-prog"><i></i><i></i><i></i></span>',
+  rooms:     '<span class="dwp dwp-rings"><i></i><i></i><i></i></span>',
+  compare:   '<span class="dwp dwp-cmp"><i></i><i></i><i></i><i></i><i></i><i></i></span>',
+  grades:    '<span class="dwp dwp-bars"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>',
+  charts:    '<span class="dwp dwp-mix"><b></b><i></i><i></i><i></i></span>',
+};
+
+// แผง "เพิ่ม widget" — bottom sheet บนมือถือ (css) · แตะการ์ดตัวอย่างใบไหน = เพิ่มไว้ใต้แบนเนอร์ทันที (เลิกทำได้ · ย้ายต่อด้วยการลาก)
 function dwOpenAddSheet(dash) {
   const esc = typeof escapeHtml === 'function' ? escapeHtml : (x => String(x));
   const off = getOrderedWidgets().filter(w => w.movable && !w.visible);
-  const row = w => `
-      <li class="dwa-row" data-dwa-row="${w.id}">
-        <span class="wg-ico" aria-hidden="true">${w.icon}</span>
-        <span class="wg-text"><b>${esc(w.label)}</b><small>${esc(w.desc || '')}</small></span>
-        <span class="dwa-acts">
-          <button type="button" class="btn btn-ghost btn-sm" data-dwa="top" data-id="${w.id}">วางบนสุด</button>
-          <button type="button" class="btn btn-primary btn-sm" data-dwa="end" data-id="${w.id}">วางท้ายสุด</button>
-        </span>
+  const card = w => `
+      <li class="dwa-item" data-dwa-row="${w.id}">
+        <button type="button" class="dwa-card" data-dwa="add" data-id="${w.id}" aria-label="เพิ่ม ${esc(w.label)}">
+          <span class="dwa-prev" aria-hidden="true">${DW_PREVIEW[w.id] || ''}</span>
+          <span class="dwa-name"><i aria-hidden="true">${w.icon}</i><b>${esc(w.label)}</b></span>
+          <small>${esc(w.desc || '')}</small>
+          <span class="dwa-plus" aria-hidden="true">${DW_ICON.plus}</span>
+        </button>
       </li>`;
   openModal(`
     <div class="dw-add">
+      <span class="dwa-grabber" aria-hidden="true"></span>
       <h2>เพิ่ม widget</h2>
-      <div class="modal-sub">${off.length ? 'เลือก widget ที่นำออกไว้ แล้วเลือกว่าจะวางตรงไหน (ย้ายต่อได้ภายหลัง)' : 'แสดง widget ครบทุกตัวบนหน้าแรกแล้ว'}</div>
-      ${off.length ? `<ul class="wg-list dwa-list">${off.map(row).join('')}</ul>` : ''}
+      <div class="modal-sub">${off.length ? 'แตะที่การ์ดเพื่อเพิ่มไว้ใต้แบนเนอร์ แล้วลากไปวางตำแหน่งที่ต้องการได้' : 'แสดง widget ครบทุกตัวบนหน้าแรกแล้ว'}</div>
+      ${off.length ? `<ul class="dwa-grid">${off.map(card).join('')}</ul>` : ''}
       <div class="modal-actions"><button type="button" class="btn btn-ghost" data-dwa-close>ปิด</button></div>
     </div>`);
   document.querySelector('.dw-add')?.addEventListener('click', ev => {
     if (ev.target.closest('[data-dwa-close]')) { closeModal(); return; }
     const b = ev.target.closest('[data-dwa]');
-    if (!b || !dwAddWidget(b.dataset.id, b.dataset.dwa)) return;
-    const top = b.dataset.dwa === 'top';
+    if (!b || !dwAddWidget(b.dataset.id, 'top')) return;
+    const id = b.dataset.id;
     closeModal();
-    if (typeof showToast === 'function') showToast(`เพิ่ม “${dwDef(b.dataset.id).label}” ไว้${top ? 'บนสุด' : 'ท้ายสุด'}แล้ว`, 'success');
-    if (dash.isConnected) { AppState.dashEditRestore = { y: top ? 0 : document.documentElement.scrollHeight }; rerenderDashboard(); }
+    const msg = `เพิ่ม “${dwDef(id).label}” ไว้ใต้แบนเนอร์แล้ว`;
+    if (typeof islandUndo === 'function') {
+      islandUndo(msg, () => {
+        setWidgetVisible(id, false);
+        if (!dash.isConnected) return;
+        AppState.dashEditRestore = { y: window.scrollY };
+        rerenderDashboard();
+      }, 6000);
+    } else if (typeof showToast === 'function') showToast(msg, 'success');
+    if (dash.isConnected) { AppState.dashEditRestore = { y: 0 }; rerenderDashboard(); }
   });
 }
 
@@ -423,21 +461,25 @@ function dwBarAction(dash, act) {
 // กดค้างที่การ์ดบนจอสัมผัส (นิ้ว/ปากกา) = เข้าโหมดแก้ไข เหมือนกดค้างไอคอนบนมือถือ · เมาส์ไม่ใช้ (มีปุ่มอยู่แล้ว)
 // นิ้วขยับ/ยกนิ้ว/เบราว์เซอร์เริ่มเลื่อนหน้า (pointercancel) ก่อนครบเวลา = ยกเลิก จึงไม่ชนกับการเลื่อนหน้าปกติ
 function dwBindLongPress(dash) {
-  let timer = 0, sx = 0, sy = 0, fired = false;
+  let timer = 0, sx = 0, sy = 0, px = 0, py = 0, fired = false, tgt = null;
   const cancel = () => { clearTimeout(timer); timer = 0; };
   dash.addEventListener('pointerdown', ev => {
     cancel();
     fired = false;  // แตะใหม่ = ท่าก่อนหน้าจบแล้ว (กันธง "กลืน click" ค้าง หากไม่ได้รับ pointerup)
     if (dash.classList.contains('is-editing') || ev.pointerType === 'mouse' || ev.isPrimary === false) return;  // นิ้วที่ 2 (ซูม/หลายนิ้ว) ไม่นับ
     if (!ev.target.closest('[data-dw]') || ev.target.closest('input, textarea, select, [contenteditable="true"], #dash-widget-btn')) return;
-    sx = ev.clientX; sy = ev.clientY;
+    sx = px = ev.clientX; sy = py = ev.clientY; tgt = ev.target;
     timer = setTimeout(() => {
       timer = 0; fired = true;
       try { navigator.vibrate && navigator.vibrate(12); } catch { /* ไม่รองรับ ก็ข้าม */ }
       enterDashEdit(dash);
+      // นิ้วยังกดอยู่ → ลากต่อได้เลยเหมือนยกไอคอนบนหน้าจอโฮม (ไม่ต้องยกนิ้วแล้วกดใหม่)
+      const el = tgt && tgt.closest && tgt.closest('[data-dw]');
+      if (el && el.parentElement === dash) dwStartDrag(dash, el, { clientX: px, clientY: py });
     }, DW_LONGPRESS_MS);
   });
   dash.addEventListener('pointermove', ev => {
+    px = ev.clientX; py = ev.clientY;
     if (timer && Math.hypot(ev.clientX - sx, ev.clientY - sy) > DW_LONGPRESS_SLOP) cancel();
   });
   dash.addEventListener('pointerup', () => { cancel(); if (fired) setTimeout(() => { fired = false; }, 60); });
@@ -448,16 +490,37 @@ function dwBindLongPress(dash) {
   dash.addEventListener('click', ev => { if (fired) { fired = false; ev.preventDefault(); ev.stopPropagation(); } }, true);
 }
 
-// ลากด้วย pointer (เมาส์/นิ้ว/ปากกา) — ย้าย DOM จริงระหว่างลากให้เห็นผลทันที · เลื่อนหน้าอัตโนมัติเมื่อใกล้ขอบจอ
+// ลากด้วย pointer (เมาส์/นิ้ว/ปากกา) — แบบหน้าจอโฮมมือถือ:
+//   • มี "การ์ดลอย" ตามนิ้ว (ghost) ส่วนการ์ดจริงเป็นช่องว่างเส้นประบอกว่าจะลงตรงไหน · การ์ดอื่นเลื่อนหลบแบบนุ่มๆ (dwFlip)
+//   • เริ่มสลับตำแหน่งเมื่อนิ้วขยับเกิน 6px (แค่กดค้างเฉยๆ ไม่ทำให้ลำดับเปลี่ยน) · ไม่ขยับเลย = ไม่บันทึกอะไร
+//   • กันหน้าเลื่อนตามนิ้วระหว่างลาก (touchmove แบบ non-passive) · เลื่อนหน้าอัตโนมัติเมื่อใกล้ขอบจอ
+// ev = pointer event จริง หรือ { clientX, clientY } (ต่อจากการกดค้างเข้าโหมด/ยกการ์ดขึ้น)
 function dwStartDrag(dash, el, ev) {
-  ev.preventDefault();
-  let x = ev.clientX, y = ev.clientY, raf = 0;
+  const def = dwDef(el.dataset.dw);
+  if (!def || !def.movable || dash.querySelector('.dw-ghost')) return;
+  if (typeof ev.preventDefault === 'function') ev.preventDefault();
+  const sx = ev.clientX, sy = ev.clientY;
+  let x = sx, y = sy, loop = 0, armed = false, moved = false;
+  const raf = typeof window.requestAnimationFrame === 'function' ? window.requestAnimationFrame.bind(window) : f => setTimeout(f, 16);
+  const caf = typeof window.cancelAnimationFrame === 'function' ? window.cancelAnimationFrame.bind(window) : clearTimeout;
+
+  const gw = Math.max(160, Math.min(el.getBoundingClientRect().width || 260, (window.innerWidth || 360) - 24)), gh = 60;
+  const ghost = document.createElement('div');
+  ghost.className = 'dw-ghost';
+  ghost.setAttribute('aria-hidden', 'true');
+  ghost.innerHTML = `<span class="dw-grip-ico">${def.icon}</span><span class="dw-grip-name">${def.label}</span>`;
+  // ตำแหน่งส่งเป็นตัวแปร CSS อย่างเดียว (กฎโปรเจกต์: style ใน JS ได้เฉพาะ --var) · รูปทรง/เงาอยู่ที่ css/style.css (.dw-ghost)
+  const paint = () => ghost.setAttribute('style', `--gx:${Math.round(x - gw / 2)}px;--gy:${Math.round(y - gh / 2)}px;--gw:${Math.round(gw)}px;--gh:${gh}px`);
+  paint();
+  document.body.appendChild(ghost);
   el.classList.add('is-dragging');
   dash.classList.add('is-dragging-any');
+  try { navigator.vibrate && navigator.vibrate(10); } catch { /* ไม่รองรับ ก็ข้าม */ }
 
   const place = () => {
     let target = null;
-    for (const n of document.elementsFromPoint(x, y)) {
+    const stack = typeof document.elementsFromPoint === 'function' ? document.elementsFromPoint(x, y) : [];
+    for (const n of stack) {
       const t = n.closest && n.closest('[data-dw]');
       if (t && t.parentElement === dash && t !== el) { target = t; break; }
     }
@@ -468,29 +531,39 @@ function dwStartDrag(dash, el, ev) {
     let before = side ? x < r.left + r.width / 2 : y < r.top + r.height / 2;
     if (!dwDef(tid)?.movable) before = false; // แบนเนอร์: วางได้เฉพาะ "ต่อท้าย"
     if (before ? el.nextElementSibling === target : el.previousElementSibling === target) return;
-    dash.insertBefore(el, before ? target : target.nextElementSibling);
-    layoutDash(dash);
+    dwFlip(dash, () => { dash.insertBefore(el, before ? target : target.nextElementSibling); layoutDash(dash); });
+    moved = true;
   };
   const tick = () => {
-    if (y < 90) window.scrollBy(0, -16); else if (y > window.innerHeight - 90) window.scrollBy(0, 16);
-    place();
-    raf = requestAnimationFrame(tick);
+    if (armed) {  // นิ้วยังไม่ขยับ = ยังไม่เลื่อนหน้า/ไม่สลับ (กดค้างใกล้ขอบจอแล้วหน้าไม่ไหลเอง)
+      if (y < 90) window.scrollBy(0, -16); else if (y > window.innerHeight - 90) window.scrollBy(0, 16);
+      place();
+    }
+    loop = raf(tick);
   };
-  const move = e => { x = e.clientX; y = e.clientY; };
+  const move = e => {
+    x = e.clientX; y = e.clientY;
+    if (!armed && Math.hypot(x - sx, y - sy) > 6) armed = true;
+    paint();
+  };
+  const block = e => { if (e.cancelable) e.preventDefault(); };
   const end = () => {
-    cancelAnimationFrame(raf);
+    caf(loop);
     window.removeEventListener('pointermove', move);
     window.removeEventListener('pointerup', end);
     window.removeEventListener('pointercancel', end);
+    window.removeEventListener('touchmove', block);
+    ghost.remove();
     el.classList.remove('is-dragging');
     dash.classList.remove('is-dragging-any');
     layoutDash(dash);
-    dwPersist(dash);
+    if (moved) dwPersist(dash);
   };
   window.addEventListener('pointermove', move);
   window.addEventListener('pointerup', end);
   window.addEventListener('pointercancel', end);
-  raf = requestAnimationFrame(tick);
+  window.addEventListener('touchmove', block, { passive: false });
+  loop = raf(tick);
 }
 
 // re-render หน้าแรก (ข้อมูลรายวิชามีแคชในเครื่อง ไม่โหลดใหม่ทั้งหมด)
@@ -717,17 +790,32 @@ function initWidgetSystem() {
     const el = btn && btn.closest('[data-dw]');
     if (!el) return;
     const act = btn.dataset.dwAct;
-    if (act === 'up' || act === 'down') { dwMove(dash, el, act === 'up' ? -1 : 1); btn.focus({ preventScroll: true }); }
-    else if (act === 'hide') dwHide(dash, el);
+    if (act === 'hide') dwHide(dash, el);
     else if (act === 'show') dwShow(dash, el);
   });
 
+  // ลากได้ทั้งตัวการ์ด: ที่จับ = ลากทันที · ตัวการ์ด = เมาส์ลากทันที / นิ้วแตะค้าง DW_LIFT_MS แล้วลาก (ปัดสั้นๆ ยังเลื่อนหน้าได้)
+  let lift = 0, lx = 0, ly = 0;
+  const cancelLift = () => { clearTimeout(lift); lift = 0; };
   dash.addEventListener('pointerdown', ev => {
-    if (!dash.classList.contains('is-editing') || (ev.pointerType === 'mouse' && ev.button !== 0)) return;
-    const grip = ev.target.closest('[data-dw-grip]');
-    const el = grip && grip.closest('[data-dw]');
-    if (el) dwStartDrag(dash, el, ev);
+    cancelLift();
+    if (!dash.classList.contains('is-editing') || (ev.pointerType === 'mouse' && ev.button !== 0) || ev.isPrimary === false) return;
+    if (ev.target.closest('.dw-btn, .dw-bar')) return;
+    const el = ev.target.closest('[data-dw]');
+    if (!el || el.parentElement !== dash || !dwDef(el.dataset.dw)?.movable) return;
+    if (ev.target.closest('[data-dw-grip]')) { dwStartDrag(dash, el, ev); return; }
+    if (!ev.target.closest('[data-dw-shield]')) return;
+    if (ev.pointerType === 'mouse') { dwStartDrag(dash, el, ev); return; }
+    lx = ev.clientX; ly = ev.clientY;
+    lift = setTimeout(() => { lift = 0; dwStartDrag(dash, el, { clientX: lx, clientY: ly }); }, DW_LIFT_MS);
   });
+  dash.addEventListener('pointermove', ev => {
+    if (!lift) return;
+    if (Math.hypot(ev.clientX - lx, ev.clientY - ly) > DW_LONGPRESS_SLOP) cancelLift();
+  });
+  dash.addEventListener('pointerup', cancelLift);
+  dash.addEventListener('pointercancel', cancelLift);
+  dash.addEventListener('contextmenu', ev => { if (dash.classList.contains('is-editing') && ev.target.closest('[data-dw-shield]')) ev.preventDefault(); });
 
   // คีย์บอร์ด: โฟกัสที่จับแล้วกด ↑ ↓ เพื่อย้าย
   dash.addEventListener('keydown', ev => {

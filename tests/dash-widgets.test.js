@@ -40,7 +40,7 @@ w.openModal = html => { w.document.getElementById('modal-root').innerHTML = `<di
 w.closeModal = () => { w.document.getElementById('modal-root').innerHTML = ''; };
 w.openConfirmModal = o => { w.__confirm = o; };
 w.islandUndo = (text, fn, ms) => { w.__undo = { text, fn, ms }; };
-w.eval(src + '\nwindow.__dw = { DW_CATEGORIES, DASH_WIDGETS, DW_LONGPRESS_MS };'); // const ใน eval มองไม่เห็นจากข้างนอก → ส่งออกให้เทสต์ใช้
+w.eval(src + '\nwindow.__dw = { DW_CATEGORIES, DASH_WIDGETS, DW_LONGPRESS_MS, DW_LIFT_MS };'); // const ใน eval มองไม่เห็นจากข้างนอก → ส่งออกให้เทสต์ใช้
 
 const ids = dash => [...dash.querySelectorAll(':scope > [data-dw]')].map(e => e.dataset.dw);
 const solo = dash => [...dash.querySelectorAll(':scope > .dw-solo')].map(e => e.dataset.dw);
@@ -71,7 +71,11 @@ ok(!!dash.querySelector('.dw-bar'), 'มีแถบ เสร็จสิ้น
 ok(!w.document.getElementById('dash-widget-panel'), 'ไม่มีแผง panel แบบเดิม');
 
 console.log('สลับลำดับด้วยปุ่ม ↑ ↓');
-const click = (el, act) => el.querySelector(`[data-dw-act="${act}"]`).click();
+// ย้ายขึ้น/ลง = คีย์บอร์ด ↑ ↓ ที่ที่จับ (ปุ่มลูกศรบนการ์ดเลิกใช้แล้ว — ผู้ใช้ย้ายด้วยการลาก) · นอกนั้นกดปุ่มตามชื่อ
+  const click = (el, act) => {
+    if (act === 'up' || act === 'down') { el.querySelector('[data-dw-grip]').dispatchEvent(new w.KeyboardEvent('keydown', { key: act === 'up' ? 'ArrowUp' : 'ArrowDown', bubbles: true, cancelable: true })); return; }
+    el.querySelector(`[data-dw-act="${act}"]`).click();
+  };
 const q = id => dash.querySelector(`:scope > [data-dw="${id}"]`);
 click(q('notes'), 'up');
 ok(ids(dash).join() === 'hero,notes,timetable,weather,docs,rooms,compare,grades,charts', 'โน้ตเลื่อนขึ้นก่อนตารางสอน', ids(dash));
@@ -407,15 +411,52 @@ async function editUxTests() {
   const rows = [...w.document.querySelectorAll('[data-dwa-row]')].map(r => r.dataset.dwaRow);
   ok(rows.join() === 'weather,charts', 'แผงแสดงเฉพาะ widget ที่นำออก เรียงตามลำดับหน้าแรก', rows);
   w.__rerenders = 0;
-  w.document.querySelector('[data-dwa-row="charts"] [data-dwa="top"]').click();
+  w.document.querySelector('[data-dwa-row="charts"] [data-dwa="add"]').click();
   ok(stored().order.slice(0, 3).join() === 'hero,charts,timetable' && !stored().hidden.includes('charts') && stored().hidden.includes('weather'), 'วางบนสุด → ต่อจากแบนเนอร์ · ตัวอื่นที่ยังนำออกอยู่ก็ยังซ่อน', stored());
   ok(w.__rerenders === 1 && !!w.AppState.dashEditRestore && !w.document.querySelector('.dw-add'), 'เพิ่มแล้วปิดแผง · วาดใหม่ · อยู่โหมดแก้ไขต่อ');
   w.AppState.dashEditRestore = null;
   dash = mount(); edit();
   bar('add').click();
-  w.document.querySelector('[data-dwa-row="weather"] [data-dwa="end"]').click();
-  ok(stored().order.slice(-1)[0] === 'weather' && stored().hidden.length === 0, 'วางท้ายสุด → อยู่ท้ายลำดับ', stored());
+  w.document.querySelector('[data-dwa-row="weather"] [data-dwa="add"]').click();
+  ok(stored().order[1] === 'weather' && stored().hidden.length === 0, 'แตะการ์ดตัวอย่าง → เพิ่มไว้ใต้แบนเนอร์ทันที', stored());
   w.AppState.dashEditRestore = null;
+
+  console.log('ลากแบบมือถือ (การ์ดลอย · ลากทั้งตัวการ์ด)');
+  dash = fresh(); edit();
+  ok(!dash.querySelector('[data-dw-act="up"], [data-dw-act="down"]') && dash.querySelectorAll('.dw-chip [data-dw-act="hide"]').length === 8, 'ไม่มีปุ่ม ↑ ↓ บนการ์ดแล้ว เหลือปุ่ม − อย่างเดียว');
+  const grip = id => q(id).querySelector('[data-dw-grip]');
+  const shield = id => q(id).querySelector('[data-dw-shield]');
+  ptr(grip('notes'), 'pointerdown', { x: 40, y: 200 });
+  ok(!!w.document.querySelector('.dw-ghost') && q('notes').classList.contains('is-dragging'), 'กดที่จับ → มีการ์ดลอย + การ์ดจริงกลายเป็นช่องว่าง');
+  ptr(w.document.body, 'pointerup');
+  ok(!w.document.querySelector('.dw-ghost') && !q('notes').classList.contains('is-dragging') && stored() === null, 'ปล่อยโดยไม่ขยับ → เก็บการ์ดลอย · ไม่เปลี่ยนลำดับ · ไม่บันทึกอะไร');
+  ptr(shield('notes'), 'pointerdown', { x: 40, y: 200, kind: 'mouse' });
+  ok(!!w.document.querySelector('.dw-ghost'), 'เมาส์กดที่ตัวการ์ด → ลากได้ทันที');
+  ptr(w.document.body, 'pointerup');
+  ptr(shield('notes'), 'pointerdown', { x: 40, y: 200 });
+  await sleep(100);
+  ok(!w.document.querySelector('.dw-ghost'), 'นิ้วแตะที่ตัวการ์ดแค่ครู่เดียว → ยังไม่ยกการ์ด (เผื่อกำลังจะเลื่อนหน้า)');
+  await sleep(w.__dw.DW_LIFT_MS);
+  ok(!!w.document.querySelector('.dw-ghost'), 'นิ้วแตะค้างที่ตัวการ์ด → ยกการ์ดขึ้นลากได้');
+  ptr(w.document.body, 'pointerup');
+  ptr(shield('notes'), 'pointerdown', { x: 40, y: 200 }); ptr(shield('notes'), 'pointermove', { x: 40, y: 260 });
+  await sleep(w.__dw.DW_LIFT_MS + 60);
+  ok(!w.document.querySelector('.dw-ghost'), 'นิ้วปัดเกิน 8px ก่อนครบเวลา (กำลังเลื่อนหน้า) → ไม่ยกการ์ด');
+  ptr(w.document.body, 'pointerup');
+  ptr(shield('hero'), 'pointerdown', { x: 40, y: 20, kind: 'mouse' });
+  ok(!w.document.querySelector('.dw-ghost'), 'แบนเนอร์ลากไม่ได้');
+  ptr(w.document.body, 'pointerup');
+  const ghostSrc = w.document.querySelector('.dw-ghost');
+  ok(!ghostSrc, 'จบการลากแล้วไม่เหลือการ์ดลอยค้าง');
+
+  console.log('เพิ่ม widget: การ์ดตัวอย่าง');
+  dash = fresh(); edit();
+  q('weather').querySelector('[data-dw-act="hide"]').click();
+  q('grades').querySelector('[data-dw-act="hide"]').click();
+  bar('add').click();
+  ok(w.document.querySelectorAll('.dwa-card').length === 2 && w.document.querySelectorAll('.dwa-card .dwa-prev .dwp').length === 2, 'แผงแสดงการ์ดตัวอย่างพร้อมภาพย่อของแต่ละ widget ที่นำออก');
+  ok(!!w.document.querySelector('.dwa-grabber') && !w.document.querySelector('[data-dwa="top"], [data-dwa="end"]'), 'มีแถบจับของ bottom sheet · ไม่มีปุ่ม วางบนสุด/วางท้ายสุด แล้ว');
+  w.closeModal();
 
   console.log('Esc กับป๊อปอัป');
   dash = fresh(); edit();
