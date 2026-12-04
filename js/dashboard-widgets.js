@@ -134,24 +134,23 @@ function buildDashWithWidgets(sectionCards, tt, courses, totalStudents, totalPro
       </section>`);
   }
 
+  // ปุ่ม "แก้ไขหน้าจอหลัก" ล่างสุดของ content เสมอ
+  parts.push(`
+    <div class="dash-edit-row">
+      <button type="button" class="dash-edit-btn" id="dash-widget-btn" aria-label="แก้ไขหน้าจอหลัก">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" width="16" height="16">
+          <rect x="3" y="3" width="7" height="7" rx="1.5"/>
+          <rect x="14" y="3" width="7" height="7" rx="1.5"/>
+          <rect x="3" y="14" width="7" height="7" rx="1.5"/>
+          <rect x="14" y="14" width="7" height="7" rx="1.5"/>
+        </svg>
+        แก้ไขหน้าจอหลัก
+      </button>
+    </div>`);
+
   return parts.join('\n');
 }
 
-// --------------------------------------------------------------------------
-// ปุ่ม "จัดหน้าแรก" ที่ลอยอยู่มุมขวาล่างของหน้า dash
-// --------------------------------------------------------------------------
-function buildWidgetToggleBtnHtml() {
-  return `
-    <button type="button" class="dash-widget-btn" id="dash-widget-btn" aria-label="จัดหน้าแรก" title="จัดหน้าแรก">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" width="20" height="20">
-        <rect x="3" y="3" width="7" height="7" rx="1.5"/>
-        <rect x="14" y="3" width="7" height="7" rx="1.5"/>
-        <rect x="3" y="14" width="7" height="7" rx="1.5"/>
-        <rect x="14" y="14" width="7" height="7" rx="1.5"/>
-      </svg>
-      <span>จัดหน้าแรก</span>
-    </button>`;
-}
 
 // --------------------------------------------------------------------------
 // Widget Picker Panel — sheet ที่เลื่อนขึ้นมาจากด้านล่าง
@@ -343,20 +342,24 @@ function injectWidgetStyles() {
   const style = document.createElement('style');
   style.id = 'dash-widget-styles';
   style.textContent = `
-/* ปุ่มลอย "จัดหน้าแรก" */
-.dash-widget-btn {
-  display: flex; align-items: center; gap: 7px;
-  position: fixed; bottom: calc(env(safe-area-inset-bottom, 0px) + 76px); right: 16px;
-  z-index: 200;
-  padding: 9px 16px; border-radius: 999px;
-  background: var(--surface, #fff); color: var(--ink, #111);
-  border: 1.5px solid var(--border, #e0e0e0);
-  box-shadow: 0 2px 12px rgba(0,0,0,.12);
-  font: 600 .8rem/1 var(--font-ui, system-ui, sans-serif);
-  cursor: pointer; transition: box-shadow .15s, transform .1s;
+/* แถว + ปุ่ม "แก้ไขหน้าจอหลัก" ล่างสุดของ content */
+.dash-edit-row {
+  display: flex; justify-content: center;
+  padding: 8px 0 32px;
 }
-.dash-widget-btn:hover { box-shadow: 0 4px 18px rgba(0,0,0,.18); }
-.dash-widget-btn:active { transform: scale(.97); }
+.dash-edit-btn {
+  display: inline-flex; align-items: center; gap: 7px;
+  padding: 9px 20px; border-radius: 999px;
+  background: transparent; color: var(--ink-sec, #888);
+  border: 1.5px solid var(--border, #e0e0e0);
+  font: 500 .82rem/1 var(--font-ui, system-ui, sans-serif);
+  cursor: pointer; transition: background .15s, color .15s, border-color .15s;
+}
+.dash-edit-btn:hover {
+  background: var(--muted-bg, rgba(0,0,0,.04));
+  color: var(--ink, #111); border-color: var(--ink-sec, #aaa);
+}
+.dash-edit-btn:active { opacity: .75; }
 
 /* scrim */
 .dash-widget-scrim {
@@ -467,10 +470,6 @@ function injectWidgetStyles() {
   margin-top: 10px;
 }
 
-/* ซ่อนปุ่มบน desktop ที่กว้างมาก (ให้มีแค่ในจอเล็ก/tablet) */
-@media (min-width: 1200px) {
-  .dash-widget-btn { bottom: 24px; }
-}
 `;
   document.head.appendChild(style);
 }
@@ -481,13 +480,7 @@ function injectWidgetStyles() {
 function initWidgetSystem() {
   injectWidgetStyles();
 
-  // ลบปุ่มเก่าก่อน (กรณี re-render)
-  document.getElementById('dash-widget-btn-wrap')?.remove();
-
-  const wrap = document.createElement('div');
-  wrap.id = 'dash-widget-btn-wrap';
-  wrap.innerHTML = buildWidgetToggleBtnHtml();
-  document.body.appendChild(wrap);
-
-  wrap.querySelector('#dash-widget-btn').addEventListener('click', openWidgetPanel);
+  // ผูก event กับปุ่มที่ฝังอยู่ใน content ล่างสุด (สร้างใน buildDashWithWidgets)
+  document.getElementById('dash-widget-btn')
+    ?.addEventListener('click', openWidgetPanel);
 }
