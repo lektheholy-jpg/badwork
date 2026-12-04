@@ -43,15 +43,18 @@ function loadWidgetPrefs() {
     return {
       order: Array.isArray(parsed.order) ? parsed.order : null,
       hidden: new Set(Array.isArray(parsed.hidden) ? parsed.hidden : []),
+      sizes: parsed.sizes && typeof parsed.sizes === 'object' ? parsed.sizes : {},  // { <id>: 'full' | 'half' } เฉพาะตัวที่ผู้ใช้เลือกเอง
     };
   } catch { return null; }
 }
 
 function saveWidgetPrefs(prefs) {
   try {
+    const sizes = prefs.sizes || loadWidgetPrefs()?.sizes || {};  // ผู้เรียกที่ไม่เกี่ยวกับขนาด (ย้าย/ซ่อน/เพิ่ม) ไม่ทำขนาดที่เลือกไว้หาย
     localStorage.setItem(getWidgetStorageKey(), JSON.stringify({
       order: prefs.order,
       hidden: [...prefs.hidden],
+      sizes,
     }));
   } catch { /* quota exceeded ไม่ crash */ }
 }
@@ -117,7 +120,9 @@ const DW_ICON = {
 
 // ใส่ data-dw="<id>" ที่แท็กแรกของ widget (ไม่ห่อ div เพิ่ม — CSS กริดหน้าแรกอิง .dash > .tt-widget ฯลฯ โดยตรง)
 function dwTag(html, id) {
-  return html ? html.replace(/^(\s*)<(\w+)/, `$1<$2 data-dw="${id}"`) : html;
+  const size = loadWidgetPrefs()?.sizes?.[id];
+  const attr = `data-dw="${id}"` + (size === 'full' || size === 'half' ? ` data-dw-size="${size}"` : '');
+  return html ? html.replace(/^(\s*)<(\w+)/, `$1<$2 ${attr}`) : html;
 }
 
 // ที่ว่างแทน widget ที่ซ่อนอยู่ — ซ่อนไว้ตามปกติ เห็นเฉพาะตอนแก้ไข (จะได้กดแสดงกลับได้)
@@ -229,22 +234,35 @@ function buildDashWithWidgets(sectionCards, tt, courses, totalStudents, totalPro
 }
 
 // --------------------------------------------------------------------------
+// ขนาดการ์ด: ผู้ใช้เลือกรายตัวได้ "เต็มแถว" หรือ "ครึ่งแถว (2 คอลัมน์)" (data-dw-size) · ไม่ได้เลือก = ค่าเริ่มต้น DW_HALF เฉพาะจอกว้าง ≥1360px
+// 2 คอลัมน์ที่ผู้ใช้เลือกเองใช้ได้ตั้งแต่ 640px ขึ้นไป · จอแคบกว่านั้น (มือถือ) เป็นแถวเดียวเสมอเพราะการ์ดข้อมูลแคบเกินไป
+const DW_WIDE = 1360;
+const DW_TWOCOL = 640;
+function dwIsHalf(el) {
+  const sz = el.dataset.dwSize, w = window.innerWidth || 0;
+  if (sz === 'full') return false;
+  if (sz === 'half') return w >= DW_TWOCOL;
+  return DW_HALF.has(el.dataset.dw) && w >= DW_WIDE;
+}
+
+// --------------------------------------------------------------------------
 // จัดคู่การ์ดครึ่งความกว้าง: การ์ดครึ่งที่ไม่มีคู่ (ถูกขั้นด้วยการ์ดเต็มแถว/อยู่ท้าย) → .dw-solo = ขยายเต็มแถว
-// ไม่มีช่องว่างครึ่งแถวค้างเมื่อผู้ใช้สลับลำดับ · ที่ซ่อนอยู่ไม่นับ (ยกเว้นตอนแก้ไขที่ช่องว่างแทนถูกแสดงเต็มแถว)
+// ไม่มีช่องว่างครึ่งแถวค้างเมื่อผู้ใช้สลับลำดับ · ที่ซ่อนอยู่ไม่นับ (ไม่แสดงเลย แม้ตอนแก้ไข — เพิ่มกลับผ่านแผง "เพิ่ม widget")
+// .dw-grid = มีการ์ดที่ผู้ใช้เลือกครึ่งแถวอยู่ → จอ 640–1359px สลับเป็นกริด 2 คอลัมน์ (css)
 // --------------------------------------------------------------------------
 function dwItems(dash) { return [...dash.querySelectorAll(':scope > [data-dw]')]; }
 
 function layoutDash(dash) {
-  const editing = dash.classList.contains('is-editing');
-  let run = [];
+  let run = [], anyHalf = false;
   const flush = () => { if (run.length % 2 === 1) run[run.length - 1].classList.add('dw-solo'); run = []; };
   dwItems(dash).forEach(el => {
     el.classList.remove('dw-solo');
-    const off = el.classList.contains('dw-off');
-    if (off && !editing) return;
-    if (DW_HALF.has(el.dataset.dw) && !off) run.push(el); else flush();
+    if (el.classList.contains('dw-off')) return;
+    if (el.dataset.dwSize === 'half') anyHalf = true;
+    if (dwIsHalf(el)) run.push(el); else flush();
   });
   flush();
+  dash.classList.toggle('dw-grid', anyHalf);
 }
 
 // --------------------------------------------------------------------------
@@ -282,7 +300,7 @@ function dwFlip(dash, mutate) {
 
 // สลับตำแหน่งขึ้น/ลง 1 ช่อง (ใช้กับคีย์บอร์ด) — ห้ามแทรกเหนือแบนเนอร์ (ล็อกอยู่บนสุด)
 function dwMove(dash, el, dir) {
-  const items = dwItems(dash);
+  const items = dwItems(dash).filter(e => !e.classList.contains('dw-off'));
   const j = items.indexOf(el) + dir;
   if (j < 0 || j >= items.length || !dwDef(items[j].dataset.dw)?.movable) return false;
   dwFlip(dash, () => { dash.insertBefore(el, dir < 0 ? items[j] : items[j].nextElementSibling); layoutDash(dash); });
@@ -298,7 +316,6 @@ function dwHide(dash, el) {
   tmp.innerHTML = dwOffHtml(dwDef(id)).trim();
   const off = tmp.firstElementChild;
   el.replaceWith(off);
-  dwAddChip(off);
   layoutDash(dash);
   dwPersist(dash, hidden);
   dwSyncBar(dash);
@@ -314,6 +331,24 @@ function dwUnhide(dash, id) {
   rerenderDashboard();
 }
 
+// สลับ เต็มแถว ⇄ ครึ่งแถว ของการ์ดใบเดียว — เก็บเป็น 'full'/'half' ต่อ widget (ไม่ได้เลือก = ค่าเริ่มต้น)
+function dwSetSize(id, size) {
+  const ordered = getOrderedWidgets();
+  const hidden = new Set(ordered.filter(w => !w.visible).map(w => w.id));
+  const sizes = { ...(loadWidgetPrefs()?.sizes || {}), [id]: size };
+  saveWidgetPrefs({ order: ordered.map(w => w.id), hidden, sizes });
+}
+
+function dwToggleSize(dash, el, btn) {
+  const def = dwDef(el.dataset.dw);
+  const size = dwIsHalf(el) ? 'full' : 'half';
+  dwSetSize(def.id, size);
+  dwFlip(dash, () => { el.dataset.dwSize = size; layoutDash(dash); });
+  btn.insertAdjacentHTML('afterend', dwSizeBtnHtml(def, size === 'half'));
+  btn.remove();
+  el.querySelector('[data-dw-act="size"]')?.focus({ preventScroll: true });
+}
+
 // เพิ่ม widget ที่นำออกไว้กลับมา — where: 'top' = ใต้แบนเนอร์ · 'end' = ท้ายสุด
 function dwAddWidget(id, where) {
   const def = dwDef(id);
@@ -326,29 +361,32 @@ function dwAddWidget(id, where) {
   return true;
 }
 
-// แสดงกลับ: ต้องวาดเนื้อหาจริงใหม่ → วาดหน้าแรกใหม่แล้วกลับเข้าโหมดแก้ไขที่ตำแหน่งเลื่อนเดิม
-function dwShow(dash, el) {
-  const hidden = new Set(getOrderedWidgets().filter(w => !w.visible).map(w => w.id));
-  hidden.delete(el.dataset.dw);
-  dwPersist(dash, hidden);
-  AppState.dashEditRestore = { y: window.scrollY };
-  rerenderDashboard();
-}
-
 // --------------------------------------------------------------------------
 // โหมดแก้ไข
 // --------------------------------------------------------------------------
+const DW_SIZE_ICON = {
+  full: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" width="20" height="20"><rect x="3" y="7" width="18" height="10" rx="2.5"/></svg>',
+  half: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" width="20" height="20"><rect x="3" y="6" width="7.5" height="12" rx="2"/><rect x="13.5" y="6" width="7.5" height="12" rx="2"/></svg>',
+};
+
+// ปุ่มสลับขนาด: ไอคอนบอกขนาดปัจจุบัน (แถบเดียว = เต็มแถว · สองแท่ง = 2 คอลัมน์) · ซ่อนบนจอ <640px (css) เพราะที่นั่นเป็นแถวเดียวเสมอ
+function dwSizeBtnHtml(def, half) {
+  const now = half ? 'ครึ่งแถว (2 คอลัมน์)' : 'เต็มแถว';
+  return `<button type="button" class="dw-btn dw-size" data-dw-act="size" aria-label="${def.label}: ${now} — แตะเพื่อเปลี่ยนเป็น${half ? 'เต็มแถว' : 'ครึ่งแถว (2 คอลัมน์)'}" title="${now}">${half ? DW_SIZE_ICON.half : DW_SIZE_ICON.full}</button>`;
+}
+
+// widget ที่นำออกไว้ไม่แสดงในโหมดแก้ไข (ไม่มีที่จับ/ปุ่มให้) — เพิ่มกลับผ่านปุ่ม "+ เพิ่ม widget" เท่านั้น
 function dwAddChip(el) {
   const def = dwDef(el.dataset.dw);
-  if (!def) return;
-  const off = el.classList.contains('dw-off');
-  const label = `<span class="dw-grip-ico" aria-hidden="true">${def.icon}</span><span class="dw-grip-name">${def.label}${off ? ' · ซ่อนอยู่' : ''}</span>`;
+  if (!def || el.classList.contains('dw-off')) return;
+  const label = `<span class="dw-grip-ico" aria-hidden="true">${def.icon}</span><span class="dw-grip-name">${def.label}</span>`;
   const grip = def.movable
     ? `<button type="button" class="dw-grip" data-dw-grip aria-label="ลากเพื่อย้าย ${def.label} (หรือโฟกัสแล้วกดลูกศรขึ้น/ลง)">${DW_ICON.grip}${label}</button>`
     : `<span class="dw-grip is-fixed">${label}<span class="dw-grip-note">อยู่บนสุดเสมอ</span></span>`;
-  // ย้ายด้วยการลาก (ทั้งตัวการ์ดหรือที่จับ) · คีย์บอร์ด: โฟกัสที่จับแล้วกด ↑ ↓ · เหลือปุ่มเดียวคือ − / +
+  // ย้ายด้วยการลาก (ทั้งตัวการ์ดหรือที่จับ) · คีย์บอร์ด: โฟกัสที่จับแล้วกด ↑ ↓ · ปุ่ม: ขนาด · นำออก (−)
   const btns = def.movable ? `
-    <button type="button" class="dw-btn" data-dw-act="${off ? 'show' : 'hide'}" aria-label="${off ? 'เพิ่ม ' + def.label + ' กลับมา' : 'นำ ' + def.label + ' ออกจากหน้าแรก'}">${off ? DW_ICON.plus : DW_ICON.minus}</button>` : '';
+    ${dwSizeBtnHtml(def, dwIsHalf(el))}
+    <button type="button" class="dw-btn" data-dw-act="hide" aria-label="นำ ${def.label} ออกจากหน้าแรก">${DW_ICON.minus}</button>` : '';
   el.insertAdjacentHTML('afterbegin', `<div class="dw-shield" data-dw-shield></div><div class="dw-chip">${grip}<span class="dw-chip-gap"></span>${btns}</div>`);
 }
 
@@ -451,7 +489,7 @@ function dwBarAction(dash, act) {
   else if (act === 'reset') {
     openConfirmModal({
       title: 'รีเซ็ตหน้าแรก?',
-      body: 'ลำดับการ์ดและ widget ที่นำออกไว้จะกลับเป็นค่าเริ่มต้นทั้งหมด',
+      body: 'ลำดับ ขนาด และ widget ที่นำออกไว้จะกลับเป็นค่าเริ่มต้นทั้งหมด',
       confirmLabel: 'รีเซ็ต', danger: true,
       onConfirm: () => { resetWidgetPrefs(); AppState.dashEditRestore = { y: window.scrollY }; rerenderDashboard(); },
     });
@@ -527,7 +565,7 @@ function dwStartDrag(dash, el, ev) {
     if (!target) return;
     const r = target.getBoundingClientRect();
     const tid = target.dataset.dw;
-    const side = window.matchMedia('(min-width: 1360px)').matches && DW_HALF.has(tid) && !target.classList.contains('dw-solo');
+    const side = dwIsHalf(target) && !target.classList.contains('dw-solo');
     let before = side ? x < r.left + r.width / 2 : y < r.top + r.height / 2;
     if (!dwDef(tid)?.movable) before = false; // แบนเนอร์: วางได้เฉพาะ "ต่อท้าย"
     if (before ? el.nextElementSibling === target : el.previousElementSibling === target) return;
@@ -790,8 +828,8 @@ function initWidgetSystem() {
     const el = btn && btn.closest('[data-dw]');
     if (!el) return;
     const act = btn.dataset.dwAct;
-    if (act === 'hide') dwHide(dash, el);
-    else if (act === 'show') dwShow(dash, el);
+    if (act === 'size') dwToggleSize(dash, el, btn);
+    else if (act === 'hide') dwHide(dash, el);
   });
 
   // ลากได้ทั้งตัวการ์ด: ที่จับ = ลากทันที · ตัวการ์ด = เมาส์ลากทันที / นิ้วแตะค้าง DW_LIFT_MS แล้วลาก (ปัดสั้นๆ ยังเลื่อนหน้าได้)
@@ -827,6 +865,12 @@ function initWidgetSystem() {
     dwMove(dash, el, ev.key === 'ArrowUp' ? -1 : 1);
     grip.focus({ preventScroll: true });
   });
+
+  // ย่อ/ขยายหน้าต่างข้ามจุด 640 / 1360px → จัดคู่ใหม่ (ไม่ทิ้งช่องว่างครึ่งแถว) · ผูกครั้งเดียวทั้งแอป
+  if (!window.__dwResize) {
+    window.__dwResize = true;
+    window.addEventListener('resize', () => { const d = document.querySelector('#view .dash'); if (d) layoutDash(d); });
+  }
 
   // Esc = ออกจากโหมดแก้ไข (ผูกครั้งเดียวทั้งแอป) · ถ้ามีป๊อปอัปเปิดอยู่ Esc ปิดป๊อปอัปก่อน ไม่ออกโหมด
   if (!window.__dwEsc) {

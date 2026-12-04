@@ -45,6 +45,7 @@ w.eval(src + '\nwindow.__dw = { DW_CATEGORIES, DASH_WIDGETS, DW_LONGPRESS_MS, DW
 const ids = dash => [...dash.querySelectorAll(':scope > [data-dw]')].map(e => e.dataset.dw);
 const solo = dash => [...dash.querySelectorAll(':scope > .dw-solo')].map(e => e.dataset.dw);
 const stored = () => JSON.parse(w.localStorage.getItem('dashWidgets:u1') || 'null');
+w.innerWidth = 1400; // จอกว้าง ≥1360 → ค่าเริ่มต้นครึ่งแถวทำงาน (jsdom ปกติกว้าง 1024)
 const mount = () => {
   const view = w.document.getElementById('view');
   view.innerHTML = `<div class="dash">${w.buildDashWithWidgets([], null, [{ id: 'c1', name: 'x' }], 10, 50)}</div>`;
@@ -96,10 +97,11 @@ console.log('ซ่อน / แสดง');
 click(q('notes'), 'hide');
 ok(q('notes').classList.contains('dw-off') && !q('notes').querySelector('#notes'), 'ซ่อน → เหลือที่ว่างแทน ไม่มีเนื้อหา');
 ok(stored().hidden.includes('notes'), 'บันทึกสถานะซ่อน');
-ok(!!q('notes').querySelector('[data-dw-act="show"]'), 'ที่ว่างแทนมีปุ่มแสดงกลับ');
+ok(!q('notes').querySelector('.dw-chip, [data-dw-act]'), 'ที่ว่างแทนไม่มีที่จับ/ปุ่มใดๆ (ไม่แสดงในโหมดแก้ไข · เพิ่มกลับผ่านแผงเพิ่ม widget)');
 w.__rerenders = 0;
-click(q('notes'), 'show');
-ok(!stored().hidden.includes('notes') && w.__rerenders === 1 && w.AppState.dashEditRestore, 'แสดงกลับ → วาดหน้าแรกใหม่แล้วกลับเข้าโหมดแก้ไข', { rr: w.__rerenders });
+dash.querySelector('[data-dw-bar="add"]').click();
+w.document.querySelector('[data-dwa-row="notes"] [data-dwa="add"]').click();
+ok(!stored().hidden.includes('notes') && w.__rerenders === 1 && w.AppState.dashEditRestore, 'เพิ่มกลับผ่านแผง → วาดหน้าแรกใหม่แล้วกลับเข้าโหมดแก้ไข', { rr: w.__rerenders });
 
 console.log('ออก / รีเซ็ต');
 w.AppState.dashEditRestore = null; // ขั้นแสดงกลับตั้งค่าไว้ให้การวาดรอบถัดไป — เคลียร์ก่อนทดสอบวาดใหม่ปกติ
@@ -457,6 +459,33 @@ async function editUxTests() {
   ok(w.document.querySelectorAll('.dwa-card').length === 2 && w.document.querySelectorAll('.dwa-card .dwa-prev .dwp').length === 2, 'แผงแสดงการ์ดตัวอย่างพร้อมภาพย่อของแต่ละ widget ที่นำออก');
   ok(!!w.document.querySelector('.dwa-grabber') && !w.document.querySelector('[data-dwa="top"], [data-dwa="end"]'), 'มีแถบจับของ bottom sheet · ไม่มีปุ่ม วางบนสุด/วางท้ายสุด แล้ว');
   w.closeModal();
+
+  console.log('เลือกขนาดรายการ์ด (เต็มแถว / 2 คอลัมน์)');
+  dash = fresh(); edit();
+  const sizeBtn = id => q(id).querySelector('[data-dw-act="size"]');
+  ok(!!sizeBtn('rooms') && !sizeBtn('hero'), 'ทุกการ์ดที่ย้ายได้มีปุ่มขนาด · แบนเนอร์ไม่มี');
+  ok(!q('rooms').dataset.dwSize && !solo(dash).includes('rooms'), 'ยังไม่เลือก → ใช้ค่าเริ่มต้น (ความคืบหน้ารายห้องเต็มแถว)');
+  sizeBtn('rooms').click();
+  ok(q('rooms').dataset.dwSize === 'half' && stored().sizes.rooms === 'half', 'แตะ → ครึ่งแถว · บันทึกเก็บไว้');
+  ok(solo(dash).join() === 'rooms', 'ครึ่งแถวใบที่ 5 ต่อท้ายคู่ที่ครบแล้ว → ไม่มีคู่ จึงขยายเต็มแถว (ไม่เหลือช่องว่างครึ่งแถว)', solo(dash));
+  ok(/ครึ่งแถว/.test(sizeBtn('rooms').getAttribute('aria-label')) && /เต็มแถว/.test(sizeBtn('rooms').getAttribute('aria-label').split('—')[1]), 'ป้ายปุ่มบอกขนาดปัจจุบันและสิ่งที่จะเกิดเมื่อแตะ');
+  sizeBtn('timetable').click();
+  ok(q('timetable').dataset.dwSize === 'full' && stored().sizes.timetable === 'full', 'ตารางสอนปกติครึ่งแถว (จอกว้าง) → แตะ = เต็มแถว');
+  ok(dash.classList.contains('dw-grid'), 'มีการ์ดที่ผู้ใช้เลือกครึ่งแถว → ใส่ .dw-grid (จอกลางสลับเป็น 2 คอลัมน์)');
+  q('weather').querySelector('[data-dw-act="hide"]').click();
+  ok(stored().sizes.rooms === 'half' && stored().sizes.timetable === 'full', 'ซ่อน/ย้าย/เพิ่ม ไม่ทำขนาดที่เลือกไว้หาย');
+  bar('done').click();
+  dash = mount();
+  ok(dash.querySelector(':scope > [data-dw="rooms"]').dataset.dwSize === 'half' && dash.querySelector(':scope > [data-dw="timetable"]').dataset.dwSize === 'full', 'วาดหน้าแรกใหม่ → ขนาดที่เลือกยังอยู่');
+  w.innerWidth = 800; w.layoutDash(dash);
+  ok(!dash.querySelector(':scope > [data-dw="timetable"]').classList.contains('dw-solo') && dash.classList.contains('dw-grid'), 'จอกลาง 800px: เลือกครึ่งแถวใช้ได้ · ค่าเริ่มต้นครึ่งแถวไม่นับ');
+  w.innerWidth = 500; w.layoutDash(dash);
+  ok(dash.querySelectorAll('.dw-solo').length === 0, 'มือถือ <640px: ไม่จับคู่ (แถวเดียวเสมอ)');
+  w.innerWidth = 1400;
+  dash = fresh(); edit();
+  q('notes').querySelector('[data-dw-act="hide"]').click();
+  ok(!q('notes').querySelector('.dw-chip') && !q('notes').querySelector('[data-dw-grip]'), 'นำออก → ไม่แสดงในโหมดแก้ไข ไม่มีที่จับ/ปุ่มค้าง');
+  bar('done').click();
 
   console.log('Esc กับป๊อปอัป');
   dash = fresh(); edit();

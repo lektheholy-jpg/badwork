@@ -2227,6 +2227,13 @@ button.brand:hover .mark { transform: rotate(-6deg) scale(1.04); }
   .main { max-width: none; margin: 0; padding: var(--main-pt) clamp(16px, 2vw, 40px) 64px; }
   .hero-wx { right: calc(clamp(16px, 2vw, 40px) + var(--wx-gap)); }  /* ขวาของเนื้อหา + --wx-gap = ห่างขอบแถบหัวหน้าแรกเท่ากับด้านบน */
 }
+/* จอกลาง (640–1359px): ผู้ใช้เลือกการ์ดครึ่งแถวได้ → กริด 2 คอลัมน์เฉพาะเมื่อมีการ์ดที่เลือกไว้ (.dw-grid จาก layoutDash) · ที่เหลือเต็มแถวเหมือนเดิม */
+@media (min-width: 640px) and (max-width: 1359px) {
+  .dash.dw-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: clamp(14px, 2vw, 24px); align-items: stretch; --dash-gap: 14px; }
+  .dash.dw-grid > * { grid-column: 1 / -1; }
+  .dash.dw-grid > [data-dw][data-dw-size="half"]:not(.dw-solo) { grid-column: auto; }
+}
+@media (max-width: 639px) { .dw-btn[data-dw-act="size"] { display: none; } }  /* มือถือ: แถวเดียวเสมอ ไม่มีให้เลือกขนาด */
 @media (min-width: 1360px) {
   /* จอกว้าง: กริด 2 คอลัมน์เท่ากัน วางการ์ดตาม "ลำดับใน DOM" (ผู้ใช้สลับลำดับได้ที่ปุ่มแก้ไขหน้าจอหลัก) — ไม่ทิ้งช่องว่างเมื่อบางส่วนไม่มีข้อมูล
      ลำดับเริ่มต้น: แบนเนอร์เต็มแถว → ตารางสอน | โน้ตและงาน (ครึ่งแถวคู่กัน สูงเท่ากัน) → ความคืบหน้ารายห้อง → คะแนนรายห้อง → กราฟ (เต็มแถว)
@@ -2238,6 +2245,8 @@ button.brand:hover .mark { transform: rotate(-6deg) scale(1.04); }
   }
   .dash > * { grid-column: 1 / -1; }  /* ค่าเริ่มต้น: เต็มแถว */
   .dash > .tt-widget:not(.dw-solo), .dash > .notes:not(.dw-solo), .dash > .wxw:not(.dw-solo), .dash > .dp-widget:not(.dw-solo) { grid-column: auto; }  /* ตารางสอน/โน้ต: ครึ่งแถว วางคู่กัน */
+  .dash > [data-dw][data-dw-size="full"] { grid-column: 1 / -1; }  /* ผู้ใช้เลือก "เต็มแถว" ทับค่าเริ่มต้นครึ่งแถว */
+  .dash > [data-dw][data-dw-size="half"]:not(.dw-solo) { grid-column: auto; }  /* ผู้ใช้เลือก "ครึ่งแถว" กับการ์ดที่ปกติเต็มแถว */
   .dash > .hero { margin-bottom: var(--dash-gap); }
   .dash > .tt-widget { display: flex; flex-direction: column; margin-bottom: var(--dash-gap); padding: clamp(20px, 1.6vw, 34px) clamp(22px, 1.9vw, 40px); }
   .dash > .rc-card { margin-bottom: var(--dash-gap); padding: clamp(20px, 1.6vw, 34px) clamp(22px, 1.9vw, 40px) 14px; display: flex; flex-direction: column; }
@@ -2982,10 +2991,9 @@ table.tt tr.is-today td.tt-cell { background: color-mix(in srgb, var(--hue-orang
   .hero-top .dash-edit-btn { width: 40px; height: 40px; padding: 0; justify-content: center; }
   .hero-top .dash-edit-btn span { display: none; }
 }
-.dash > .dw-off { display: none; }  /* widget ที่ซ่อนอยู่: เห็นเฉพาะตอนแก้ไข */
+.dash > .dw-off { display: none; }  /* widget ที่นำออก: ไม่แสดงเลย (แม้ตอนแก้ไข) — เพิ่มกลับผ่านแผง "เพิ่ม widget" */
 .dash.is-editing .dash-edit-btn { display: none; }
 .dash.is-editing > [data-dw] { position: relative; border-radius: var(--radius-m); outline: 2px dashed var(--border); outline-offset: 4px; }
-.dash.is-editing > .dw-off { display: block; min-height: 72px; margin: 0 0 var(--dash-gap, 14px); background: var(--hover-wash); }
 .dash.is-editing > [data-dw].is-dragging { opacity: .4; outline: 2px solid var(--primary-solid); }  /* การ์ดจริงที่ถูกยกขึ้น = ช่องว่างบอกจุดที่จะลง */
 .dash.is-editing > [data-dw]:not(.is-dragging) .dw-shield { cursor: grab; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
 .dash.is-editing > [data-dw="hero"] > .dw-shield { cursor: default; }
