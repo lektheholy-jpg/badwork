@@ -13,7 +13,7 @@ const DW_CATEGORIES = [
   { id: 'docs',  label: 'เอกสารงานครู',          hint: 'PA · ID-Plan · SAR · วิจัยในชั้นเรียน ที่ร่างค้างอยู่' },
 ];
 
-// รายการ widget ทั้งหมด: id · label · icon · desc (คำอธิบายสั้นในหน้าตั้งค่า) · cat (หมวด) · visible (default) · movable
+// รายการ widget ทั้งหมด: id · label · icon · desc (คำอธิบายสั้นในหน้าตั้งค่า) · cat (หมวด) · defaultOn (เปิดเป็นค่าเริ่มต้นไหม — ใช้กับ widget ที่ผู้ใช้ยังไม่เคยเห็น/เพิ่งเพิ่มใหม่) · movable
 // เพิ่ม widget ใหม่ = เพิ่มแถวตรงนี้ + case ใน buildDashWithWidgets (หน้าตั้งค่าจะแสดงให้เองตามหมวด)
 const DASH_WIDGETS = [
   { id: 'hero',         label: 'แบนเนอร์ทักทาย',           icon: '🏠', defaultOn: true,  movable: false, desc: 'ทักทายและแสดงห้องของวัน' }, // hero อยู่ด้านบนเสมอ · ไม่อยู่ในรายการเลือก
@@ -70,9 +70,14 @@ function getOrderedWidgets() {
   }
 
   const hidden = prefs?.hidden || new Set();
+  // widget ที่ผู้ใช้เคยบันทึกไว้แล้ว = ตามที่เลือก · widget ที่เพิ่งเพิ่มใหม่ (ยังไม่อยู่ในลำดับที่บันทึก) = ตาม defaultOn
+  // (ทุกครั้งที่บันทึกจะเขียนลำดับครบทุกตัว → ค่าเริ่มต้นของ widget ใหม่ถูก "ล็อก" ตามนั้น ไม่เด้งกลับมาเอง)
+  const known = prefs ? new Set(prefs.order || defaultOrder) : null;
   return order.map(id => {
     const def = DASH_WIDGETS.find(w => w.id === id);
-    return def ? { ...def, visible: !hidden.has(id) } : null;
+    if (!def) return null;
+    const visible = !def.movable ? true : (known && known.has(id)) ? !hidden.has(id) : def.defaultOn !== false;
+    return { ...def, visible };
   }).filter(Boolean);
 }
 
@@ -83,6 +88,33 @@ function setWidgetVisible(id, on) {
   const ordered = getOrderedWidgets();
   const hidden = new Set(ordered.filter(w => !w.visible).map(w => w.id));
   if (on) hidden.delete(id); else hidden.add(id);
+  saveWidgetPrefs({ order: ordered.map(w => w.id), hidden });
+  return true;
+}
+
+// เลื่อน widget ขึ้น/ลง 1 ช่อง "ภายในหมวดเดียวกัน" จากหน้าตั้งค่า — สลับที่กับตัวที่อยู่ติดกันในหมวด (ตัวอื่นไม่ขยับ)
+// ลำดับนี้คือลำดับเดียวกับที่ลากในโหมดแก้ไขหน้าแรก (เก็บที่ order ชุดเดียวกัน)
+function moveWidgetInCategory(id, dir) {
+  const def = dwDef(id);
+  if (!def || !def.movable) return false;
+  const ordered = getOrderedWidgets();
+  const order = ordered.map(w => w.id);
+  const same = order.filter(x => dwDef(x)?.cat === def.cat);
+  const k = same.indexOf(id) + dir;
+  if (k < 0 || k >= same.length) return false;
+  const a = order.indexOf(id), b = order.indexOf(same[k]);
+  [order[a], order[b]] = [order[b], order[a]];
+  saveWidgetPrefs({ order, hidden: new Set(ordered.filter(w => !w.visible).map(w => w.id)) });
+  return true;
+}
+
+// เปิด/ปิด widget ทั้งหมวดพร้อมกัน — คงลำดับเดิมไว้
+function setCategoryVisible(catId, on) {
+  const ordered = getOrderedWidgets();
+  const targets = ordered.filter(w => w.movable && w.cat === catId);
+  if (!targets.length) return false;
+  const hidden = new Set(ordered.filter(w => !w.visible).map(w => w.id));
+  targets.forEach(w => { if (on) hidden.delete(w.id); else hidden.add(w.id); });
   saveWidgetPrefs({ order: ordered.map(w => w.id), hidden });
   return true;
 }
@@ -118,20 +150,18 @@ function dwOffHtml(w) {
   return `<section class="dw-off" data-dw="${w.id}" aria-label="${w.label} (ซ่อนอยู่)"></section>`;
 }
 
-// ปุ่ม "แก้ไขหน้าจอหลัก" — วางใต้แบนเนอร์ (เห็นทันที ไม่ต้องเลื่อนหาท้ายหน้า) · ไม่มี data-dw จึงไม่ถูกนับเป็นการ์ด
-function dwEditRowHtml() {
-  return `
-    <div class="dash-edit-row">
-      <button type="button" class="dash-edit-btn" id="dash-widget-btn" aria-label="แก้ไขหน้าจอหลัก">
+// ปุ่ม "แก้ไขหน้าจอหลัก" — อยู่ในแถบหัวของแบนเนอร์ (ข้างคำทักทาย) เห็นทันทีโดยไม่ต้องเลื่อน
+// (แบนเนอร์สูง 400–600px ถ้าวางไว้ใต้แบนเนอร์ จอมือถือต้องเลื่อนลงไปหา) · จอแคบแสดงเป็นไอคอนอย่างเดียว (ซ่อนข้อความด้วย css)
+function dwEditBtnHtml() {
+  return `<button type="button" class="dash-edit-btn" id="dash-widget-btn" aria-label="แก้ไขหน้าจอหลัก" title="แก้ไขหน้าจอหลัก">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" width="16" height="16">
           <rect x="3" y="3" width="7" height="7" rx="1.5"/>
           <rect x="14" y="3" width="7" height="7" rx="1.5"/>
           <rect x="3" y="14" width="7" height="7" rx="1.5"/>
           <rect x="14" y="14" width="7" height="7" rx="1.5"/>
         </svg>
-        แก้ไขหน้าจอหลัก
-      </button>
-    </div>`;
+        <span>แก้ไขหน้าจอหลัก</span>
+      </button>`;
 }
 
 // --------------------------------------------------------------------------
@@ -148,7 +178,7 @@ function buildDashWithWidgets(sectionCards, tt, courses, totalStudents, totalPro
 
     switch (w.id) {
       case 'hero':
-        html = buildHeroHtml(sectionCards, tt);
+        html = buildHeroHtml(sectionCards, tt).replace('</header>', () => dwEditBtnHtml() + '</header>');  // ปุ่มแก้ไขอยู่ท้ายแถบหัวแบนเนอร์
         break;
 
       case 'timetable':
@@ -220,10 +250,6 @@ function buildDashWithWidgets(sectionCards, tt, courses, totalStudents, totalPro
       </section>`);
   }
 
-  // ปุ่ม "แก้ไขหน้าจอหลัก" ต่อท้ายแบนเนอร์ (ถ้าไม่มีแบนเนอร์ → บนสุดของหน้า)
-  const heroAt = parts.findIndex(p => /data-dw="hero"/.test(p));
-  parts.splice(heroAt + 1, 0, dwEditRowHtml());
-
   return parts.join('\n');
 }
 
@@ -233,15 +259,7 @@ function buildDashWithWidgets(sectionCards, tt, courses, totalStudents, totalPro
 // --------------------------------------------------------------------------
 function dwItems(dash) { return [...dash.querySelectorAll(':scope > [data-dw]')]; }
 
-// ปุ่มแก้ไขต้องอยู่ติดใต้แบนเนอร์เสมอ แม้ผู้ใช้ลากการ์ดมาวางต่อจากแบนเนอร์
-function dwKeepEditRow(dash) {
-  const row = dash.querySelector(':scope > .dash-edit-row');
-  const hero = dash.querySelector(':scope > [data-dw="hero"]');
-  if (row && hero && hero.nextElementSibling !== row) hero.after(row);
-}
-
 function layoutDash(dash) {
-  dwKeepEditRow(dash);
   const editing = dash.classList.contains('is-editing');
   let run = [];
   const flush = () => { if (run.length % 2 === 1) run[run.length - 1].classList.add('dw-solo'); run = []; };
@@ -773,16 +791,21 @@ function initWidgetSystem() {
 
 // --------------------------------------------------------------------------
 // หน้าตั้งค่า > แท็บ Widget — เลือก widget ที่จะแสดงบนหน้าแรก แยกตามหมวด
-// สวิตช์ = บันทึกทันที (หน้าแรกอ่านค่าจาก localStorage ตอนวาด) · ลำดับ/ตำแหน่งจัดต่อได้ที่ปุ่ม "จัดเรียงบนหน้าแรก"
+// สวิตช์ = บันทึกทันที (หน้าแรกอ่านค่าจาก localStorage ตอนวาด) · ปุ่ม ↑ ↓ = เลื่อนลำดับภายในหมวด (ลำดับชุดเดียวกับที่ลากบนหน้าแรก) · ป้าย "ลำดับที่ N" = ตำแหน่งบนหน้าแรก · "เปิด/ปิดทั้งหมด" ต่อหมวด
 // สไตล์อยู่ที่ css/style.css (ส่วน "ตั้งค่า > Widget") — ห้ามเขียน CSS ในไฟล์นี้
 // --------------------------------------------------------------------------
 function settingsWidgetHtml() {
   const esc = typeof escapeHtml === 'function' ? escapeHtml : (x => String(x));
   const list = getOrderedWidgets().filter(w => w.movable);
-  const row = w => `
+  const posOf = new Map(list.filter(w => w.visible).map((w, i) => [w.id, i + 1])); // ลำดับบนหน้าแรก (ไม่นับแบนเนอร์ · นับเฉพาะที่แสดงอยู่)
+  const row = (w, k, n) => `
         <li><label class="wg-row${w.visible ? ' is-on' : ''}" for="wg-${w.id}" data-wg-row="${w.id}">
           <span class="wg-ico" aria-hidden="true">${w.icon}</span>
-          <span class="wg-text"><b>${esc(w.label)}</b><small>${esc(w.desc || '')}</small></span>
+          <span class="wg-text"><b>${esc(w.label)}<span class="wg-pos${w.visible ? '' : ' is-off'}" data-wg-pos>${w.visible ? 'ลำดับที่ ' + posOf.get(w.id) : 'ซ่อนอยู่'}</span></b><small>${esc(w.desc || '')}</small></span>
+          <span class="wg-move">
+            <button type="button" class="wg-mv" data-wg-move="${w.id}" data-dir="-1" aria-label="เลื่อน ${esc(w.label)} ขึ้น"${k === 0 ? ' disabled' : ''}>${DW_ICON.up}</button>
+            <button type="button" class="wg-mv" data-wg-move="${w.id}" data-dir="1" aria-label="เลื่อน ${esc(w.label)} ลง"${k === n - 1 ? ' disabled' : ''}>${DW_ICON.down}</button>
+          </span>
           <span class="switch"><input type="checkbox" id="wg-${w.id}" data-wg="${w.id}" role="switch" aria-label="แสดง ${esc(w.label)} บนหน้าแรก"${w.visible ? ' checked' : ''}><span class="switch-slider"></span></span>
         </label></li>`;
   const groups = DW_CATEGORIES.map(c => {
@@ -793,15 +816,19 @@ function settingsWidgetHtml() {
         <div class="wg-group-head">
           <h3 class="skin-group-title">${esc(c.label)}</h3>
           <span class="wg-count u-note-sm" data-wg-count="${c.id}"></span>
+          <span class="wg-bulk">
+            <button type="button" class="btn btn-ghost btn-sm" data-wg-all="${c.id}" data-on="1">เปิดทั้งหมด</button>
+            <button type="button" class="btn btn-ghost btn-sm" data-wg-all="${c.id}" data-on="0">ปิดทั้งหมด</button>
+          </span>
         </div>
-        <ul class="wg-list">${items.map(row).join('')}</ul>
+        <ul class="wg-list">${items.map((w, k) => row(w, k, items.length)).join('')}</ul>
       </div>`;
   }).join('');
   return `
     <div class="settings-grid">
       <div class="card card-pad set-widget">
         <h2 class="card-title">Widget หน้าแรก</h2>
-        <div class="u-note">เปิดสวิตช์ของ widget ที่ต้องการให้แสดงบนหน้าแรก ปิดเมื่อไม่อยากเห็น (แบนเนอร์ทักทายแสดงบนสุดเสมอ)</div>${groups}
+        <div class="u-note">เปิดสวิตช์ของ widget ที่ต้องการให้แสดงบนหน้าแรก ปิดเมื่อไม่อยากเห็น · ปุ่ม ↑ ↓ เลื่อนลำดับภายในหมวด (ป้าย “ลำดับที่” คือตำแหน่งบนหน้าแรก) · แบนเนอร์ทักทายแสดงบนสุดเสมอ</div>${groups}
         <div class="settings-actions">
           <button type="button" class="btn btn-ghost btn-sm" data-wg-go>จัดเรียงตำแหน่งบนหน้าแรก</button>
           <button type="button" class="btn btn-ghost btn-sm" data-wg-reset>รีเซ็ตเป็นค่าเริ่มต้น</button>
@@ -812,24 +839,63 @@ function settingsWidgetHtml() {
 
 function bindSettingsWidget(root) {
   const toast = (m, t) => { if (typeof showToast === 'function') showToast(m, t); };
-  const count = () => {
+  // ป้าย "ลำดับที่ N" + จำนวนที่แสดง + สถานะปุ่มเปิด/ปิดทั้งหมด — อัปเดตในที่เดิม (ไม่วาดใหม่ เพื่อไม่ให้โฟกัสคีย์บอร์ดหลุด)
+  const sync = () => {
+    const vis = getOrderedWidgets().filter(w => w.movable && w.visible);
+    root.querySelectorAll('[data-wg-row]').forEach(r => {
+      const i = vis.findIndex(w => w.id === r.dataset.wgRow);
+      const b = r.querySelector('[data-wg-pos]');
+      if (!b) return;
+      b.textContent = i < 0 ? 'ซ่อนอยู่' : 'ลำดับที่ ' + (i + 1);
+      b.classList.toggle('is-off', i < 0);
+    });
     DW_CATEGORIES.forEach(c => {
       const boxes = [...root.querySelectorAll(`[data-wg-cat="${c.id}"] input[data-wg]`)];
+      const on = boxes.filter(b => b.checked).length;
       const el = root.querySelector(`[data-wg-count="${c.id}"]`);
-      if (el) el.textContent = `แสดง ${boxes.filter(b => b.checked).length} จาก ${boxes.length}`;
+      if (el) el.textContent = `แสดง ${on} จาก ${boxes.length}`;
+      const allOn = root.querySelector(`[data-wg-all="${c.id}"][data-on="1"]`), allOff = root.querySelector(`[data-wg-all="${c.id}"][data-on="0"]`);
+      if (allOn) allOn.disabled = on === boxes.length;
+      if (allOff) allOff.disabled = on === 0;
     });
+  };
+  // วาดแผงใหม่ (ใช้หลังเลื่อนลำดับ/รีเซ็ต) แล้วคืนโฟกัสให้ปุ่มแรกที่ใช้ได้ในรายการ selector
+  const redraw = (...focusSels) => {
+    root.innerHTML = settingsWidgetHtml();
+    bindSettingsWidget(root);
+    for (const sel of focusSels) {
+      const el = root.querySelector(sel);
+      if (el && !el.disabled) { el.focus({ preventScroll: true }); break; }
+    }
   };
   root.querySelectorAll('input[data-wg]').forEach(box => box.addEventListener('change', () => {
     const id = box.dataset.wg, def = dwDef(id);
     if (!setWidgetVisible(id, box.checked)) { box.checked = !box.checked; return; }
     box.closest('.wg-row')?.classList.toggle('is-on', box.checked);
-    count();
+    sync();
     toast(box.checked ? `เพิ่ม “${def.label}” ไปที่หน้าแรกแล้ว` : `ซ่อน “${def.label}” จากหน้าแรกแล้ว`, box.checked ? 'success' : undefined);
+  }));
+  // ปุ่ม ↑ ↓ อยู่ในป้าย <label> → ต้อง preventDefault ไม่ให้การกดไปสลับสวิตช์
+  root.querySelectorAll('[data-wg-move]').forEach(btn => btn.addEventListener('click', ev => {
+    ev.preventDefault();
+    const id = btn.dataset.wgMove, dir = Number(btn.dataset.dir);
+    if (!moveWidgetInCategory(id, dir)) return;
+    redraw(`[data-wg-move="${id}"][data-dir="${dir}"]`, `[data-wg-move="${id}"][data-dir="${-dir}"]`);
+  }));
+  root.querySelectorAll('[data-wg-all]').forEach(btn => btn.addEventListener('click', () => {
+    const cat = btn.dataset.wgAll, on = btn.dataset.on === '1';
+    if (!setCategoryVisible(cat, on)) return;
+    root.querySelectorAll(`[data-wg-cat="${cat}"] input[data-wg]`).forEach(box => {
+      box.checked = on;
+      box.closest('.wg-row')?.classList.toggle('is-on', on);
+    });
+    sync();
+    const label = DW_CATEGORIES.find(c => c.id === cat)?.label || '';
+    toast(on ? `เปิด widget หมวด “${label}” ทั้งหมดแล้ว` : `ปิด widget หมวด “${label}” ทั้งหมดแล้ว`, on ? 'success' : undefined);
   }));
   root.querySelector('[data-wg-reset]')?.addEventListener('click', () => {
     resetWidgetPrefs();
-    root.innerHTML = settingsWidgetHtml();
-    bindSettingsWidget(root);
+    redraw();
     toast('รีเซ็ต Widget เป็นค่าเริ่มต้นแล้ว', 'success');
   });
   // ไปหน้าแรกแล้วเข้าโหมดจัดเรียงทันที (initWidgetSystem อ่าน dashEditRestore)
@@ -837,5 +903,5 @@ function bindSettingsWidget(root) {
     AppState.dashEditRestore = { y: 0 };
     navigate('dashboard');
   });
-  count();
+  sync();
 }

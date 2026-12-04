@@ -2968,7 +2968,6 @@ table.tt tr.is-today td.tt-cell { background: color-mix(in srgb, var(--hue-orang
 @media (max-width: 600px) { .ck-list li { flex-wrap: wrap; } .ck-btns { margin-left: 36px; } }
 
 /* ===== แก้ไขหน้าแรก (js/dashboard-widgets.js) — กด "แก้ไขหน้าจอหลัก" แล้วลากการ์ดบนหน้าจริง ===== */
-.dash-edit-row { display: flex; justify-content: flex-end; padding: 0 0 14px; }  /* ปุ่มแก้ไข: ใต้แบนเนอร์ ชิดขวา */
 .dash-edit-btn {
   display: inline-flex; align-items: center; gap: 7px; padding: 9px 20px; border-radius: var(--radius-pill);
   background: transparent; color: var(--ink-soft); border: 1.5px solid var(--border);
@@ -2976,8 +2975,15 @@ table.tt tr.is-today td.tt-cell { background: color-mix(in srgb, var(--hue-orang
 }
 .dash-edit-btn:hover { background: var(--hover-wash); color: var(--ink); border-color: var(--ink-soft); }
 .dash-edit-btn:active { opacity: .75; }
+/* ปุ่มแก้ไขอยู่ในแถบหัวแบนเนอร์ (ท้ายแถวถัดจากคำทักทาย · ขวามีที่เว้นให้ไอคอนอากาศอยู่แล้ว) — จอแคบเหลือแต่ไอคอน */
+.hero-top .dash-edit-btn { flex: none; margin-left: auto; padding: 8px 14px; background: color-mix(in srgb, var(--card) 72%, transparent); }
+.hero-top .dash-edit-btn:hover { background: var(--card); }
+@media (max-width: 600px) {
+  .hero-top .dash-edit-btn { width: 40px; height: 40px; padding: 0; justify-content: center; }
+  .hero-top .dash-edit-btn span { display: none; }
+}
 .dash > .dw-off { display: none; }  /* widget ที่ซ่อนอยู่: เห็นเฉพาะตอนแก้ไข */
-.dash.is-editing .dash-edit-row { display: none; }
+.dash.is-editing .dash-edit-btn { display: none; }
 .dash.is-editing > [data-dw] { position: relative; border-radius: var(--radius-m); outline: 2px dashed var(--border); outline-offset: 4px; }
 .dash.is-editing > .dw-off { display: block; min-height: 72px; margin: 0 0 var(--dash-gap, 14px); background: var(--hover-wash); }
 .dash.is-editing > [data-dw].is-dragging { opacity: .55; outline-color: var(--primary); }
@@ -3032,7 +3038,7 @@ table.tt tr.is-today td.tt-cell { background: color-mix(in srgb, var(--hue-orang
 
 /* ===== ตั้งค่า > Widget (js/dashboard-widgets.js: settingsWidgetHtml) — รายการสวิตช์แยกตามหมวด · ใช้ .switch เดิม ===== */
 .wg-group { margin-top: 18px; }
-.wg-group-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.wg-group-head { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 10px; }
 .wg-count { flex: none; color: var(--ink-soft); }
 .wg-list { list-style: none; margin: 10px 0 0; padding: 0; display: grid; gap: 8px; }
 .wg-row {
@@ -3046,7 +3052,17 @@ table.tt tr.is-today td.tt-cell { background: color-mix(in srgb, var(--hue-orang
 .wg-text b { font-size: 15px; }
 .wg-text small { color: var(--ink-soft); font-size: 13px; line-height: 1.45; }
 @media (hover: hover) { .wg-row:hover { border-color: var(--border); } .wg-row.is-on:hover { border-color: var(--primary-solid); } }
-@media (min-width: 861px) { .wg-list { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (min-width: 861px) { .dw-add .wg-list { grid-template-columns: repeat(2, minmax(0, 1fr)); } }  /* 2 คอลัมน์เฉพาะแผง "เพิ่ม widget" · หน้าตั้งค่าเป็นคอลัมน์เดียว (มีปุ่ม ↑ ↓ ลำดับต้องอ่านบนลงล่างชัดๆ) */
+.wg-bulk { display: inline-flex; gap: 6px; margin-left: auto; }
+.wg-bulk .btn:disabled { opacity: .4; cursor: default; }
+.wg-pos { display: inline-block; margin-left: 8px; padding: 1px 8px; border-radius: var(--radius-pill); background: var(--primary-tint); color: var(--primary-solid); font-size: 11.5px; font-weight: 600; vertical-align: 1px; }
+.wg-pos.is-off { background: var(--hover-wash); color: var(--ink-soft); }
+.wg-move { flex: none; display: inline-flex; gap: 4px; }
+.wg-mv { display: grid; place-items: center; width: 34px; height: 34px; padding: 0; border: 1.5px solid var(--border); border-radius: var(--radius-pill); background: var(--card); color: var(--ink-soft); cursor: pointer; transition: color .15s, border-color .15s; }
+.wg-mv:hover:not(:disabled) { color: var(--ink); border-color: var(--ink-soft); }
+.wg-mv:disabled { opacity: .3; cursor: default; }
+.wg-mv:focus-visible { outline: 2px solid var(--primary-solid); outline-offset: 2px; }
+@media (max-width: 520px) { .wg-row { gap: 8px; } .wg-mv { width: 30px; height: 30px; } .wg-pos { display: block; width: fit-content; margin: 2px 0 0; } }
 
 /* ===== วิดเจ็ตหน้าแรก: อากาศ · ภาพรวมเกรด · ความคืบหน้าเอกสาร (js/dashboard-widgets.js) ===== */
 .wxw {
