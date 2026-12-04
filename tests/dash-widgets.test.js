@@ -17,7 +17,7 @@ const w = dom.window;
 w.AppState = { user: { uid: 'u1' }, currentRoute: 'dashboard' };
 w.icon = () => '';
 w.scrollTo = () => {};  // jsdom ไม่มี scrollTo
-w.buildHeroHtml = () => '<section class="hero">hero</section>';
+w.buildHeroHtml = () => '<section class="hero"><header class="hero-top">hero</header></section>';  // ต้องมี </header> — widget ฝังปุ่มแก้ไขตรงนี้
 w.buildNotesHtml = () => '<section class="notes" id="notes">notes</section>';
 w.buildRoomsHtml = () => '<section class="rooms">rooms</section>';
 w.renderRoomCompare = () => '<section class="rc-card">rc</section>';
@@ -135,6 +135,7 @@ ok(!sroot.querySelector('#wg-hero') && /แบนเนอร์/.test(sroot.tex
 ok(boxes().every(b => b.checked && b.getAttribute('role') === 'switch' && b.getAttribute('aria-label')), 'เริ่มต้นเปิดทั้งหมด · สวิตช์มี role/aria-label');
 ok(sroot.querySelector('[data-wg-count="score"]').textContent === 'แสดง 4 จาก 4', 'ตัวนับต่อหมวด', sroot.querySelector('[data-wg-count="score"]').textContent);
 const toggle = (id, on) => { const b = sroot.querySelector('#wg-' + id); b.checked = on; b.dispatchEvent(new w.Event('change', { bubbles: true })); };
+ok(!sroot.querySelector('[data-wg-move], [data-wg-all], [data-wg-pos]'), 'หน้าตั้งค่าเลือกแสดง/ซ่อนอย่างเดียว — ไม่มีปุ่มเลื่อนลำดับ/เปิดปิดทั้งหมด/ป้ายลำดับ (จัดลำดับทำที่หน้าแรกจุดเดียว)');
 toggle('charts', false);
 ok(stored().hidden.join() === 'charts' && !sroot.querySelector('[data-wg-row="charts"]').classList.contains('is-on'), 'ปิดสวิตช์ → บันทึกซ่อน + ขอบเลือกหาย');
 ok(sroot.querySelector('[data-wg-count="score"]').textContent === 'แสดง 3 จาก 4' && w.__toasts.length === 1, 'ตัวนับอัปเดต + แจ้งผล');
@@ -151,7 +152,7 @@ ok(stored().order.join() === 'hero,timetable,notes,rooms,weather,docs,compare,gr
 sroot.querySelector('[data-wg-reset]').click();
 ok(stored() === null && boxes().every(b => b.checked), 'รีเซ็ต → ล้างค่า เปิดทั้งหมด');
 sroot.querySelector('[data-wg-go]').click();
-ok(w.__nav.join() === 'dashboard' && w.AppState.dashEditRestore, 'ปุ่ม "จัดเรียงตำแหน่งบนหน้าแรก" → ไปหน้าแรกและเข้าโหมดแก้ไข');
+ok(w.__nav.join() === 'dashboard' && w.AppState.dashEditRestore, 'ปุ่ม "จัดเรียงบนหน้าแรก" → ไปหน้าแรกและเข้าโหมดแก้ไข');
 w.AppState.dashEditRestore = null;
 const appSrc = fs.readFileSync(path.join(root, 'js', 'app.js'), 'utf8');
 ok(/\['widget', 'Widget'\]/.test(appSrc) && /settingsWidgetHtml\(\)/.test(appSrc), 'app.js มีแท็บ Widget ในหน้าตั้งค่า');
