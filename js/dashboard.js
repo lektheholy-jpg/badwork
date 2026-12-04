@@ -354,42 +354,7 @@ async function renderDashboard() {
   view.innerHTML = `
     ${buildHeroPinHtml()}
     <div class="dash">
-    ${buildHeroHtml(sectionCards, tt)}
-    <section class="card card-pad tt-widget" id="tt-widget" aria-label="ตารางสอน">
-      <div class="ttw-head">
-        <div><h2 class="card-title">ตารางสอน</h2></div>
-        <button type="button" class="btn btn-ghost btn-sm" data-ttw-go>ดูทั้งสัปดาห์</button>
-      </div>
-      <div class="ttw-days" id="ttw-days" role="group" aria-label="เลือกวัน"></div>
-      <div class="ttw-list" id="ttw-list" aria-live="polite"></div>
-    </section>
-    ${buildNotesHtml()}
-    ${buildRoomsHtml(sectionCards)}
-    ${renderRoomCompare(courses)}
-
-    <!-- หน้าในเล่ม -->
-    <section class="book-inside">
-    ${courses.length > 0 ? `
-    <div class="chart-row">
-      <div class="card chart-card">
-        <div class="chart-title">ความคืบหน้าการบันทึกคะแนนต่อวิชา</div>
-        ${renderProgressChart(courses)}
-      </div>
-      <div class="card chart-card">
-        <div class="chart-title">สัดส่วนนักเรียนต่อวิชา</div>
-        ${renderStudentDonut(courses, totalStudents)}
-      </div>
-    </div>
-    ` : ''}
-
-    ${courses.length === 0 ? `
-      <div class="card"><div class="empty-state">
-        <div class="icon">${icon('book')}</div>
-        <div>ยังไม่มีรายวิชา เริ่มจากสร้างรายวิชาแรกของคุณ (เลือกจากโครงสร้างวิชาที่ตั้งไว้ ถ้ายังไม่มีระบบจะพาไปสร้างก่อน)</div>
-        <button class="btn btn-primary u-mt-16" data-go="courses">สร้างรายวิชา</button>
-      </div></div>
-    ` : ''}
-    </section>
+    ${buildDashWithWidgets(sectionCards, tt, courses, totalStudents, totalProgressSum)}
     </div>
   `;
 
@@ -418,6 +383,7 @@ async function renderDashboard() {
   }
   view.querySelectorAll('[data-go]').forEach(el => el.addEventListener('click', () => navigate(el.dataset.go)));
   wireRoomCompare(courses);
+  initWidgetSystem();
   initWeather();
   // โน้ตและงาน: โหลด js/notes.js แบบ lazy แล้วค่อยวาด — ไม่หน่วงการแสดงหน้าแรก
   loadModule('notes').then(() => {
