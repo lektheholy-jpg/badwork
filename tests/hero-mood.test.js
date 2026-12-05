@@ -157,7 +157,7 @@ ok(dayOf(2026, 12, 31) === 'newyear' && dayOf(2027, 1, 1) === 'newyear' && dayOf
 ok(dayOf(2026, 11, 24) === 'loykrathong' && dayOf(2026, 11, 23) === '' && dayOf(2027, 11, 24) === '', 'ลอยกระทง: ผูกกับปี (วันที่ขยับ) — ปีอื่นไม่ติดมาด้วย');
 ok(dayOf(2027, 11, 13) === 'loykrathong' && dayOf(2027, 11, 14) === 'loykrathong', 'ลอยกระทง: ใส่ช่วงหลายวันได้');
 ok(dayOf(2026, 6, 11) === 'waikru' && dayOf(2027, 6, 10) === 'waikru' && dayOf(2026, 6, 12) === '', 'วันไหว้ครู: วันพฤหัสที่ 2 ของมิถุนายน (ตามตาราง)');
-ok(dayOf(2026, 12, 5) === '' && dayOf(2026, 3, 3) === '', 'วันธรรมดา → ไม่มี');
+ok(dayOf(2026, 12, 6) === '' && dayOf(2026, 3, 3) === '' && dayOf(2026, 12, 24) === '', 'วันธรรมดา → ไม่มี');
 ok(T.HERO_SPECIAL.every(r => /^(\d{4}-)?\d\d-\d\d$/.test(r[1]) && (!r[2] || /^(\d{4}-)?\d\d-\d\d$/.test(r[2])) && (r[1].length === (r[2] || r[1]).length)), 'ทุกแถวในตารางรูปแบบถูก (MM-DD หรือ YYYY-MM-DD ไม่ปนกันในแถวเดียว)');
 ok(T.HERO_SPECIAL.filter(r => r[0] === 'waikru').every(r => new Date(r[1]).getDay() === 4), 'ทุกวันไหว้ครูในตารางตรงกับวันพฤหัส');
 const sDay = T.heroState(doneCards, sched, 5, new Date(2027, 0, 1, 9));
@@ -181,12 +181,24 @@ console.log('มาร์กอัป + CSS ของตัวประกอบ
 ok(/\.hm-sun, \.hm-bag, \.hm-hat, \.hm-zz, \.hm-fan, \.hm-shades, \.hm-scarf, \.hm-day \{ display: none; \}/.test(rules), 'ตัวประกอบใหม่ซ่อนเป็นค่าตั้งต้น');
 ['[data-time="morning"] .hm-sun', '[data-time="evening"] .hm-bag', '[data-time="night"] .hm-hat', '[data-time="night"] .hm-zz', '[data-heat="hot"]:not([data-time="night"]) .hm-shades', '[data-heat="hot"][data-time="night"] .hm-fan', '[data-drink="hot"] .hm-scarf'].forEach(k => ok(rules.includes(k), `CSS: ${k}`));
 ['teacher', 'waikru', 'songkran', 'loykrathong', 'newyear'].forEach(k => ok(rules.includes(`[data-day="${k}"] .hm-day`), `CSS วันสำคัญ: ${k}`));
-ok(rules.includes('[data-day="newyear"] .hm-hat { display: none; }'), 'ปีใหม่: หมวกปาร์ตี้แทนหมวกนอน');
+ok(rules.includes('[data-day="newyear"] .hm-hat, .hero-sky[data-day="christmas"] .hm-hat { display: none; }'), 'ปีใหม่: หมวกปาร์ตี้แทนหมวกนอน');
 ok(/@keyframes hm-sun-spin/.test(anim) && /@keyframes hm-zz/.test(anim) && /@keyframes hm-fan/.test(anim), 'แอนิเมชันใหม่อยู่ใน no-preference (ลดการเคลื่อนไหว = ภาพนิ่ง Zzz ยังอยู่)');
 ok(!/\.hm-zz[^{]*\{[^}]*display: none/.test(anim), 'ลดการเคลื่อนไหว: Zzz ไม่หายไป');
 ok(/heroDraw[\s\S]*?setAttribute\('data-mood', m\.mood\)[\s\S]*?data-time[\s\S]*?data-day/.test(dash) || /\['data-time', m\.time\], \['data-day', m\.day\]/.test(dash), 'heroDraw อัปเดต data-time / data-day ทุกครั้งที่วาดใหม่');
 const minCss = fs.readFileSync(path.join(__dirname, '..', 'css/style.min.css'), 'utf8'), bundle = fs.readFileSync(path.join(__dirname, '..', 'js/core.bundle.js'), 'utf8');
 ok(minCss.includes('hm-scarf') && minCss.includes('hm-sun-spin') && bundle.includes('heroSpecialDay') && bundle.includes('data-heat'), 'style.min.css + core.bundle.js สร้างใหม่แล้ว');
+
+console.log('วันสำคัญชุดที่ 2: พ่อ · แม่ · ภาษาไทย · วิทยาศาสตร์ · เด็ก · คริสต์มาส');
+ok(dayOf(2026, 12, 5) === 'fathers' && dayOf(2027, 12, 5) === 'fathers' && dayOf(2026, 12, 4) === '', 'วันพ่อ 5 ธ.ค. ทุกปี');
+ok(dayOf(2027, 8, 12) === 'mothers' && dayOf(2027, 8, 13) === '', 'วันแม่ 12 ส.ค. ทุกปี');
+ok(dayOf(2027, 7, 29) === 'thai' && dayOf(2027, 8, 18) === 'science', 'วันภาษาไทย 29 ก.ค. · วันวิทยาศาสตร์ 18 ส.ค.');
+ok(dayOf(2026, 12, 25) === 'christmas' && dayOf(2026, 12, 26) === '', 'คริสต์มาส 25 ธ.ค.');
+ok(dayOf(2027, 1, 9) === 'children' && dayOf(2027, 1, 16) === 'teacher' && dayOf(2027, 1, 10) === '', 'วันเด็ก = เสาร์ที่ 2 ของ ม.ค. (ไม่ปนกับวันครู 16 ม.ค.)');
+ok(T.HERO_SPECIAL.filter(r => r[0] === 'children').every(r => { const d = new Date(r[1]); return d.getDay() === 6 && d.getDate() >= 8 && d.getDate() <= 14; }) && T.HERO_SPECIAL.filter(r => r[0] === 'children').length >= 5, 'ทุกวันเด็กในตารางเป็นวันเสาร์ที่ 2 ของมกราคม (ครอบคลุม ≥ 5 ปี)');
+['fathers', 'mothers', 'thai', 'science', 'children', 'christmas'].forEach(k => ok(rules.includes(`[data-day="${k}"] .hm-day`), `CSS วันสำคัญ: ${k}`));
+ok(rules.includes('.hero-sky[data-day="christmas"] .hm-hat { display: none; }'), 'คริสต์มาส: หมวกซานต้าแทนหมวกนอน');
+ok(/@keyframes hm-balloon/.test(anim) && /@keyframes hm-bubble/.test(anim), 'ลูกโป่ง/ฟองขวดทดลองเคลื่อนไหวเฉพาะโหมดไม่ลดการเคลื่อนไหว');
+ok(/content: "\\0E01"/.test(rules), 'ตัวอักษร "ก" ใช้ escape (ไม่พึ่ง charset ของไฟล์ CSS)');
 
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

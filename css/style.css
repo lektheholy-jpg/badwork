@@ -2174,7 +2174,7 @@ button.brand:hover .mark { transform: rotate(-6deg) scale(1.04); }
 .hero-sky[data-time="night"] .hm-hat { --ol: max(1.5px, calc(var(--hm-line) * .8)); display: block; position: absolute; z-index: 3; left: 25%; top: -3%; width: 50%; aspect-ratio: 1 / .66; transform: rotate(-5deg); filter: drop-shadow(var(--ol) 0 0 var(--mascot-line)) drop-shadow(calc(var(--ol) * -1) 0 0 var(--mascot-line)) drop-shadow(0 var(--ol) 0 var(--mascot-line)) drop-shadow(0 calc(var(--ol) * -1) 0 var(--mascot-line)); }
 .hm-hat i { content: ""; position: absolute; inset: 0; background: repeating-linear-gradient(to right, var(--viz-indigo) 0 22%, color-mix(in srgb, var(--viz-indigo) 70%, var(--hm-paper)) 22% 30%); clip-path: polygon(0 100%, 4% 62%, 26% 26%, 58% 10%, 86% 24%, 100% 100%); }
 .hm-hat b { content: ""; position: absolute; right: -3%; top: 8%; width: 22%; aspect-ratio: 1; border-radius: 50%; background: var(--hm-paper); }
-.hero-sky[data-day="newyear"] .hm-hat { display: none; }
+.hero-sky[data-day="newyear"] .hm-hat, .hero-sky[data-day="christmas"] .hm-hat { display: none; }
 .hero-sky[data-time="night"] .hm-zz { display: block; position: absolute; z-index: 3; right: -16%; top: -22%; width: 34%; height: 34%; font-size: calc(var(--mascot-size) * .13); font-weight: 700; line-height: 1; color: var(--hm-paper); -webkit-text-stroke: calc(var(--hm-line) * .6) var(--mascot-line); paint-order: stroke fill; pointer-events: none; }
 .hm-zz i { position: absolute; font-style: normal; }
 .hm-zz i:nth-child(1) { left: 0; top: 66%; font-size: .8em; }
@@ -2209,6 +2209,30 @@ button.brand:hover .mark { transform: rotate(-6deg) scale(1.04); }
 .hero-sky[data-day="newyear"] .hm-day::before { content: ""; position: absolute; inset: 0; background: repeating-linear-gradient(-58deg, var(--viz-pink) 0 14%, var(--viz-amber) 14% 28%); clip-path: polygon(50% 0, 100% 100%, 0 100%); }
 .hero-sky[data-day="newyear"] .hm-day::after { content: ""; position: absolute; left: 50%; top: -8%; width: 24%; aspect-ratio: 1; margin-left: -12%; border-radius: 50%; background: var(--viz-sky); }
 
+/* วันพ่อ 5 ธ.ค.: ดอกพุทธรักษา (เหลือง) */
+.hero-sky[data-day="fathers"] .hm-day { right: -15%; top: 30%; width: 9%; aspect-ratio: 1 / 3.2; border-radius: 50% 50% 22% 22%; background: linear-gradient(to bottom, var(--viz-amber) 0 60%, var(--viz-green) 60% 100%); }
+.hero-sky[data-day="fathers"] .hm-day::before { content: ""; position: absolute; left: -70%; bottom: 36%; width: 100%; height: 62%; border-radius: 50% 50% 30% 30%; background: var(--viz-amber); transform: rotate(-38deg); transform-origin: 50% 100%; }
+.hero-sky[data-day="fathers"] .hm-day::after { content: ""; position: absolute; right: -70%; bottom: 36%; width: 100%; height: 62%; border-radius: 50% 50% 30% 30%; background: var(--viz-amber); transform: rotate(38deg); transform-origin: 50% 100%; }
+/* วันแม่ 12 ส.ค.: ดอกมะลิ (ขาว) */
+.hero-sky[data-day="mothers"] .hm-day { right: -19%; top: 28%; width: 19%; aspect-ratio: 1; border-radius: 30%; background: var(--hm-paper); }
+.hero-sky[data-day="mothers"] .hm-day::before { content: ""; position: absolute; inset: 0; border-radius: 30%; background: var(--hm-paper); transform: rotate(45deg); }
+.hero-sky[data-day="mothers"] .hm-day::after { content: ""; position: absolute; inset: 34%; border-radius: 50%; background: var(--viz-green); }
+/* วันภาษาไทย 29 ก.ค.: สมุดโน้ตมี "ก" */
+.hero-sky[data-day="thai"] .hm-day { right: -22%; top: 32%; width: 20%; aspect-ratio: 1 / 1.2; border-radius: 6% 12% 12% 6%; background: var(--hm-paper); }
+.hero-sky[data-day="thai"] .hm-day::before { position: absolute; inset: 0; display: grid; place-items: center; content: "\0E01"; font-size: calc(var(--mascot-size) * .15); font-weight: 700; line-height: 1; color: var(--viz-red); padding-left: 14%; }
+.hero-sky[data-day="thai"] .hm-day::after { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 18%; border-radius: 6% 0 0 6%; background: var(--viz-red); }
+/* วันวิทยาศาสตร์ 18 ส.ค.: ขวดทดลอง + ฟอง */
+.hero-sky[data-day="science"] .hm-day { right: -20%; top: 34%; width: 18%; aspect-ratio: 1 / 1.25; }
+.hero-sky[data-day="science"] .hm-day::before { content: ""; position: absolute; inset: 0; background: linear-gradient(to bottom, var(--hm-paper) 0 56%, var(--viz-green) 56% 100%); clip-path: polygon(34% 0, 66% 0, 66% 38%, 100% 100%, 0 100%, 34% 38%); }
+.hero-sky[data-day="science"] .hm-day::after { content: ""; position: absolute; left: 54%; top: -22%; width: 24%; aspect-ratio: 1; border-radius: 50%; background: var(--viz-sky); }
+/* วันเด็ก (เสาร์ที่ 2 ของ ม.ค.): ลูกโป่ง 2 ลูก */
+.hero-sky[data-day="children"] .hm-day { right: -20%; top: 22%; width: 15%; aspect-ratio: .82; border-radius: 50% 50% 50% 50% / 44% 44% 56% 56%; background: var(--viz-pink); }
+.hero-sky[data-day="children"] .hm-day::before { content: ""; position: absolute; left: 70%; top: -24%; width: 100%; height: 100%; border-radius: 50% 50% 50% 50% / 44% 44% 56% 56%; background: var(--viz-sky); }
+.hero-sky[data-day="children"] .hm-day::after { content: ""; position: absolute; left: 36%; top: 92%; width: 28%; height: 16%; background: var(--viz-pink); clip-path: polygon(50% 0, 100% 100%, 0 100%); }
+/* คริสต์มาส 25 ธ.ค.: หมวกซานต้า (แทนหมวกนอน) */
+.hero-sky[data-day="christmas"] .hm-day { left: 26%; top: -8%; width: 46%; aspect-ratio: 1 / .7; transform: rotate(-5deg); background: linear-gradient(to top, var(--hm-paper) 0 22%, transparent 22%); border-radius: 0 0 10% 10%; }
+.hero-sky[data-day="christmas"] .hm-day::before { content: ""; position: absolute; inset: 0 0 18% 0; background: var(--viz-red); clip-path: polygon(0 100%, 4% 62%, 26% 26%, 58% 10%, 86% 24%, 100% 100%); }
+.hero-sky[data-day="christmas"] .hm-day::after { content: ""; position: absolute; right: -4%; top: 6%; width: 22%; aspect-ratio: 1; border-radius: 50%; background: var(--hm-paper); }
 @media (prefers-reduced-motion: no-preference) {
   /* แตะมาสคอตแล้วเด้งยืด-บีบแบบเดียวกับการ์ดเลือกธีมสีพระ (skin-hop) — เพิ่ม/ลบ .is-picked ด้วย JS (js/dashboard.js) · ต้องใส่ translateX(-50%) ทุกเฟรม เพราะกล่องนี้จัดกึ่งกลางด้วย transform */
   @keyframes hero-hop { 0% { transform: translateX(-50%) scale(1, 1); } 35% { transform: translateX(-50%) scale(1.12, .86); } 70% { transform: translateX(-50%) scale(.96, 1.06); } 100% { transform: translateX(-50%) scale(1, 1); } }
@@ -2260,6 +2284,10 @@ button.brand:hover .mark { transform: rotate(-6deg) scale(1.04); }
   @keyframes hm-boat { 0%, 100% { transform: translateY(0) rotate(-2deg); } 50% { transform: translateY(-5%) rotate(2deg); } }
   .hero-sky[data-day="teacher"] .hm-day::before { animation: hm-flower 9s linear infinite; }
   @keyframes hm-flower { to { transform: rotate(405deg); } }
+  .hero-sky[data-day="children"] .hm-day { animation: hm-balloon 3.4s ease-in-out infinite; }
+  @keyframes hm-balloon { 0%, 100% { transform: translateY(0) rotate(-4deg); } 50% { transform: translateY(-6%) rotate(4deg); } }
+  .hero-sky[data-day="science"] .hm-day::after { animation: hm-bubble 2.6s ease-in infinite; }
+  @keyframes hm-bubble { 0% { transform: translateY(60%) scale(.5); opacity: 0; } 30% { opacity: 1; } 100% { transform: translateY(-80%) scale(1); opacity: 0; } }
 }
 @media (max-width: 640px) {
   .hero-top { min-height: 72px; padding: 12px 66px 12px 70px; }
