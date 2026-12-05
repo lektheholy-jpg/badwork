@@ -2233,6 +2233,15 @@ button.brand:hover .mark { transform: rotate(-6deg) scale(1.04); }
 .hero-sky[data-day="christmas"] .hm-day { left: 26%; top: -8%; width: 46%; aspect-ratio: 1 / .7; transform: rotate(-5deg); background: linear-gradient(to top, var(--hm-paper) 0 22%, transparent 22%); border-radius: 0 0 10% 10%; }
 .hero-sky[data-day="christmas"] .hm-day::before { content: ""; position: absolute; inset: 0 0 18% 0; background: var(--viz-red); clip-path: polygon(0 100%, 4% 62%, 26% 26%, 58% 10%, 86% 24%, 100% 100%); }
 .hero-sky[data-day="christmas"] .hm-day::after { content: ""; position: absolute; right: -4%; top: 6%; width: 22%; aspect-ratio: 1; border-radius: 50%; background: var(--hm-paper); }
+/* โหมดพัก: แก้วชานมเย็น/ถ้วยชาร้อนอยู่ขวาล่างของมาสคอต → ของวันสำคัญที่อยู่ฝั่งขวาย้ายมาฝั่งซ้ายแทน ไม่ให้ซ้อนทับกัน (หมวกปีใหม่/คริสต์มาสอยู่บนหัว ไม่ชนจึงไม่ย้าย) */
+.hero-sky[data-mood="rest"][data-day="teacher"] .hm-day { right: auto; left: -18%; }
+.hero-sky[data-mood="rest"][data-day="waikru"] .hm-day, .hero-sky[data-mood="rest"][data-day="songkran"] .hm-day { right: auto; left: -25%; }
+.hero-sky[data-mood="rest"][data-day="loykrathong"] .hm-day { right: auto; left: -27%; }
+.hero-sky[data-mood="rest"][data-day="fathers"] .hm-day { right: auto; left: -15%; }
+.hero-sky[data-mood="rest"][data-day="mothers"] .hm-day { right: auto; left: -19%; }
+.hero-sky[data-mood="rest"][data-day="thai"] .hm-day { right: auto; left: -22%; }
+.hero-sky[data-mood="rest"][data-day="science"] .hm-day { right: auto; left: -20%; }
+.hero-sky[data-mood="rest"][data-day="children"] .hm-day { right: auto; left: -32%; }
 @media (prefers-reduced-motion: no-preference) {
   /* แตะมาสคอตแล้วเด้งยืด-บีบแบบเดียวกับการ์ดเลือกธีมสีพระ (skin-hop) — เพิ่ม/ลบ .is-picked ด้วย JS (js/dashboard.js) · ต้องใส่ translateX(-50%) ทุกเฟรม เพราะกล่องนี้จัดกึ่งกลางด้วย transform */
   @keyframes hero-hop { 0% { transform: translateX(-50%) scale(1, 1); } 35% { transform: translateX(-50%) scale(1.12, .86); } 70% { transform: translateX(-50%) scale(.96, 1.06); } 100% { transform: translateX(-50%) scale(1, 1); } }
