@@ -180,9 +180,9 @@ ok(!('data-heat' in sk2.a), 'อากาศคลาย → เอา data-heat
 ok(/loadWeather\(\)\.then\(w => \{\s*heroWx = heroWxFrom\(w\)/.test(dash) && !/open-meteo/.test(cut(dash, 'const HERO_COOL_C', 'function buildHeroHtml')), 'ใช้ loadWeather ตัวเดิม ไม่ยิง API เพิ่ม');
 
 console.log('มาร์กอัป + CSS ของตัวประกอบใหม่');
-['hm-sun', 'hm-bag', 'hm-hat', 'hm-zz', 'hm-fan', 'hm-shades', 'hm-scarf', 'hm-day'].forEach(k => ok(dash.includes(`class="${k}"`), `มาร์กอัปมี ${k}`));
-ok(/\.hm-sun, \.hm-bag, \.hm-hat, \.hm-zz, \.hm-fan, \.hm-shades, \.hm-scarf, \.hm-day \{ display: none; \}/.test(rules), 'ตัวประกอบใหม่ซ่อนเป็นค่าตั้งต้น');
-['[data-time="morning"] .hm-sun', '[data-time="evening"] .hm-bag', '[data-time="night"] .hm-hat', '[data-time="night"] .hm-zz', '[data-heat="hot"]:not([data-time="night"]) .hm-shades', '[data-heat="hot"][data-time="night"] .hm-fan', '[data-drink="hot"] .hm-scarf'].forEach(k => ok(rules.includes(k), `CSS: ${k}`));
+['hm-sun', 'hm-hat', 'hm-zz', 'hm-fan', 'hm-shades', 'hm-scarf', 'hm-day'].forEach(k => ok(dash.includes(`class="${k}"`), `มาร์กอัปมี ${k}`));
+ok(/\.hm-sun, \.hm-hat, \.hm-zz, \.hm-fan, \.hm-shades, \.hm-scarf, \.hm-day \{ display: none; \}/.test(rules), 'ตัวประกอบใหม่ซ่อนเป็นค่าตั้งต้น');
+['[data-time="morning"] .hm-sun', '[data-time="night"] .hm-hat', '[data-time="night"] .hm-zz', '[data-heat="hot"]:not([data-time="night"]) .hm-shades', '[data-heat="hot"][data-time="night"] .hm-fan', '[data-drink="hot"] .hm-scarf'].forEach(k => ok(rules.includes(k), `CSS: ${k}`));
 ['teacher', 'waikru', 'songkran', 'loykrathong', 'newyear'].forEach(k => ok(rules.includes(`[data-day="${k}"] .hm-day`), `CSS วันสำคัญ: ${k}`));
 ok(rules.includes('[data-day="newyear"] .hm-hat, .hero-sky[data-day="christmas"] .hm-hat { display: none; }'), 'ปีใหม่: หมวกปาร์ตี้แทนหมวกนอน');
 ok(/@keyframes hm-sun-spin/.test(anim) && /@keyframes hm-zz/.test(anim) && /@keyframes hm-fan/.test(anim), 'แอนิเมชันใหม่อยู่ใน no-preference (ลดการเคลื่อนไหว = ภาพนิ่ง Zzz ยังอยู่)');
@@ -238,7 +238,11 @@ console.log('ตัวประกอบไม่ขัดกัน (หลั�
   const pos = s => rules.indexOf(s);
   const after = (over, base) => pos(over) > -1 && pos(base) > -1 && pos(over) > pos(base);
   ok(after('.hero-sky[data-mood="rest"][data-time="night"] .hm-glass', '.hero-sky[data-mood="rest"]:not([data-drink="hot"]) .hm-glass') && after('.hero-sky[data-mood="rest"][data-time="night"] .hm-cup', '[data-drink="hot"] .hm-cup { display: block'), 'ดึก: หมวกนอน/Zzz อยู่ → ไม่มีแก้วชานมเย็น/ถ้วยชาร้อนพร้อมกัน (กฎซ่อนอยู่หลังกฎโชว์)');
-  ok(after('.hero-sky[data-mood="rest"][data-time="evening"] .hm-bag', '.hero-sky[data-time="evening"] .hm-bag { display: block'), 'วันไม่มีคาบช่วงเย็น: ไม่สะพายกระเป๋า');
+  ok(!dash.includes('hm-bag') && !rules.includes('hm-bag'), 'ไม่มีกระเป๋าตอนเลิกเรียนแล้ว (ทั้งมาร์กอัปและ CSS)');
+  const propLines = rules.split('\n').filter(l => /\.hm-(hat|umb|shades|fan|scarf)\b|\.hm-day/.test(l));
+  ok(propLines.length > 8 && !propLines.some(l => /clip-path:\s*polygon/.test(l)), 'ของประกอบ (หมวก ร่ม แว่น พัด ผ้าพันคอ หมวกวันสำคัญ) ไม่ตัดมุมด้วย clip-path: polygon');
+  ok(['hm-umb', 'hm-hat', 'hm-shades', 'hm-fan', 'hm-scarf'].every(k => dash.includes(`<span class="${k}"><svg`)), 'ร่ม · หมวกนอน · แว่น · พัด · ผ้าพันคอ วาดเป็น SVG เส้นมน');
+  ok(/stroke-linejoin: round/.test(rules) && /stroke-linecap: round/.test(rules) && /vector-effect: non-scaling-stroke/.test(rules), 'SVG ของประกอบ: ข้อต่อ+ปลายเส้นมน · ความหนาเส้นเท่าเส้นรอบตัวพระ (--hm-line)');
   ok(after('.hero-sky[data-wx="rain"][data-time="morning"] .hm-sun', '.hero-sky[data-time="morning"] .hm-sun {') && after('.hero-sky[data-wx="rain"][data-heat="hot"] .hm-shades', '.hero-sky[data-heat="hot"]:not([data-time="night"]) .hm-shades {'), 'ฝนตก: ไม่มีแสงแดดเช้า · ไม่ใส่แว่นกันแดดคู่ร่ม');
 }
 
