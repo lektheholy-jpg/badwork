@@ -2163,6 +2163,52 @@ button.brand:hover .mark { transform: rotate(-6deg) scale(1.04); }
 .hm-umb::after { content: ""; position: absolute; left: 50%; top: calc(100% + var(--hm-line) * .6); width: var(--hm-line); height: 62%; margin-left: calc(var(--hm-line) * -.5); background: var(--mascot-line); border-radius: 0 0 2px 2px; }
 .hero-sky[data-wx="rain"] .hero-say { z-index: 4; }
 
+/* ช่วงเวลา · อากาศร้อน/หนาว · วันสำคัญ — .hero-sky[data-time="morning|evening|night"] · [data-heat="hot"] · [data-drink="hot"] (ผ้าพันคอ) · [data-day="…"] (js/dashboard.js heroTimeSlot / heroSpecialDay / heroWxApply)
+   ตำแหน่งอ้างอิงจากรูป: ตาอยู่ ≈ 62% จากบน · หัวเริ่ม ≈ 14% · คาง ≈ 86% · ใช้ได้กับทุกแบบ · ของชิ้นเล็กที่ประกอบหลายส่วน (หมวก/ของวันสำคัญ/พัด) ใช้เส้นขอบนอกด้วย drop-shadow เหมือนรูปมาสคอต */
+.hm-sun, .hm-bag, .hm-hat, .hm-zz, .hm-fan, .hm-shades, .hm-scarf, .hm-day { display: none; }
+.hero-sky[data-time="morning"] .hm-sun { --ol: max(1.5px, calc(var(--hm-line) * .8)); display: block; position: absolute; z-index: 0; right: -22%; top: -10%; width: 22%; aspect-ratio: 1; border: var(--hm-line) solid var(--mascot-line); border-radius: 50%; background: var(--viz-amber); }
+.hm-sun::before { content: ""; position: absolute; z-index: -1; inset: -46%; border-radius: 50%; background: repeating-conic-gradient(var(--viz-amber) 0 9deg, transparent 9deg 30deg); -webkit-mask: radial-gradient(circle closest-side, transparent 0 62%, black 64% 100%); mask: radial-gradient(circle closest-side, transparent 0 62%, black 64% 100%); }
+.hero-sky[data-time="evening"] .hm-bag { display: block; position: absolute; z-index: 2; left: -17%; bottom: max(3%, calc(var(--mascot-bottom) * -1 + 4px)); width: 24%; aspect-ratio: 1 / 1.1; border: var(--hm-line) solid var(--mascot-line); border-radius: 24% 24% 16% 16%; background: var(--viz-teal); }
+.hm-bag::before { content: ""; position: absolute; left: -2%; right: -2%; top: -2%; height: 46%; border: calc(var(--hm-line) * .7) solid var(--mascot-line); border-radius: 30% 30% 46% 46%; background: color-mix(in srgb, var(--viz-teal) 62%, var(--mascot-line)); }
+.hm-bag::after { content: ""; position: absolute; left: 50%; top: 34%; width: 24%; aspect-ratio: 1; margin-left: -12%; border: calc(var(--hm-line) * .6) solid var(--mascot-line); border-radius: 3px; background: var(--viz-amber); }
+.hero-sky[data-time="night"] .hm-hat { --ol: max(1.5px, calc(var(--hm-line) * .8)); display: block; position: absolute; z-index: 3; left: 25%; top: -3%; width: 50%; aspect-ratio: 1 / .66; transform: rotate(-5deg); filter: drop-shadow(var(--ol) 0 0 var(--mascot-line)) drop-shadow(calc(var(--ol) * -1) 0 0 var(--mascot-line)) drop-shadow(0 var(--ol) 0 var(--mascot-line)) drop-shadow(0 calc(var(--ol) * -1) 0 var(--mascot-line)); }
+.hm-hat i { content: ""; position: absolute; inset: 0; background: repeating-linear-gradient(to right, var(--viz-indigo) 0 22%, color-mix(in srgb, var(--viz-indigo) 70%, var(--hm-paper)) 22% 30%); clip-path: polygon(0 100%, 4% 62%, 26% 26%, 58% 10%, 86% 24%, 100% 100%); }
+.hm-hat b { content: ""; position: absolute; right: -3%; top: 8%; width: 22%; aspect-ratio: 1; border-radius: 50%; background: var(--hm-paper); }
+.hero-sky[data-day="newyear"] .hm-hat { display: none; }
+.hero-sky[data-time="night"] .hm-zz { display: block; position: absolute; z-index: 3; right: -16%; top: -22%; width: 34%; height: 34%; font-size: calc(var(--mascot-size) * .13); font-weight: 700; line-height: 1; color: var(--hm-paper); -webkit-text-stroke: calc(var(--hm-line) * .6) var(--mascot-line); paint-order: stroke fill; pointer-events: none; }
+.hm-zz i { position: absolute; font-style: normal; }
+.hm-zz i:nth-child(1) { left: 0; top: 66%; font-size: .8em; }
+.hm-zz i:nth-child(2) { left: 36%; top: 34%; font-size: 1em; }
+.hm-zz i:nth-child(3) { left: 70%; top: 0; font-size: 1.3em; }
+.hero-sky[data-heat="hot"]:not([data-time="night"]) .hm-shades { display: block; position: absolute; z-index: 2; left: 30%; top: 54%; width: 42%; height: 12%; border-top: calc(var(--hm-line) * 1.1) solid var(--mascot-line); }
+.hm-shades::before { content: ""; position: absolute; top: 0; width: 42%; height: 100%; border: calc(var(--hm-line) * .7) solid var(--mascot-line); border-radius: 12% 12% 56% 56%; background: linear-gradient(120deg, transparent 0 14%, color-mix(in srgb, var(--hm-paper) 60%, transparent) 14% 24%, transparent 24% 32%, color-mix(in srgb, var(--hm-paper) 40%, transparent) 32% 38%, transparent 38%), var(--mascot-line); left: 0; }
+.hm-shades::after { content: ""; position: absolute; top: 0; width: 42%; height: 100%; border: calc(var(--hm-line) * .7) solid var(--mascot-line); border-radius: 12% 12% 56% 56%; background: linear-gradient(120deg, transparent 0 14%, color-mix(in srgb, var(--hm-paper) 60%, transparent) 14% 24%, transparent 24% 32%, color-mix(in srgb, var(--hm-paper) 40%, transparent) 32% 38%, transparent 38%), var(--mascot-line); right: 0; }
+.hero-sky[data-heat="hot"][data-time="night"] .hm-fan { display: block; position: absolute; z-index: 2; left: -26%; bottom: 24%; width: 32%; aspect-ratio: 1 / .86; border: var(--hm-line) solid var(--mascot-line); border-radius: 50% 50% 14% 14% / 80% 80% 14% 14%; background: repeating-conic-gradient(from -45deg at 50% 100%, var(--viz-green) 0 18deg, var(--hm-paper) 18deg 36deg); transform-origin: 50% 150%; }
+.hm-fan::after { content: ""; position: absolute; left: 50%; top: 100%; width: 18%; height: 40%; margin-left: -9%; border: calc(var(--hm-line) * .6) solid var(--mascot-line); border-radius: 0 0 3px 3px; background: var(--viz-amber); }
+.hero-sky[data-drink="hot"] .hm-scarf { display: block; position: absolute; z-index: 2; left: 25%; bottom: 7%; width: 50%; height: 13%; border: var(--hm-line) solid var(--mascot-line); border-radius: 40% 40% 50% 50% / 30% 30% 70% 70%; background: repeating-linear-gradient(to right, var(--viz-red) 0 16%, var(--hm-paper) 16% 24%); }
+.hm-scarf::after { content: ""; position: absolute; right: 6%; top: 62%; width: 22%; height: 135%; border: var(--hm-line) solid var(--mascot-line); border-radius: 2px 2px 40% 40%; background: repeating-linear-gradient(to bottom, var(--viz-red) 0 22%, var(--hm-paper) 22% 34%); transform: rotate(-7deg); }
+.hero-sky[data-day] .hm-day { --ol: max(1.5px, calc(var(--hm-line) * .8)); display: block; position: absolute; z-index: 3; filter: drop-shadow(var(--ol) 0 0 var(--mascot-line)) drop-shadow(calc(var(--ol) * -1) 0 0 var(--mascot-line)) drop-shadow(0 var(--ol) 0 var(--mascot-line)) drop-shadow(0 calc(var(--ol) * -1) 0 var(--mascot-line)); }
+/* วันครู 16 ม.ค.: ดอกไม้ */
+.hero-sky[data-day="teacher"] .hm-day { right: -18%; top: 28%; width: 17%; aspect-ratio: 1; border-radius: 24%; background: var(--viz-pink); }
+.hero-sky[data-day="teacher"] .hm-day::before { content: ""; position: absolute; inset: 0; border-radius: 24%; background: var(--viz-pink); transform: rotate(45deg); }
+.hero-sky[data-day="teacher"] .hm-day::after { content: ""; position: absolute; inset: 27%; border-radius: 50%; background: var(--viz-amber); }
+/* วันไหว้ครู: พานดอกไม้ธูปเทียน (หญ้าแพรก + ดอกไม้) */
+.hero-sky[data-day="waikru"] .hm-day { right: -25%; top: 40%; width: 30%; aspect-ratio: 2 / 1; border-radius: 0 0 100% 100% / 0 0 130% 130%; background: var(--viz-orange); }
+.hero-sky[data-day="waikru"] .hm-day::before { content: ""; position: absolute; left: 14%; bottom: 92%; width: 52%; height: 90%; background: var(--viz-green); clip-path: polygon(0 100%, 12% 34%, 30% 100%, 48% 0, 64% 100%, 82% 42%, 100% 100%); }
+.hero-sky[data-day="waikru"] .hm-day::after { content: ""; position: absolute; right: 12%; bottom: 80%; width: 26%; aspect-ratio: 1; border-radius: 50%; background: var(--viz-pink); }
+/* สงกรานต์ 13-15 เม.ย.: ขันน้ำ + หยดน้ำสาด */
+.hero-sky[data-day="songkran"] .hm-day { right: -25%; top: 40%; width: 30%; aspect-ratio: 2 / 1; border-radius: 0 0 100% 100% / 0 0 130% 130%; background: linear-gradient(to bottom, var(--viz-sky) 0 26%, var(--hm-paper) 26% 100%); }
+.hero-sky[data-day="songkran"] .hm-day::before { content: ""; position: absolute; left: 18%; bottom: 96%; width: 24%; aspect-ratio: 1; border-radius: 0 50% 50% 50%; background: var(--viz-sky); transform: rotate(45deg); }
+.hero-sky[data-day="songkran"] .hm-day::after { content: ""; position: absolute; left: 60%; bottom: 112%; width: 15%; aspect-ratio: 1; border-radius: 0 50% 50% 50%; background: var(--viz-sky); transform: rotate(45deg); }
+/* ลอยกระทง: กระทงใบตอง + ดอกบัว + เทียน */
+.hero-sky[data-day="loykrathong"] .hm-day { right: -27%; top: 44%; width: 33%; aspect-ratio: 2.6 / 1; border-radius: 0 0 50% 50% / 0 0 100% 100%; background: var(--viz-green); }
+.hero-sky[data-day="loykrathong"] .hm-day::before { content: ""; position: absolute; left: 14%; bottom: 82%; width: 72%; aspect-ratio: 2.2 / 1; border-radius: 50% 50% 0 0 / 100% 100% 0 0; background: var(--viz-pink); }
+.hero-sky[data-day="loykrathong"] .hm-day::after { content: ""; position: absolute; left: 45%; bottom: 70%; width: 10%; height: 170%; border-radius: 2px; background: linear-gradient(to bottom, var(--viz-amber) 0 30%, var(--hm-paper) 30% 100%); }
+/* ปีใหม่ 31 ธ.ค.–2 ม.ค.: หมวกปาร์ตี้ (แทนหมวกนอน) */
+.hero-sky[data-day="newyear"] .hm-day { left: 33%; top: -14%; width: 30%; aspect-ratio: 1 / 1.1; transform: rotate(9deg); }
+.hero-sky[data-day="newyear"] .hm-day::before { content: ""; position: absolute; inset: 0; background: repeating-linear-gradient(-58deg, var(--viz-pink) 0 14%, var(--viz-amber) 14% 28%); clip-path: polygon(50% 0, 100% 100%, 0 100%); }
+.hero-sky[data-day="newyear"] .hm-day::after { content: ""; position: absolute; left: 50%; top: -8%; width: 24%; aspect-ratio: 1; margin-left: -12%; border-radius: 50%; background: var(--viz-sky); }
+
 @media (prefers-reduced-motion: no-preference) {
   /* แตะมาสคอตแล้วเด้งยืด-บีบแบบเดียวกับการ์ดเลือกธีมสีพระ (skin-hop) — เพิ่ม/ลบ .is-picked ด้วย JS (js/dashboard.js) · ต้องใส่ translateX(-50%) ทุกเฟรม เพราะกล่องนี้จัดกึ่งกลางด้วย transform */
   @keyframes hero-hop { 0% { transform: translateX(-50%) scale(1, 1); } 35% { transform: translateX(-50%) scale(1.12, .86); } 70% { transform: translateX(-50%) scale(.96, 1.06); } 100% { transform: translateX(-50%) scale(1, 1); } }
@@ -2202,6 +2248,18 @@ button.brand:hover .mark { transform: rotate(-6deg) scale(1.04); }
     75% { opacity: 1; }
     100% { transform: translate(var(--sx, 20px), 440px) rotate(540deg); opacity: 0; }
   }
+  .hero-sky[data-time="morning"] .hm-sun::before { animation: hm-sun-spin 28s linear infinite; }
+  @keyframes hm-sun-spin { to { transform: rotate(360deg); } }
+  .hero-sky[data-time="night"] .hm-zz i { animation: hm-zz 3.6s ease-in-out infinite; }
+  .hero-sky[data-time="night"] .hm-zz i:nth-child(2) { animation-delay: -1.2s; }
+  .hero-sky[data-time="night"] .hm-zz i:nth-child(3) { animation-delay: -2.4s; }
+  @keyframes hm-zz { 0%, 100% { transform: translate(0, 0); opacity: .45; } 50% { transform: translate(14%, -22%); opacity: 1; } }
+  .hero-sky[data-heat="hot"][data-time="night"] .hm-fan { animation: hm-fan 1.1s ease-in-out infinite; }
+  @keyframes hm-fan { 0%, 100% { transform: rotate(-14deg); } 50% { transform: rotate(14deg); } }
+  .hero-sky[data-day="loykrathong"] .hm-day { animation: hm-boat 4.4s ease-in-out infinite; }
+  @keyframes hm-boat { 0%, 100% { transform: translateY(0) rotate(-2deg); } 50% { transform: translateY(-5%) rotate(2deg); } }
+  .hero-sky[data-day="teacher"] .hm-day::before { animation: hm-flower 9s linear infinite; }
+  @keyframes hm-flower { to { transform: rotate(405deg); } }
 }
 @media (max-width: 640px) {
   .hero-top { min-height: 72px; padding: 12px 66px 12px 70px; }

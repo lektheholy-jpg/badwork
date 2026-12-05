@@ -17,7 +17,7 @@ function ttLayoutDay(entries, day) {
   entries.filter(e => e.day === day).sort((a, b) => a.period - b.period).forEach(e => starts.set(e.period, e));
   return starts;
 }
-this.__t = { heroState, heroMood, heroMascotGroup, HERO_TIPS, HERO_LUNCH };`, ctx);
+this.__t = { heroState, heroMood, heroMascotGroup, heroTimeSlot, heroSpecialDay, HERO_SPECIAL, HERO_TIPS, HERO_LUNCH };`, ctx);
 const T = ctx.__t;
 
 const card = (id, state, progress = 50) => ({ courseId: 'c' + id, sectionId: 's' + id, courseName: 'วิชา', level: 'ม.2', room: String(id), studentCount: 30, progress, state });
@@ -110,7 +110,7 @@ console.log('ตัวประกอบตามอากาศ (ร่ม · �
 const wctx = {};
 vm.createContext(wctx);
 vm.runInContext(cut(dash, 'function wxSky', 'function loadWeather') + '\n' + cut(dash, 'const HERO_COOL_C', 'function buildHeroHtml') + `
-this.__w = { heroWxFrom, heroWxApply, heroWxAttrs, setWx: v => { heroWx = v; }, HERO_COOL_C };`, wctx);
+this.__w = { heroWxFrom, heroWxApply, heroWxAttrs, setWx: v => { heroWx = v; }, HERO_COOL_C, HERO_HOT_C };`, wctx);
 const W = wctx.__w;
 const sky = () => { const a = {}; return { a, setAttribute: (k, v) => { a[k] = v; }, removeAttribute: k => { delete a[k]; } }; };
 ok(W.heroWxFrom({ weather_code: 61, is_day: 1, apparent_temperature: 30 }).rain === true, 'ฝนตก (รหัส 61) → data-wx=rain (ร่ม)');
@@ -135,6 +135,58 @@ ok(/\.hm-drop, \.hm-cup, \.hm-glass, \.hm-papers, \.hm-umb \{ display: none; \}/
 ok(/\.hm-cup i \{[^}]*display: none/.test(rules) && /\[data-drink="hot"\] \.hm-cup i \{ display: block; animation: hm-steam/.test(anim), 'ไอชาโชว์เฉพาะตอนถ้วยชาร้อน และเฉพาะโหมดไม่ลดการเคลื่อนไหว');
 ok(/@keyframes hm-paper-float/.test(anim) && /@keyframes hm-umb-sway/.test(anim) && !/animation\s*:[^;]*hm-(paper|umb)/.test(rules.slice(0, rules.indexOf('@media (prefers-reduced-motion: no-preference)'))), 'แอนิเมชันกองใบงาน/ร่มอยู่ใน no-preference เท่านั้น');
 ok(fs.readFileSync(path.join(__dirname, '..', 'css/style.min.css'), 'utf8').includes('hm-umb') && fs.readFileSync(path.join(__dirname, '..', 'js/core.bundle.js'), 'utf8').includes('heroWxFrom'), 'style.min.css + core.bundle.js สร้างใหม่แล้วและมีตัวประกอบตามอากาศ');
+
+console.log('ช่วงเวลา (data-time): เช้า · เย็นหลังเลิกคาบสุดท้าย · ดึก');
+const slot = (cards, tt, now) => mood(cards, tt, now).time;
+ok(slot(doneCards, sched, at(4, 59)) === 'night' && slot(doneCards, sched, at(5)) === 'morning', 'ก่อน 05:00 = ดึก · 05:00 = เช้า');
+ok(slot(doneCards, sched, at(8, 59)) === 'morning' && slot(doneCards, sched, at(9)) === '', 'เช้า = 05:00–08:59 · 09:00 เป็นต้นไปไม่มีของประกอบ');
+ok(slot(doneCards, sched, at(13)) === '' && slot(doneCards, sched, at(14, 59)) === '', 'หลังเที่ยง ก่อน 15:00 → ไม่มี (แม้คาบสุดท้ายจบตั้งแต่ 11:50)');
+ok(slot(doneCards, sched, at(15)) === 'evening' && slot(doneCards, sched, at(20, 59)) === 'evening', 'หลังเลิกคาบสุดท้าย + ตั้งแต่ 15:00 ถึง 20:59 → เย็น (กระเป๋า)');
+ok(slot(doneCards, sched, at(21)) === 'night' && slot(doneCards, sched, at(23, 30)) === 'night' && slot(doneCards, sched, at(0, 10)) === 'night', '21:00–04:59 → ดึก (หมวกนอน + Zzz)');
+const sched2 = { periods, entries: [E(4, 7, 1)] };                                    // วันนี้สอนถึง 15:50
+ok(slot(doneCards, sched2, at(15, 30)) === '' && slot(doneCards, sched2, at(15, 50)) === 'evening', 'ยังมีคาบเหลือ (จบ 15:50) → ยังไม่ใช่เย็น · จบแล้วค่อยเป็นเย็น');
+ok(slot(doneCards, { periods, entries: [] }, at(15, 30)) === '' && slot(doneCards, { periods, entries: [] }, at(16, 30)) === 'evening', 'ไม่มีคาบวันนี้ → ใช้นาฬิกา: เย็นตั้งแต่ 16:30');
+ok(slot(doneCards, null, at(15, 30)) === '' && slot(doneCards, null, at(17)) === 'evening', 'ไม่มีตารางสอน → ใช้นาฬิกา: เย็นตั้งแต่ 16:30');
+ok(T.heroMood(T.heroState(doneCards, sched, 1, at(5)), 1, at(5), 'buddharhythm').time === '', 'ดูวันอื่นในตารางสอน → ไม่มีของประกอบตามเวลา');
+
+console.log('วันสำคัญ (data-day): ตารางวันที่ล้วนๆ');
+const dayOf = (y, m, d) => T.heroSpecialDay(new Date(y, m - 1, d, 9));
+ok(dayOf(2027, 1, 16) === 'teacher' && dayOf(2027, 1, 15) === '' && dayOf(2027, 1, 17) === '', 'วันครู 16 ม.ค. (ทุกปี) วันเดียว');
+ok(dayOf(2026, 4, 13) === 'songkran' && dayOf(2026, 4, 15) === 'songkran' && dayOf(2026, 4, 12) === '' && dayOf(2026, 4, 16) === '', 'สงกรานต์ 13–15 เม.ย.');
+ok(dayOf(2026, 12, 31) === 'newyear' && dayOf(2027, 1, 1) === 'newyear' && dayOf(2027, 1, 2) === 'newyear' && dayOf(2027, 1, 3) === '' && dayOf(2026, 12, 30) === '', 'ปีใหม่ 31 ธ.ค.–2 ม.ค. (ข้ามปี)');
+ok(dayOf(2026, 11, 24) === 'loykrathong' && dayOf(2026, 11, 23) === '' && dayOf(2027, 11, 24) === '', 'ลอยกระทง: ผูกกับปี (วันที่ขยับ) — ปีอื่นไม่ติดมาด้วย');
+ok(dayOf(2027, 11, 13) === 'loykrathong' && dayOf(2027, 11, 14) === 'loykrathong', 'ลอยกระทง: ใส่ช่วงหลายวันได้');
+ok(dayOf(2026, 6, 11) === 'waikru' && dayOf(2027, 6, 10) === 'waikru' && dayOf(2026, 6, 12) === '', 'วันไหว้ครู: วันพฤหัสที่ 2 ของมิถุนายน (ตามตาราง)');
+ok(dayOf(2026, 12, 5) === '' && dayOf(2026, 3, 3) === '', 'วันธรรมดา → ไม่มี');
+ok(T.HERO_SPECIAL.every(r => /^(\d{4}-)?\d\d-\d\d$/.test(r[1]) && (!r[2] || /^(\d{4}-)?\d\d-\d\d$/.test(r[2])) && (r[1].length === (r[2] || r[1]).length)), 'ทุกแถวในตารางรูปแบบถูก (MM-DD หรือ YYYY-MM-DD ไม่ปนกันในแถวเดียว)');
+ok(T.HERO_SPECIAL.filter(r => r[0] === 'waikru').every(r => new Date(r[1]).getDay() === 4), 'ทุกวันไหว้ครูในตารางตรงกับวันพฤหัส');
+const sDay = T.heroState(doneCards, sched, 5, new Date(2027, 0, 1, 9));
+ok(T.heroMood(sDay, 5, new Date(2027, 0, 1, 9), 'buddharhythm').day === 'newyear' && T.heroMood(T.heroState(doneCards, sched, 1, new Date(2027, 0, 1, 9)), 1, new Date(2027, 0, 1, 9), 'buddharhythm').day === '', 'ปีใหม่ (ศุกร์ 1 ม.ค.) ติดเมื่อดู "วันนี้" · ดูวันอื่นในตาราง → ไม่ติด');
+ok(!/new Date\(\)\.getFullYear|fetch\(/.test(cut(dash, 'const HERO_SPECIAL', 'function heroMood')), 'วันสำคัญไม่ใช้ข้อมูลภายนอก (ไม่มี fetch)');
+
+console.log('อากาศร้อน (data-heat) + ผ้าพันคอ (data-drink)');
+ok(W.HERO_HOT_C === 35, 'เกณฑ์ร้อน = รู้สึกเหมือน 35°C');
+ok(W.heroWxFrom({ weather_code: 0, is_day: 1, apparent_temperature: 35 }).hot === true && W.heroWxFrom({ weather_code: 0, is_day: 1, apparent_temperature: 34.9 }).hot === false, '≥ 35 → ร้อน · 34.9 → ไม่ร้อน (ใช้ apparent_temperature ตัวเดิม)');
+ok(W.heroWxFrom({ weather_code: 0, is_day: 1 }).hot === false && W.heroWxFrom({ weather_code: 0, is_day: 1, apparent_temperature: 36 }).hotDrink === false, 'ไม่มีค่าอุณหภูมิ → ไม่ร้อน · ร้อนแล้วไม่ใช่ถ้วยชาร้อน (ไม่ขัดกัน)');
+W.setWx({ rain: false, hotDrink: false, hot: true });
+ok(W.heroWxAttrs() === ' data-heat="hot"', 'ร้อน → data-heat="hot"');
+const sk2 = sky(); W.heroWxApply(sk2);
+ok(sk2.a['data-heat'] === 'hot', 'heroWxApply ใส่ data-heat');
+W.setWx({ rain: false, hotDrink: false, hot: false }); W.heroWxApply(sk2);
+ok(!('data-heat' in sk2.a), 'อากาศคลาย → เอา data-heat ออก');
+ok(/loadWeather\(\)\.then\(w => \{\s*heroWx = heroWxFrom\(w\)/.test(dash) && !/open-meteo/.test(cut(dash, 'const HERO_COOL_C', 'function buildHeroHtml')), 'ใช้ loadWeather ตัวเดิม ไม่ยิง API เพิ่ม');
+
+console.log('มาร์กอัป + CSS ของตัวประกอบใหม่');
+['hm-sun', 'hm-bag', 'hm-hat', 'hm-zz', 'hm-fan', 'hm-shades', 'hm-scarf', 'hm-day'].forEach(k => ok(dash.includes(`class="${k}"`), `มาร์กอัปมี ${k}`));
+ok(/\.hm-sun, \.hm-bag, \.hm-hat, \.hm-zz, \.hm-fan, \.hm-shades, \.hm-scarf, \.hm-day \{ display: none; \}/.test(rules), 'ตัวประกอบใหม่ซ่อนเป็นค่าตั้งต้น');
+['[data-time="morning"] .hm-sun', '[data-time="evening"] .hm-bag', '[data-time="night"] .hm-hat', '[data-time="night"] .hm-zz', '[data-heat="hot"]:not([data-time="night"]) .hm-shades', '[data-heat="hot"][data-time="night"] .hm-fan', '[data-drink="hot"] .hm-scarf'].forEach(k => ok(rules.includes(k), `CSS: ${k}`));
+['teacher', 'waikru', 'songkran', 'loykrathong', 'newyear'].forEach(k => ok(rules.includes(`[data-day="${k}"] .hm-day`), `CSS วันสำคัญ: ${k}`));
+ok(rules.includes('[data-day="newyear"] .hm-hat { display: none; }'), 'ปีใหม่: หมวกปาร์ตี้แทนหมวกนอน');
+ok(/@keyframes hm-sun-spin/.test(anim) && /@keyframes hm-zz/.test(anim) && /@keyframes hm-fan/.test(anim), 'แอนิเมชันใหม่อยู่ใน no-preference (ลดการเคลื่อนไหว = ภาพนิ่ง Zzz ยังอยู่)');
+ok(!/\.hm-zz[^{]*\{[^}]*display: none/.test(anim), 'ลดการเคลื่อนไหว: Zzz ไม่หายไป');
+ok(/heroDraw[\s\S]*?setAttribute\('data-mood', m\.mood\)[\s\S]*?data-time[\s\S]*?data-day/.test(dash) || /\['data-time', m\.time\], \['data-day', m\.day\]/.test(dash), 'heroDraw อัปเดต data-time / data-day ทุกครั้งที่วาดใหม่');
+const minCss = fs.readFileSync(path.join(__dirname, '..', 'css/style.min.css'), 'utf8'), bundle = fs.readFileSync(path.join(__dirname, '..', 'js/core.bundle.js'), 'utf8');
+ok(minCss.includes('hm-scarf') && minCss.includes('hm-sun-spin') && bundle.includes('heroSpecialDay') && bundle.includes('data-heat'), 'style.min.css + core.bundle.js สร้างใหม่แล้ว');
 
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

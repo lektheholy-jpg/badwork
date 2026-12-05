@@ -273,6 +273,7 @@ function heroState(sectionCards, tt, day, now = new Date()) {
 // ---- อารมณ์ของมาสคอตหน้าแรก (heroMood) ----
 // mood: 'worry' ห้องค้างคะแนนเยอะ (เหงื่อ) · 'joy' บันทึกครบทุกห้อง (คอนเฟตติ) · 'rest' วันไม่มีคาบ/พักเที่ยง (จิบชา) · '' ปกติ
 // อารมณ์มีเฉพาะ "วันนี้" — เลือกดูวันอื่นในตารางสอนแล้วมาสคอตกลับเป็นปกติ (ภาพทั้งหมดวาดด้วย CSS ที่ [data-mood] ของ .hero-sky — ไม่แตะไฟล์รูป 10 แบบ)
+// time = ช่วงเวลา (heroTimeSlot → data-time) · day = วันสำคัญ (heroSpecialDay → data-day) — ก็มีเฉพาะ "วันนี้" เหมือนอารมณ์
 // lines = ข้อความที่มาสคอตหมุนพูด: [ข้อความตามเวลา (พักเที่ยง/เลิกคาบ)] + สถานะห้อง + ข้อความประจำวันตามกลุ่มมาสคอต (BuddhaRhythm = ธรรมะ/กำลังใจ · WorkRhythm = ไอเดียเปิดคาบ) เลือกตามวันที่ ไม่สุ่ม
 const HERO_WORRY_LATE = 3;                              // ค้างตั้งแต่กี่ห้องถึงทำหน้าห่วง (หรือค้างอย่างน้อย 2 ห้องและเกินครึ่งของห้องที่ต้องบันทึก)
 const HERO_LUNCH = [11 * 60 + 30, 13 * 60];             // ช่วงพักเที่ยง [เริ่ม, สิ้นสุด) เป็นนาทีของวัน
@@ -314,8 +315,33 @@ function heroMascotGroup() {
   const sk = typeof MASCOT_SKINS !== 'undefined' && typeof getMascotSkin === 'function' ? MASCOT_SKINS[getMascotSkin()] : null;
   return sk && sk.group === 'workrhythm' ? 'workrhythm' : 'buddharhythm';
 }
+// ---- ช่วงเวลาของวัน (data-time) ----
+// morning 05:00–08:59 (แสงแดด) · evening หลังเลิกคาบสุดท้ายตั้งแต่ 15:00 ถึง 20:59 (กระเป๋า) · night 21:00–04:59 (หมวกนอน + Zzz) · '' = ช่วงอื่น
+// วันที่ไม่มีตารางสอน/ไม่มีคาบ ใช้นาฬิกาอย่างเดียว: ถือว่า "เลิกแล้ว" ตั้งแต่ 16:30
+const HERO_MORNING = [5 * 60, 9 * 60], HERO_EVENING_FROM = 15 * 60, HERO_NIGHT_FROM = 21 * 60, HERO_DONE_NO_CLASS = 16 * 60 + 30;
+function heroTimeSlot(st, min) {
+  if (min >= HERO_NIGHT_FROM || min < HERO_MORNING[0]) return 'night';
+  if (min < HERO_MORNING[1]) return 'morning';
+  const done = st.ended || (!(st.hasTable && st.classes > 0) && min >= HERO_DONE_NO_CLASS);
+  return done && min >= HERO_EVENING_FROM ? 'evening' : '';
+}
+// ---- วันสำคัญ (data-day) — ตารางวันที่ล้วนๆ ไม่ใช้ข้อมูลภายนอก ----
+// แถว = [รหัส, จาก, ถึง?] · 'MM-DD' = ทุกปี (จาก > ถึง = ข้ามปีใหม่) · 'YYYY-MM-DD' = เฉพาะปีนั้น (วันที่ขยับตามจันทรคติ/โรงเรียน) · ลำดับก่อน = ชนะเมื่อซ้อนกัน
+//   วันไหว้ครู: โรงเรียนกำหนดเอง — ตั้งไว้เป็นวันพฤหัสที่ 2 ของมิถุนายน (แก้ได้ที่นี่) · ลอยกระทง: คืนวันเพ็ญเดือน 12 คำนวณจากจันทร์เพ็ญ ปีหลังๆ ควรเทียบปฏิทินอีกครั้ง
+const HERO_SPECIAL = [
+  ['newyear', '12-31', '01-02'],
+  ['teacher', '01-16'],
+  ['songkran', '04-13', '04-15'],
+  ['waikru', '2026-06-11'], ['waikru', '2027-06-10'], ['waikru', '2028-06-08'], ['waikru', '2029-06-14'], ['waikru', '2030-06-13'],
+  ['loykrathong', '2026-11-24'], ['loykrathong', '2027-11-13', '2027-11-14'], ['loykrathong', '2028-11-01', '2028-11-02'], ['loykrathong', '2029-11-21'], ['loykrathong', '2030-11-10'],
+];
+function heroSpecialDay(now = new Date()) {
+  const p = n => String(n).padStart(2, '0'), md = p(now.getMonth() + 1) + '-' + p(now.getDate()), ymd = now.getFullYear() + '-' + md;
+  const hit = HERO_SPECIAL.find(([, a, b = a]) => { const k = a.length > 5 ? ymd : md; return a <= b ? k >= a && k <= b : k >= a || k <= b; });
+  return hit ? hit[0] : '';
+}
 function heroMood(state, day, now = new Date(), group = 'buddharhythm') {
-  if (now.getDay() !== day) return { mood: '', lines: [state.say] };
+  if (now.getDay() !== day) return { mood: '', time: '', day: '', lines: [state.say] };
   const st = state.stat, min = now.getHours() * 60 + now.getMinutes();
   const lunch = min >= HERO_LUNCH[0] && min < HERO_LUNCH[1];
   const worry = st.active > 0 && (st.late >= HERO_WORRY_LATE || (st.late >= 2 && st.late / st.active >= 0.5));
@@ -327,7 +353,7 @@ function heroMood(state, day, now = new Date(), group = 'buddharhythm') {
   if (lunch) lines.unshift('พักทานข้าวก่อนนะ');
   else if (st.ended) lines.unshift('วันนี้เก่งมาก เหนื่อยแล้ว พักผ่อนนะ');
   lines.push(tips[((dayNo % tips.length) + tips.length) % tips.length]);
-  return { mood, lines };
+  return { mood, time: heroTimeSlot(st, min), day: heroSpecialDay(now), lines };
 }
 function heroBubblesHtml(picks) {
   return picks.map((r, i) => {
@@ -353,25 +379,30 @@ function buildHeroPinHtml() {
       <div class="hero-av" aria-hidden="true">${av}</div>
     </div>`;
 }
-// ตัวประกอบของมาสคอต (หยดเหงื่อ · กองใบงาน · ถ้วยชาร้อน+ไอ · ชานมเย็น · ร่ม · คอนเฟตติ) — ซ่อน/โชว์ด้วย CSS ตาม .hero-sky[data-mood] (อารมณ์) และ [data-wx]/[data-drink] (อากาศ) ล้วนๆ
+// ตัวประกอบของมาสคอต (หยดเหงื่อ · กองใบงาน · ถ้วยชาร้อน+ไอ+ผ้าพันคอ · ชานมเย็น · ร่ม · คอนเฟตติ · แสงเช้า · กระเป๋า · หมวกนอน+Zzz · พัด · แว่นกันแดด · ของวันสำคัญ) — ซ่อน/โชว์ด้วย CSS ตาม .hero-sky[data-mood] (อารมณ์) · [data-time] (ช่วงเวลา) · [data-day] (วันสำคัญ) และ [data-wx]/[data-drink]/[data-heat] (อากาศ) ล้วนๆ
 const HERO_FX_HTML = '<div class="hero-fx" aria-hidden="true">' + '<i></i>'.repeat(12) + '</div>';
-const HERO_MASCOT_FX_HTML = '<span class="hm-drop d1"></span><span class="hm-drop d2"></span><span class="hm-papers"><b></b><b></b><b></b></span><span class="hm-cup"><i></i><i></i><i></i></span><span class="hm-glass"><i></i><i></i></span><span class="hm-umb"></span>';
+const HERO_MASCOT_FX_HTML = '<span class="hm-drop d1"></span><span class="hm-drop d2"></span><span class="hm-papers"><b></b><b></b><b></b></span><span class="hm-cup"><i></i><i></i><i></i></span><span class="hm-glass"><i></i><i></i></span><span class="hm-umb"></span>' +
+  '<span class="hm-sun"></span><span class="hm-bag"></span><span class="hm-hat"><i></i><b></b></span><span class="hm-zz"><i>Z</i><i>z</i><i>z</i></span>' +
+  '<span class="hm-fan"></span><span class="hm-shades"></span><span class="hm-scarf"></span><span class="hm-day"></span>';
 // ---- ตัวประกอบตามอากาศ (heroWeather) ----
 // ใช้ข้อมูลชุดเดียวกับปุ่มอากาศ (loadWeather · แคช 10 นาที ไม่ยิงเพิ่ม)
 //   data-wx="rain"     = ฝนปรอย/ฝนตก/พายุฝน (ตรงกับ wxSky ที่ขึ้น rain-* / storm) → ร่ม
 //   data-drink="hot"   = อากาศเย็น (รู้สึกเหมือน < HERO_COOL_C) → ตอนพักเป็นถ้วยชาร้อนแทนชานมเย็น · ไม่มีข้อมูลอากาศ = ชานมเย็น
 const HERO_COOL_C = 24;
-let heroWx = { rain: false, hotDrink: false };
+const HERO_HOT_C = 35;   // รู้สึกเหมือน ≥ ค่านี้ → data-heat="hot" (กลางวัน = แว่นกันแดด · กลางคืน = พัดมือ) · ใช้ apparent_temperature ตัวเดิม ไม่ยิง API เพิ่ม
+//   data-drink="hot" ยังมีผ้าพันคอด้วย (อากาศเย็นทั้งวัน ไม่ใช่แค่ตอนพัก)
+let heroWx = { rain: false, hotDrink: false, hot: false };
 function heroWxFrom(w) {
-  const sky = wxSky(w.weather_code, w.is_day);
-  return { rain: sky === 'storm' || sky.startsWith('rain-'), hotDrink: Number(w.apparent_temperature) < HERO_COOL_C };
+  const sky = wxSky(w.weather_code, w.is_day), feel = Number(w.apparent_temperature);
+  return { rain: sky === 'storm' || sky.startsWith('rain-'), hotDrink: feel < HERO_COOL_C, hot: feel >= HERO_HOT_C };
 }
 function heroWxApply(sky) {
   if (!sky) return;
   if (heroWx.rain) sky.setAttribute('data-wx', 'rain'); else sky.removeAttribute('data-wx');
   if (heroWx.hotDrink) sky.setAttribute('data-drink', 'hot'); else sky.removeAttribute('data-drink');
+  if (heroWx.hot) sky.setAttribute('data-heat', 'hot'); else sky.removeAttribute('data-heat');
 }
-function heroWxAttrs() { return (heroWx.rain ? ' data-wx="rain"' : '') + (heroWx.hotDrink ? ' data-drink="hot"' : ''); }
+function heroWxAttrs() { return (heroWx.rain ? ' data-wx="rain"' : '') + (heroWx.hotDrink ? ' data-drink="hot"' : '') + (heroWx.hot ? ' data-heat="hot"' : ''); }
 function heroWeather() {
   loadWeather().then(w => {
     heroWx = heroWxFrom(w);
@@ -461,7 +492,11 @@ async function renderDashboard() {
     const now = new Date(), s = heroState(sectionCards, heroTt, heroDay, now), m = heroMood(s, heroDay, now, heroMascotGroup());
     heroLines = m.lines; heroLine = next ? (heroLine + 1) % heroLines.length : 0;
     say.textContent = heroLines[heroLine]; bbs.innerHTML = heroBubblesHtml(s.picks);
-    view.querySelector('.hero-sky')?.setAttribute('data-mood', m.mood);
+    const sky = view.querySelector('.hero-sky');
+    if (sky) {
+      sky.setAttribute('data-mood', m.mood);
+      [['data-time', m.time], ['data-day', m.day]].forEach(([k, v]) => { if (v) sky.setAttribute(k, v); else sky.removeAttribute(k); });
+    }
   };
   // มาสคอตหมุนพูดทุก 9 วินาที (หยุดตอนแท็บถูกซ่อน · เลิกเองเมื่อออกจากหน้าแรก) · แตะมาสคอต = ข้อความถัดไปทันที
   const heroRotate = () => {
