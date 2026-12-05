@@ -1,0 +1,134 @@
+--- a/css/style.css
++++ b/css/style.css
+@@ -2095,7 +2095,9 @@
+ }
+ /* อารมณ์มาสคอตหน้าแรก — .hero-sky[data-mood="worry|joy|rest"] (js/dashboard.js heroMood)
+-   ตัวประกอบวาดด้วย CSS ล้วน ไม่แตะรูปมาสคอต 10 แบบ (ใช้ได้กับทุกแบบ ทั้งสว่าง/มืด) · ตอนลดการเคลื่อนไหว: ทำท่าและหยดเหงื่อ/ถ้วยชาเป็นภาพนิ่ง ส่วนคอนเฟตติกับไอชาซ่อน */
++   ตัวประกอบวาดด้วย CSS ล้วน ไม่แตะรูปมาสคอต 10 แบบ (ใช้ได้กับทุกแบบ ทั้งสว่าง/มืด) · ตอนลดการเคลื่อนไหว: ทำท่าและตัวประกอบ (หยดเหงื่อ/กองใบงาน/เครื่องดื่ม/ร่ม) เป็นภาพนิ่ง ส่วนคอนเฟตติกับไอชาซ่อน */
+ .hero-mascot.is-clickable { cursor: pointer; -webkit-tap-highlight-color: transparent; -webkit-touch-callout: none; user-select: none; }  /* ไม่ขึ้นกรอบฟ้าตอนแตะบนมือถือ — แตะแล้วเด้งยืด-บีบแทน (.is-picked ด้านล่าง · เล่นที่กล่องนอก เพราะรูปข้างในมีแอนิเมชันลอยใช้ transform อยู่) */
+-.hm-drop, .hm-cup { display: none; }
++/* เส้นขอบตัวประกอบ = เส้นของมาสคอตจริง (เส้นในรูป ≈ 2% ของรูป + เส้นนอก --ol) → คิดจากขนาดมาสคอต จึงหนาเท่ากันทุกขนาดจอ */
++.hero-mascot { --hm-line: max(2.5px, calc(var(--mascot-size) * .028)); --hm-paper: #FFF8EE; --hm-tea: var(--viz-orange); }  /* --hm-paper = ขาวนวลคงที่ทั้งสว่าง/มืด (เหมือนสีในรูปมาสคอตที่ไม่เปลี่ยนตามโหมด) */
++.hm-drop, .hm-cup, .hm-glass, .hm-papers, .hm-umb { display: none; }
+ .hero-fx { position: absolute; inset: 0; z-index: 2; overflow: hidden; pointer-events: none; }
+ .hero-fx i { position: absolute; top: -6px; display: none; width: clamp(7px, .85cqi, 14px); height: clamp(12px, 1.4cqi, 22px); border-radius: 2px; background: var(--viz-pink); }
+@@ -2121,15 +2123,44 @@
+ .hero-sky[data-mood="worry"] .hero-mascot img { transform: rotate(-4deg) scale(1, .96); }
+ .hero-sky[data-mood="worry"] .hero-say { background: var(--warning-tint); }
+-.hero-sky[data-mood="worry"] .hm-drop { display: block; position: absolute; z-index: 1; left: 67%; top: 12%; width: 12%; aspect-ratio: 1; border: 1.5px solid var(--mascot-line); border-radius: 0 50% 50% 50%; background: var(--viz-sky); transform: rotate(45deg); }
++.hero-sky[data-mood="worry"] .hm-drop { display: block; position: absolute; z-index: 1; left: 67%; top: 12%; width: 12%; aspect-ratio: 1; border: var(--hm-line) solid var(--mascot-line); border-radius: 0 50% 50% 50%; background: var(--viz-sky); transform: rotate(45deg); }
+ .hero-sky[data-mood="worry"] .hm-drop.d2 { left: 80%; top: 32%; width: 8%; }
+ 
+-/* พัก: วันไม่มีคาบ/พักเที่ยง — นั่งนิ่งหายใจช้าๆ + ถ้วยชาข้างตัว */
+-.hero-sky[data-mood="rest"] .hm-cup { display: block; position: absolute; z-index: 2; right: -12%; bottom: 3%; width: 30%; aspect-ratio: 1 / .78; border: 1.5px solid var(--mascot-line); border-radius: 3px 3px 46% 46%; background: var(--card); }
+-.hero-sky[data-mood="rest"] .hm-cup::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 24%; background: var(--viz-amber); }
+-.hero-sky[data-mood="rest"] .hm-cup::after { content: ""; position: absolute; right: -36%; top: 14%; width: 34%; height: 48%; border: 1.5px solid var(--mascot-line); border-left: 0; border-radius: 0 60% 60% 0; }
+-.hm-cup i { display: none; position: absolute; bottom: 100%; width: 9%; height: 70%; border-radius: 50%; background: var(--card); opacity: 0; }
++/* พัก: วันไม่มีคาบ/พักเที่ยง — นั่งนิ่งหายใจช้าๆ + เครื่องดื่มข้างตัว
++   ค่าตั้งต้น = ชานมเย็น (.hm-glass) · อากาศเย็น (js/dashboard.js heroWeather ตั้ง data-drink="hot") = ถ้วยชาร้อน+ไอ (.hm-cup)
++   อยากเป็นกาแฟ: เปลี่ยน --hm-tea ของ .hero-mascot เป็นสีเข้ม เช่น #6B3F22 */
++.hero-sky[data-mood="rest"][data-drink="hot"] .hm-cup { display: block; position: absolute; z-index: 2; right: -14%; bottom: max(3%, calc(var(--mascot-bottom) * -1 + 4px)); width: 30%; aspect-ratio: 1 / .8; border: var(--hm-line) solid var(--mascot-line); border-radius: 4px 4px 46% 46%; background: var(--hm-paper); }
++.hero-sky[data-mood="rest"][data-drink="hot"] .hm-cup::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 26%; background: var(--hm-tea); border-bottom: calc(var(--hm-line) * .6) solid var(--mascot-line); }
++.hero-sky[data-mood="rest"][data-drink="hot"] .hm-cup::after { content: ""; position: absolute; right: calc(var(--hm-line) * -1 - 30%); top: 12%; width: 30%; height: 46%; border: var(--hm-line) solid var(--mascot-line); border-left: 0; border-radius: 0 70% 70% 0; }
++/* ชานมเย็น: แก้วทรงสูง + น้ำชา + ไข่มุก (::before) + หลอด (::after) + น้ำแข็ง (i) */
++.hero-sky[data-mood="rest"]:not([data-drink="hot"]) .hm-glass { display: block; position: absolute; z-index: 2; right: -8%; bottom: max(3%, calc(var(--mascot-bottom) * -1 + 4px)); width: 23%; aspect-ratio: 1 / 1.75; border: var(--hm-line) solid var(--mascot-line); border-radius: 4px 4px 26% 26% / 4px 4px 12% 12%; background: linear-gradient(to bottom, transparent 0 24%, var(--hm-tea) 24% 100%), var(--hm-paper); }
++.hm-glass::before { content: ""; position: absolute; left: 6%; right: 6%; bottom: 3%; height: 17%; background: radial-gradient(circle, var(--mascot-line) 0 54%, transparent 58%) 0 0 / 33.34% 100% repeat-x; }
++.hm-glass::after { content: ""; position: absolute; z-index: -1; left: 54%; bottom: 20%; width: 15%; height: 112%; border: var(--hm-line) solid var(--mascot-line); border-radius: 3px; background: repeating-linear-gradient(to bottom, var(--viz-pink) 0 25%, var(--hm-paper) 25% 50%); transform: rotate(13deg); transform-origin: 50% 100%; }
++.hm-glass i { position: absolute; width: 36%; aspect-ratio: 1; border: calc(var(--hm-line) * .55) solid var(--mascot-line); border-radius: 22%; background: color-mix(in srgb, var(--hm-paper) 65%, transparent); }
++.hm-glass i:nth-child(1) { left: 12%; top: 32%; transform: rotate(-12deg); }
++.hm-glass i:nth-child(2) { left: 46%; top: 44%; transform: rotate(10deg); }
++.hm-cup i { display: none; position: absolute; bottom: 100%; width: 9%; height: 70%; border-radius: 50%; background: var(--hm-paper); opacity: 0; }
+ .hm-cup i:nth-child(1) { left: 22%; }
+ .hm-cup i:nth-child(2) { left: 47%; }
+ .hm-cup i:nth-child(3) { left: 72%; }
++
++
++/* ห่วง: กองใบงานลอยข้างหัว — บอกตรงๆ ว่ามีงานค้าง (ซ้อนกับหยดเหงื่อได้) */
++.hero-sky[data-mood="worry"] .hm-papers { display: block; position: absolute; z-index: 2; left: -30%; top: 4%; width: 34%; aspect-ratio: 1 / 1.05; }
++.hm-papers b { position: absolute; inset: 0; border: var(--hm-line) solid var(--mascot-line); border-radius: 3px; background:
++  linear-gradient(var(--ink-soft) 0 0) 18% 24% / 64% 7% no-repeat,
++  linear-gradient(var(--ink-soft) 0 0) 18% 44% / 64% 7% no-repeat,
++  linear-gradient(var(--ink-soft) 0 0) 18% 64% / 40% 7% no-repeat,
++  var(--hm-paper); }
++.hm-papers b:nth-child(1) { transform: translate(-6%, 14%) rotate(-13deg); }
++.hm-papers b:nth-child(2) { transform: translate(10%, 4%) rotate(7deg); }
++.hm-papers b:nth-child(3) { transform: translate(0, -8%) rotate(-3deg); }
++.hm-papers b:nth-child(3)::after { content: ""; position: absolute; right: 14%; top: 14%; width: 22%; aspect-ratio: 1; border: calc(var(--hm-line) * .7) solid var(--viz-red); border-radius: 50%; }  /* วงปากกาแดง = ยังไม่ได้ตรวจ/บันทึก */
++
++/* ฝนตก: ร่มกางเหนือหัว (js/dashboard.js heroWeather ตั้ง data-wx="rain" จากรหัสอากาศเดียวกับปุ่มอากาศ) · ก้านซ่อนหลังหัว · ยกกรอบคำพูดไว้เหนือร่ม */
++.hero-sky[data-wx="rain"] .hero-mascot img { position: relative; z-index: 1; }
++.hero-sky[data-wx="rain"] .hm-umb { display: block; position: absolute; z-index: 0; left: 43%; bottom: 93%; width: 100%; margin-left: -50%; aspect-ratio: 2 / 1; border: var(--hm-line) solid var(--mascot-line); border-radius: 50% 50% 0 0 / 100% 100% 0 0; background: conic-gradient(from -90deg at 50% 100%, var(--viz-sky) 0 36deg, var(--hm-paper) 0 72deg, var(--viz-sky) 0 108deg, var(--hm-paper) 0 144deg, var(--viz-sky) 0 180deg); transform: rotate(-10deg); transform-origin: 50% 100%; }
++.hm-umb::before { content: ""; position: absolute; left: 50%; top: calc(var(--hm-line) * -2.4); width: calc(var(--hm-line) * 1.4); height: calc(var(--hm-line) * 2.4); margin-left: calc(var(--hm-line) * -.7); background: var(--mascot-line); border-radius: 2px 2px 0 0; }
++.hm-umb::after { content: ""; position: absolute; left: 50%; top: calc(100% + var(--hm-line) * .6); width: var(--hm-line); height: 62%; margin-left: calc(var(--hm-line) * -.5); background: var(--mascot-line); border-radius: 0 0 2px 2px; }
++.hero-sky[data-wx="rain"] .hero-say { z-index: 4; }
+ 
+ @media (prefers-reduced-motion: no-preference) {
+@@ -2151,7 +2182,7 @@
+   .hero-sky[data-mood="rest"] .hero-mascot img { animation: hm-breathe 5.2s ease-in-out infinite; }
+   @keyframes hm-breathe { 0%, 100% { transform: translateY(0) scale(1); } 50% { transform: translateY(-1.5%) scale(1.03, 1.04); } }
+-  .hero-sky[data-mood="rest"] .hm-cup i { display: block; animation: hm-steam 3.4s ease-out infinite; }
+-  .hero-sky[data-mood="rest"] .hm-cup i:nth-child(2) { animation-delay: -1.1s; }
+-  .hero-sky[data-mood="rest"] .hm-cup i:nth-child(3) { animation-delay: -2.2s; }
++  .hero-sky[data-mood="rest"][data-drink="hot"] .hm-cup i { display: block; animation: hm-steam 3.4s ease-out infinite; }
++  .hero-sky[data-mood="rest"][data-drink="hot"] .hm-cup i:nth-child(2) { animation-delay: -1.1s; }
++  .hero-sky[data-mood="rest"][data-drink="hot"] .hm-cup i:nth-child(3) { animation-delay: -2.2s; }
+   @keyframes hm-steam {
+     0% { transform: translate(0, 0) scale(.6, .5); opacity: 0; }
+@@ -2159,4 +2190,10 @@
+     100% { transform: translate(18%, -90%) scale(1, 1.5); opacity: 0; }
+   }
++  .hero-sky[data-mood="worry"] .hm-papers { animation: hm-paper-float 3.8s ease-in-out infinite; }
++  @keyframes hm-paper-float { 0%, 100% { transform: translateY(0) rotate(-2deg); } 50% { transform: translateY(-7%) rotate(2deg); } }
++  .hero-sky[data-mood="worry"] .hm-papers b:nth-child(3) { animation: hm-paper-flap 2.6s ease-in-out infinite; }
++  @keyframes hm-paper-flap { 0%, 100% { transform: translate(0, -8%) rotate(-3deg); } 50% { transform: translate(6%, -14%) rotate(5deg); } }
++  .hero-sky[data-wx="rain"] .hm-umb { animation: hm-umb-sway 4.2s ease-in-out infinite; }
++  @keyframes hm-umb-sway { 0%, 100% { transform: rotate(-10deg); } 50% { transform: rotate(-5deg); } }
+   .hero-sky[data-mood="joy"] .hero-fx i { display: block; animation: hm-fall var(--d, 6s) linear var(--dl, 0s) infinite; }
+   @keyframes hm-fall {
+--- a/js/dashboard.js
++++ b/js/dashboard.js
+@@ -354,7 +354,29 @@
+     </div>`;
+ }
+-// ตัวประกอบของอารมณ์มาสคอต (หยดเหงื่อ · ถ้วยชา+ไอ · คอนเฟตติ) — ซ่อน/โชว์ด้วย CSS ตาม .hero-sky[data-mood] ล้วนๆ
++// ตัวประกอบของมาสคอต (หยดเหงื่อ · กองใบงาน · ถ้วยชาร้อน+ไอ · ชานมเย็น · ร่ม · คอนเฟตติ) — ซ่อน/โชว์ด้วย CSS ตาม .hero-sky[data-mood] (อารมณ์) และ [data-wx]/[data-drink] (อากาศ) ล้วนๆ
+ const HERO_FX_HTML = '<div class="hero-fx" aria-hidden="true">' + '<i></i>'.repeat(12) + '</div>';
+-const HERO_MASCOT_FX_HTML = '<span class="hm-drop d1"></span><span class="hm-drop d2"></span><span class="hm-cup"><i></i><i></i><i></i></span>';
++const HERO_MASCOT_FX_HTML = '<span class="hm-drop d1"></span><span class="hm-drop d2"></span><span class="hm-papers"><b></b><b></b><b></b></span><span class="hm-cup"><i></i><i></i><i></i></span><span class="hm-glass"><i></i><i></i></span><span class="hm-umb"></span>';
++// ---- ตัวประกอบตามอากาศ (heroWeather) ----
++// ใช้ข้อมูลชุดเดียวกับปุ่มอากาศ (loadWeather · แคช 10 นาที ไม่ยิงเพิ่ม)
++//   data-wx="rain"     = ฝนปรอย/ฝนตก/พายุฝน (ตรงกับ wxSky ที่ขึ้น rain-* / storm) → ร่ม
++//   data-drink="hot"   = อากาศเย็น (รู้สึกเหมือน < HERO_COOL_C) → ตอนพักเป็นถ้วยชาร้อนแทนชานมเย็น · ไม่มีข้อมูลอากาศ = ชานมเย็น
++const HERO_COOL_C = 24;
++let heroWx = { rain: false, hotDrink: false };
++function heroWxFrom(w) {
++  const sky = wxSky(w.weather_code, w.is_day);
++  return { rain: sky === 'storm' || sky.startsWith('rain-'), hotDrink: Number(w.apparent_temperature) < HERO_COOL_C };
++}
++function heroWxApply(sky) {
++  if (!sky) return;
++  if (heroWx.rain) sky.setAttribute('data-wx', 'rain'); else sky.removeAttribute('data-wx');
++  if (heroWx.hotDrink) sky.setAttribute('data-drink', 'hot'); else sky.removeAttribute('data-drink');
++}
++function heroWxAttrs() { return (heroWx.rain ? ' data-wx="rain"' : '') + (heroWx.hotDrink ? ' data-drink="hot"' : ''); }
++function heroWeather() {
++  loadWeather().then(w => {
++    heroWx = heroWxFrom(w);
++    heroWxApply(document.querySelector('.hero-sky'));
++  }).catch(() => {});
++}
+ function buildHeroHtml(sectionCards, tt) {
+   const today = new Date().getDay();
+@@ -370,5 +392,5 @@
+         </div>
+       </header>
+-      <div class="hero-sky" data-mood="${hm.mood}">
++      <div class="hero-sky" data-mood="${hm.mood}"${heroWxAttrs()}>
+         ${HERO_SKY_ART}<i class="hero-spark s1"></i><i class="hero-spark s2"></i><i class="hero-spark s3"></i><i class="hero-spark s4"></i>
+         <div class="hero-say" id="hero-say">${escapeHtml(say)}</div>
+@@ -476,4 +498,5 @@
+   initWidgetSystem();
+   initWeather();
++  heroWeather();
+   // โน้ตและงาน: โหลด js/notes.js แบบ lazy แล้วค่อยวาด — ไม่หน่วงการแสดงหน้าแรก
+   loadModule('notes').then(() => {
