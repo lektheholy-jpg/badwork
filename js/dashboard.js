@@ -450,7 +450,12 @@ async function renderDashboard() {
     }, HERO_ROTATE_MS);
   };
   heroRotate();
-  document.getElementById('hero-mascot')?.addEventListener('click', () => { heroDraw(true); heroRotate(); });
+  document.getElementById('hero-mascot')?.addEventListener('click', ev => {
+    heroDraw(true); heroRotate();
+    const m = ev.currentTarget;   // เด้งยืด-บีบ (CSS .is-picked · ปิดเองเมื่อ reduced-motion) · กดรัวเริ่มใหม่ทุกครั้ง
+    m.classList.remove('is-picked'); void m.offsetWidth; m.classList.add('is-picked');
+    m.addEventListener('animationend', e => { if (e.target === m) m.classList.remove('is-picked'); });
+  });
   heroDraw();
   view.querySelector('.hero-sky')?.addEventListener('click', ev => {
     const b = ev.target.closest('.hero-bb');
