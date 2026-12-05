@@ -17,7 +17,7 @@ function ttLayoutDay(entries, day) {
   entries.filter(e => e.day === day).sort((a, b) => a.period - b.period).forEach(e => starts.set(e.period, e));
   return starts;
 }
-this.__t = { heroState, heroMood, heroMascotGroup, heroTimeSlot, heroSpecialDay, HERO_SPECIAL, HERO_TIPS, HERO_LUNCH };`, ctx);
+this.__t = { heroState, heroMood, heroMascotGroup, heroTimeSlot, heroSpecialDay, heroCalcDays, HERO_SPECIAL, HERO_TIPS, HERO_LUNCH };`, ctx);
 const T = ctx.__t;
 
 const card = (id, state, progress = 50) => ({ courseId: 'c' + id, sectionId: 's' + id, courseName: 'วิชา', level: 'ม.2', room: String(id), studentCount: 30, progress, state });
@@ -194,7 +194,8 @@ ok(dayOf(2027, 8, 12) === 'mothers' && dayOf(2027, 8, 13) === '', 'วันแ�
 ok(dayOf(2027, 7, 29) === 'thai' && dayOf(2027, 8, 18) === 'science', 'วันภาษาไทย 29 ก.ค. · วันวิทยาศาสตร์ 18 ส.ค.');
 ok(dayOf(2026, 12, 25) === 'christmas' && dayOf(2026, 12, 26) === '', 'คริสต์มาส 25 ธ.ค.');
 ok(dayOf(2027, 1, 9) === 'children' && dayOf(2027, 1, 16) === 'teacher' && dayOf(2027, 1, 10) === '', 'วันเด็ก = เสาร์ที่ 2 ของ ม.ค. (ไม่ปนกับวันครู 16 ม.ค.)');
-ok(T.HERO_SPECIAL.filter(r => r[0] === 'children').every(r => { const d = new Date(r[1]); return d.getDay() === 6 && d.getDate() >= 8 && d.getDate() <= 14; }) && T.HERO_SPECIAL.filter(r => r[0] === 'children').length >= 5, 'ทุกวันเด็กในตารางเป็นวันเสาร์ที่ 2 ของมกราคม (ครอบคลุม ≥ 5 ปี)');
+// วันเด็กและวันไหว้ครูย้ายไปคำนวณใน heroCalcDays แล้ว — ตรวจสูตรแทนตาราง
+ok(Array.from({ length: 5 }, (_, i) => T.heroCalcDays(2026 + i).children).every(s => { const d = new Date(s); return d.getDay() === 6 && d.getDate() >= 8 && d.getDate() <= 14; }), 'heroCalcDays คำนวณวันเด็ก (เสาร์ที่ 2 ม.ค.) ถูกต้อง ≥ 5 ปี');
 ['fathers', 'mothers', 'thai', 'science', 'children', 'christmas'].forEach(k => ok(rules.includes(`[data-day="${k}"] .hm-day`), `CSS วันสำคัญ: ${k}`));
 ok(rules.includes('.hero-sky[data-day="christmas"] .hm-hat { display: none; }'), 'คริสต์มาส: หมวกซานต้าแทนหมวกนอน');
 ok(/@keyframes hm-balloon/.test(anim) && /@keyframes hm-bubble/.test(anim), 'ลูกโป่ง/ฟองขวดทดลองเคลื่อนไหวเฉพาะโหมดไม่ลดการเคลื่อนไหว');

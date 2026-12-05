@@ -327,8 +327,24 @@ function heroTimeSlot(st, min) {
 }
 // ---- วันสำคัญ (data-day) — ตารางวันที่ล้วนๆ ไม่ใช้ข้อมูลภายนอก ----
 // แถว = [รหัส, จาก, ถึง?] · 'MM-DD' = ทุกปี (จาก > ถึง = ข้ามปีใหม่) · 'YYYY-MM-DD' = เฉพาะปีนั้น (วันที่ขยับตามจันทรคติ/โรงเรียน) · ลำดับก่อน = ชนะเมื่อซ้อนกัน
-//   วันเด็ก = เสาร์ที่ 2 ของมกราคม (ใส่รายปี) · วันพ่อ 5 ธ.ค. · วันแม่ 12 ส.ค. · วันภาษาไทย 29 ก.ค. · วันวิทยาศาสตร์ 18 ส.ค. · คริสต์มาส 25 ธ.ค. (ตายตัว)
-//   วันไหว้ครู: โรงเรียนกำหนดเอง — ตั้งไว้เป็นวันพฤหัสที่ 2 ของมิถุนายน (แก้ได้ที่นี่) · ลอยกระทง: คืนวันเพ็ญเดือน 12 คำนวณจากจันทร์เพ็ญ ปีหลังๆ ควรเทียบปฏิทินอีกครั้ง
+//   วันพ่อ 5 ธ.ค. · วันแม่ 12 ส.ค. · วันภาษาไทย 29 ก.ค. · วันวิทยาศาสตร์ 18 ส.ค. · คริสต์มาส 25 ธ.ค. (ตายตัว ไม่ต้องแก้)
+//   วันเด็ก (เสาร์ที่ 2 ของ ม.ค.) · วันไหว้ครู (พฤหัสที่ 2 ของ มิ.ย.) — คำนวณอัตโนมัติ ไม่ต้องใส่รายปี
+//   วันไหว้ครู: โรงเรียนกำหนดเอง — ตั้งไว้เป็นวันพฤหัสที่ 2 ของมิถุนายน (แก้สูตรได้ใน heroCalcDays)
+//   ลอยกระทง: คืนวันเพ็ญเดือน 12 คำนวณจากจันทร์เพ็ญ — ใส่รายปีเพราะไม่มีสูตรตายตัว ควรเทียบปฏิทินทุกปี
+// คำนวณวันเด็กและวันไหว้ครูสำหรับปีที่ต้องการ (ไม่ต้องแก้ไฟล์นี้เมื่อปีเปลี่ยน)
+function heroCalcDays(year) {
+  const p = n => String(n).padStart(2, '0');
+  const fmt = d => year + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate());
+  // เสาร์ที่ 2 ของมกราคม
+  const jan1 = new Date(year, 0, 1);
+  const sat1 = new Date(year, 0, 1 + (6 - jan1.getDay() + 7) % 7);
+  const children = new Date(sat1); children.setDate(sat1.getDate() + 7);
+  // พฤหัสที่ 2 ของมิถุนายน
+  const jun1 = new Date(year, 5, 1);
+  const thu1 = new Date(year, 5, 1 + (4 - jun1.getDay() + 7) % 7);
+  const waikru = new Date(thu1); waikru.setDate(thu1.getDate() + 7);
+  return { children: fmt(children), waikru: fmt(waikru) };
+}
 const HERO_SPECIAL = [
   ['newyear', '12-31', '01-02'],
   ['christmas', '12-25'],
@@ -336,14 +352,16 @@ const HERO_SPECIAL = [
   ['mothers', '08-12'],
   ['thai', '07-29'],
   ['science', '08-18'],
-  ['children', '2026-01-10'], ['children', '2027-01-09'], ['children', '2028-01-08'], ['children', '2029-01-13'], ['children', '2030-01-12'],
   ['teacher', '01-16'],
   ['songkran', '04-13', '04-15'],
-  ['waikru', '2026-06-11'], ['waikru', '2027-06-10'], ['waikru', '2028-06-08'], ['waikru', '2029-06-14'], ['waikru', '2030-06-13'],
   ['loykrathong', '2026-11-24'], ['loykrathong', '2027-11-13', '2027-11-14'], ['loykrathong', '2028-11-01', '2028-11-02'], ['loykrathong', '2029-11-21'], ['loykrathong', '2030-11-10'],
 ];
 function heroSpecialDay(now = new Date()) {
   const p = n => String(n).padStart(2, '0'), md = p(now.getMonth() + 1) + '-' + p(now.getDate()), ymd = now.getFullYear() + '-' + md;
+  // ตรวจวันเด็กและวันไหว้ครูจากสูตรคำนวณ (ไม่ต้องแก้รายปี)
+  const calc = heroCalcDays(now.getFullYear());
+  if (ymd === calc.children) return 'children';
+  if (ymd === calc.waikru) return 'waikru';
   const hit = HERO_SPECIAL.find(([, a, b = a]) => { const k = a.length > 5 ? ymd : md; return a <= b ? k >= a && k <= b : k >= a || k <= b; });
   return hit ? hit[0] : '';
 }
