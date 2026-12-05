@@ -1737,12 +1737,27 @@ table.sheet tbody tr:last-child td { border-bottom: none; }
 .nav-item[data-route="settings"] { --w: var(--hue-gray); }
 #logout-btn { --w: var(--hue-red); }
 .nav-item .nav-icon svg { width: 28px; height: 28px; }
-/* ไอคอนเมนูสไตล์มาสคอต (เส้นเดียว + เงาเหลื่อม + จุดกลางหน้าผาก): ทุกส่วนใช้ currentColor (= --on-w บนแผ่นสี) — เมนูล่าง/Island คัดลอก innerHTML จาก .nav-icon จึงเปลี่ยนตามเอง */
+/* ไอคอนเมนูสไตล์มาสคอต (เส้นเดียว + เงาเหลื่อม + จุดกลางหน้าผาก) — ไม่มีแผ่นสีรองหลัง · เมนูล่าง/Island คัดลอก innerHTML จาก .nav-icon จึงเปลี่ยนตามเอง
+   สีอ่านจาก --ni-tint (เงา) · --ni-acc (จุด) ถ้าไม่ตั้ง = currentColor (เช่น Island ที่อยู่บนพื้นเข้ม) */
 svg.ni { overflow: visible; }
 svg.ni .m, svg.ni .d { fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
-svg.ni .t { fill: currentColor; stroke: none; }
-svg.ni .bl { opacity: .38; }
-svg.ni .bl .m { fill: currentColor; stroke: none; }
+svg.ni .t { fill: var(--ni-acc, currentColor); stroke: none; }
+svg.ni .bl { opacity: .42; }
+svg.ni .bl .m { fill: var(--ni-tint, currentColor); stroke: none; }
+/* เมนูข้าง/เมนูล่างที่ใช้ไอคอนชุดนี้: เอาแผ่นสควิร์เคิลสีออก · เส้น = สีเข้มของธีม (สลับสว่าง/มืดเอง) · เงา = สีหลักของธีม · จุด = สีตาของมาสคอต */
+.nav-item .nav-icon:has(> svg.ni)::after, .tab-ico:has(> svg.ni)::after, .more-ico:has(> svg.ni)::after { content: none; }
+.nav-item .nav-icon:has(> svg.ni), .tab-ico:has(> svg.ni), .more-ico:has(> svg.ni) { color: var(--primary-dark); --ni-tint: var(--primary); --ni-acc: var(--icon-acc, var(--primary-solid)); }
+html[data-skin="lucky"] { --icon-acc: #2FA84F; }
+html[data-skin="rich"] { --icon-acc: #D9A800; }
+html[data-skin="work"] { --icon-acc: #B5472A; }
+html[data-skin="love"] { --icon-acc: #D9487F; }
+html[data-skin="free"] { --icon-acc: #1E9BD0; }
+html[data-skin="joy"] { --icon-acc: #2E8FD2; }
+html[data-skin="peace"] { --icon-acc: #E8892B; }
+html[data-skin="health"] { --icon-acc: #F0861F; }
+html[data-skin="teacher-male"] { --icon-acc: #D6453D; }
+html[data-skin="teacher-female"] { --icon-acc: #D9486A; }
+html[data-skin][data-theme="dark"] { --icon-acc: var(--primary-solid); }
 /* ----- ไอคอนทรงสควิร์เคิลจริง (superellipse n=5) แบบ One UI: หน้า = มาสก์ · เงาเรืองสีเฉพาะการ์ดเครื่องมือ (เมนูไม่มีเงาเรือง) ----- */
 .tools-ico::before { content: ''; position: absolute; inset: 5px 2px -4px; z-index: -1; border-radius: 42%; background: var(--w); opacity: .6; filter: blur(6px); transition: opacity .15s ease; }
 .nav-item .nav-icon::after, .tab-ico::after, .more-ico::after, .tools-ico::after, .doc-ai-item-ico::after { content: ''; position: absolute; inset: 0; z-index: -1; background: linear-gradient(145deg, oklch(from var(--w) calc(l + .06) calc(c * 1.18) h), oklch(from var(--w) calc(l - .05) calc(c * 1.25) h)); -webkit-mask: var(--squircle) center / 100% 100% no-repeat; mask: var(--squircle) center / 100% 100% no-repeat; }
