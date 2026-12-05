@@ -2051,7 +2051,7 @@ button.brand:hover .mark { transform: rotate(-6deg) scale(1.04); }
 .hero-spark.s3 { left: 70%; top: 18%; width: clamp(13px, 1.4cqi, 26px); }
 .hero-spark.s4 { left: 12%; top: 44%; width: clamp(8px, .9cqi, 16px); }
 .hero-say { position: absolute; left: calc(50% + var(--mascot-size) * .42); bottom: calc(var(--mascot-size) + var(--mascot-bottom) - 10px); z-index: 3; max-width: 40%; padding: 7px 12px; border-radius: 16px 16px 16px 4px; background: var(--card); box-shadow: 0 4px 12px var(--shadow-ink-sm); font-size: clamp(13px, 1cqi, 20px); font-weight: 500; color: var(--ink); }
-.hero-mascot { position: absolute; left: 50%; bottom: var(--mascot-bottom); z-index: 3; display: grid; place-items: center; width: var(--mascot-size); height: var(--mascot-size); transform: translateX(-50%); }  /* ไม่มีกล่องพื้นหลัง — ใช้เส้นขอบสีเดียวกับเส้นรูปพระรอบตัวพระที่ img แทน */
+.hero-mascot { position: absolute; left: 50%; bottom: var(--mascot-bottom); z-index: 3; display: grid; place-items: center; width: var(--mascot-size); height: var(--mascot-size); transform: translateX(-50%); --hm-line: max(2.5px, calc(var(--mascot-size) * .028)); --hm-paper: #FFF8EE; --hm-tea: var(--viz-orange); }  /* ไม่มีกล่องพื้นหลัง — ใช้เส้นขอบสีเดียวกับเส้นรูปพระรอบตัวพระที่ img แทน */
 .hero-mascot img { --ol: clamp(1.5px, .14cqi, 3px); width: 84%; height: auto; aspect-ratio: 1; filter: drop-shadow(var(--ol) 0 0 var(--mascot-line)) drop-shadow(calc(var(--ol) * -1) 0 0 var(--mascot-line)) drop-shadow(0 var(--ol) 0 var(--mascot-line)) drop-shadow(0 calc(var(--ol) * -1) 0 var(--mascot-line)) drop-shadow(0 4px 8px var(--shadow-ink-sm)); }  /* เส้นขอบนอกสีเดียวกับเส้นรูปพระ ให้เด่นจากพื้นหลัง */
 .hero-bb { --c: var(--success); position: absolute; z-index: 2; display: flex; flex-direction: column; align-items: center; justify-content: center; width: clamp(92px, 7cqi, 160px); height: clamp(92px, 7cqi, 160px); padding: 0; border: 4px solid var(--card); border-radius: 50%; color: var(--ink); line-height: 1.15; cursor: pointer; box-shadow: 0 8px 20px var(--shadow-ink-md);
   background: linear-gradient(to top, color-mix(in srgb, var(--c) 62%, var(--card)) calc(var(--p) * 1%), color-mix(in srgb, var(--c) 12%, var(--card)) 0); }
@@ -2097,7 +2097,7 @@ button.brand:hover .mark { transform: rotate(-6deg) scale(1.04); }
    ตัวประกอบวาดด้วย CSS ล้วน ไม่แตะรูปมาสคอต 10 แบบ (ใช้ได้กับทุกแบบ ทั้งสว่าง/มืด) · ตอนลดการเคลื่อนไหว: ทำท่าและตัวประกอบ (หยดเหงื่อ/กองใบงาน/เครื่องดื่ม/ร่ม) เป็นภาพนิ่ง ส่วนคอนเฟตติกับไอชาซ่อน */
 .hero-mascot.is-clickable { cursor: pointer; -webkit-tap-highlight-color: transparent; -webkit-touch-callout: none; user-select: none; }  /* ไม่ขึ้นกรอบฟ้าตอนแตะบนมือถือ — แตะแล้วเด้งยืด-บีบแทน (.is-picked ด้านล่าง · เล่นที่กล่องนอก เพราะรูปข้างในมีแอนิเมชันลอยใช้ transform อยู่) */
 /* เส้นขอบตัวประกอบ = เส้นของมาสคอตจริง (เส้นในรูป ≈ 2% ของรูป + เส้นนอก --ol) → คิดจากขนาดมาสคอต จึงหนาเท่ากันทุกขนาดจอ */
-.hero-mascot { --hm-line: max(2.5px, calc(var(--mascot-size) * .028)); --hm-paper: #FFF8EE; --hm-tea: var(--viz-orange); }  /* --hm-paper = ขาวนวลคงที่ทั้งสว่าง/มืด (เหมือนสีในรูปมาสคอตที่ไม่เปลี่ยนตามโหมด) */
+/* ตัวแปรตัวประกอบอยู่ใน .hero-mascot ด้านบน: --hm-paper = ขาวนวลคงที่ทั้งสว่าง/มืด (เหมือนสีในรูปมาสคอตที่ไม่เปลี่ยนตามโหมด) · --hm-line = เส้นขอบคิดจากขนาดมาสคอต */
 .hm-drop, .hm-cup, .hm-glass, .hm-papers, .hm-umb { display: none; }
 .hero-fx { position: absolute; inset: 0; z-index: 2; overflow: hidden; pointer-events: none; }
 .hero-fx i { position: absolute; top: -6px; display: none; width: clamp(7px, .85cqi, 14px); height: clamp(12px, 1.4cqi, 22px); border-radius: 2px; background: var(--viz-pink); }
@@ -2127,7 +2127,7 @@ button.brand:hover .mark { transform: rotate(-6deg) scale(1.04); }
 
 /* พัก: วันไม่มีคาบ/พักเที่ยง — นั่งนิ่งหายใจช้าๆ + เครื่องดื่มข้างตัว
    ค่าตั้งต้น = ชานมเย็น (.hm-glass) · อากาศเย็น (js/dashboard.js heroWeather ตั้ง data-drink="hot") = ถ้วยชาร้อน+ไอ (.hm-cup)
-   อยากเป็นกาแฟ: เปลี่ยน --hm-tea ของ .hero-mascot เป็นสีเข้ม เช่น #6B3F22 */
+   อยากเป็นกาแฟ: เปลี่ยน --hm-tea ของ .hero-mascot เป็นสีน้ำตาลเข้ม */
 .hero-sky[data-mood="rest"][data-drink="hot"] .hm-cup { display: block; position: absolute; z-index: 2; right: -14%; bottom: max(3%, calc(var(--mascot-bottom) * -1 + 4px)); width: 30%; aspect-ratio: 1 / .8; border: var(--hm-line) solid var(--mascot-line); border-radius: 4px 4px 46% 46%; background: var(--hm-paper); }
 .hero-sky[data-mood="rest"][data-drink="hot"] .hm-cup::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 26%; background: var(--hm-tea); border-bottom: calc(var(--hm-line) * .6) solid var(--mascot-line); }
 .hero-sky[data-mood="rest"][data-drink="hot"] .hm-cup::after { content: ""; position: absolute; right: calc(var(--hm-line) * -1 - 30%); top: 12%; width: 30%; height: 46%; border: var(--hm-line) solid var(--mascot-line); border-left: 0; border-radius: 0 70% 70% 0; }

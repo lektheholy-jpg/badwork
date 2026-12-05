@@ -82,7 +82,7 @@ ok(skinCtx('teacher-male', 'workrhythm') === 'workrhythm' && skinCtx('rich', 'bu
 ok(T.heroMascotGroup() === 'buddharhythm', 'ยังไม่มีธีมโหลด → BuddhaRhythm (ค่าตั้งต้น)');
 
 console.log('มาร์กอัป + การต่อสาย');
-ok(/<div class="hero-sky" data-mood="\$\{hm\.mood\}">/.test(dash), 'พื้นท้องฟ้ามี data-mood');
+ok(/<div class="hero-sky" data-mood="\$\{hm\.mood\}"\$\{heroWxAttrs\(\)\}>/.test(dash), 'พื้นท้องฟ้ามี data-mood + data-wx/data-drink ตามอากาศ');
 ok(dash.includes('id="hero-mascot"') && dash.includes('HERO_MASCOT_FX_HTML') && dash.includes('HERO_FX_HTML'), 'มาสคอตมี id + ตัวประกอบ (เหงื่อ · ถ้วยชา · คอนเฟตติ)');
 ok(/hm-drop d1/.test(dash) && /hm-cup/.test(dash) && /'<i><\/i>'\.repeat\(12\)/.test(dash), 'ตัวประกอบครบ: หยดเหงื่อ 2 · ถ้วยชา · คอนเฟตติ 12 ชิ้น');
 ok(/getElementById\('hero-mascot'\)\?\.addEventListener\('click'/.test(dash), 'แตะมาสคอต = ข้อความถัดไป');
@@ -104,6 +104,37 @@ ok(/\.hero-mascot\.is-picked \{[^}]*animation: hero-hop/.test(anim) && /@keyfram
 ok(/classList\.remove\('is-picked'\)[^;]*;\s*void m\.offsetWidth;\s*m\.classList\.add\('is-picked'\)/.test(dash) && /e\.target === m/.test(dash), 'JS เล่นเด้งใหม่ได้ทุกครั้งที่กดรัว และปิดเมื่อจบ (ไม่สนแอนิเมชันของตัวประกอบข้างใน)');
 ok(/\.hero-fx \{[^}]*pointer-events: none/.test(rules), 'ชั้นคอนเฟตติไม่บังการกด');
 ok(fs.readFileSync(path.join(__dirname, '..', 'css/style.min.css'), 'utf8').includes('hm-fall'), 'style.min.css สร้างใหม่แล้ว');
+
+
+console.log('ตัวประกอบตามอากาศ (ร่ม · ชานมเย็น/ถ้วยชาร้อน · กองใบงาน)');
+const wctx = {};
+vm.createContext(wctx);
+vm.runInContext(cut(dash, 'function wxSky', 'function loadWeather') + '\n' + cut(dash, 'const HERO_COOL_C', 'function buildHeroHtml') + `
+this.__w = { heroWxFrom, heroWxApply, heroWxAttrs, setWx: v => { heroWx = v; }, HERO_COOL_C };`, wctx);
+const W = wctx.__w;
+const sky = () => { const a = {}; return { a, setAttribute: (k, v) => { a[k] = v; }, removeAttribute: k => { delete a[k]; } }; };
+ok(W.heroWxFrom({ weather_code: 61, is_day: 1, apparent_temperature: 30 }).rain === true, 'ฝนตก (รหัส 61) → data-wx=rain (ร่ม)');
+ok(W.heroWxFrom({ weather_code: 95, is_day: 1, apparent_temperature: 30 }).rain === true, 'พายุฝน (รหัส 95) → ร่ม');
+ok(W.heroWxFrom({ weather_code: 0, is_day: 1, apparent_temperature: 30 }).rain === false, 'ฟ้าใส → ไม่มีร่ม');
+ok(W.heroWxFrom({ weather_code: 0, is_day: 1, apparent_temperature: W.HERO_COOL_C - 0.1 }).hotDrink === true, 'รู้สึกเย็นกว่าเกณฑ์ → ถ้วยชาร้อน');
+ok(W.heroWxFrom({ weather_code: 0, is_day: 1, apparent_temperature: W.HERO_COOL_C }).hotDrink === false, 'เท่ากับเกณฑ์ → ยังเป็นชานมเย็น');
+ok(W.heroWxFrom({ weather_code: 0, is_day: 1 }).hotDrink === false, 'ไม่มีค่าอุณหภูมิ (NaN) → ชานมเย็น ไม่ใช่ชาร้อน');
+W.setWx({ rain: false, hotDrink: false });
+ok(W.heroWxAttrs() === '', 'ไม่มีข้อมูลอากาศ/อากาศปกติ → ไม่มี attribute เพิ่ม (ชานมเย็นเป็นค่าตั้งต้น)');
+W.setWx({ rain: true, hotDrink: true });
+ok(W.heroWxAttrs() === ' data-wx="rain" data-drink="hot"', 'ฝน + หนาว → ใส่ทั้งสอง attribute');
+const sk = sky(); W.heroWxApply(sk);
+ok(sk.a['data-wx'] === 'rain' && sk.a['data-drink'] === 'hot', 'heroWxApply ใส่ attribute บน .hero-sky ที่วาดไว้แล้ว');
+W.setWx({ rain: false, hotDrink: false }); W.heroWxApply(sk);
+ok(!('data-wx' in sk.a) && !('data-drink' in sk.a), 'อากาศเปลี่ยน → เอา attribute ออก (ไม่ค้าง)');
+ok(W.heroWxApply(null) === undefined, 'ไม่มี .hero-sky (ออกจากหน้าแรกแล้ว) → ไม่ error');
+ok(/heroWeather\(\);/.test(dash) && /loadWeather\(\)\.then\(w => \{\s*heroWx = heroWxFrom\(w\)/.test(dash), 'initWeather แล้วเรียก heroWeather() · ใช้ loadWeather ตัวเดียวกัน (แคช ไม่ยิงซ้ำ)');
+ok(/class="hm-papers"><b><\/b><b><\/b><b><\/b>/.test(dash) && /class="hm-glass"><i><\/i><i><\/i>/.test(dash) && /class="hm-umb"/.test(dash), 'มาร์กอัปตัวประกอบใหม่ครบ: กองใบงาน 3 · ชานมเย็น (ไข่มุก/น้ำแข็ง) · ร่ม');
+ok(rules.includes('[data-wx="rain"] .hm-umb') && rules.includes('[data-mood="worry"] .hm-papers') && rules.includes(':not([data-drink="hot"]) .hm-glass') && rules.includes('[data-drink="hot"] .hm-cup'), 'CSS ครบ: ร่ม · กองใบงาน · ชานมเย็น (ค่าตั้งต้น) · ถ้วยชาร้อน');
+ok(/\.hm-drop, \.hm-cup, \.hm-glass, \.hm-papers, \.hm-umb \{ display: none; \}/.test(rules), 'ตัวประกอบทั้งหมดซ่อนเป็นค่าตั้งต้น (โผล่เฉพาะตอน data-* ตรงเงื่อนไข)');
+ok(/\.hm-cup i \{[^}]*display: none/.test(rules) && /\[data-drink="hot"\] \.hm-cup i \{ display: block; animation: hm-steam/.test(anim), 'ไอชาโชว์เฉพาะตอนถ้วยชาร้อน และเฉพาะโหมดไม่ลดการเคลื่อนไหว');
+ok(/@keyframes hm-paper-float/.test(anim) && /@keyframes hm-umb-sway/.test(anim) && !/animation\s*:[^;]*hm-(paper|umb)/.test(rules.slice(0, rules.indexOf('@media (prefers-reduced-motion: no-preference)'))), 'แอนิเมชันกองใบงาน/ร่มอยู่ใน no-preference เท่านั้น');
+ok(fs.readFileSync(path.join(__dirname, '..', 'css/style.min.css'), 'utf8').includes('hm-umb') && fs.readFileSync(path.join(__dirname, '..', 'js/core.bundle.js'), 'utf8').includes('heroWxFrom'), 'style.min.css + core.bundle.js สร้างใหม่แล้วและมีตัวประกอบตามอากาศ');
 
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);
