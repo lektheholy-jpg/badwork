@@ -163,7 +163,7 @@ function renderRoute(route) {
 // ---------- เกี่ยวกับ (บนสุดของหน้าตั้งค่า): เวอร์ชันเว็บ · ผู้สร้าง ----------
 // version รูปแบบ v<รุ่นใหญ่>.<ฟีเจอร์>.<วันเวลา> เช่น v1.15.26OC201912 — **ห้ามแก้มือ**
 //   npm run build:version (รวมใน npm run build) เขียนให้ทั้งตรงนี้และ VERSION ใน sw.js · รายละเอียดดู tools/version.js
-const APP_INFO = { version: 'v1.15.26DE052012', creator: 'lektheholy', email: 'lektheholy@gmail.com' };
+const APP_INFO = { version: 'v1.15.26DE052022', creator: 'lektheholy', email: 'lektheholy@gmail.com' };
 
 function aboutHtml() {
   const a = APP_INFO;
@@ -433,6 +433,7 @@ document.getElementById('sidebar-toggle')?.addEventListener('click', () => {
   if (!app || !bar || !grid) return;
   const src = k => k === 'logout' ? document.getElementById('logout-btn') : document.querySelector(`.nav-item[data-route="${k}"], .user-chip[data-route="${k}"]`);
   const iconOf = el => el.querySelector('.nav-icon')?.innerHTML || '';
+  const USER_ICO = '<svg class="ni" viewBox="0 0 24 24" aria-hidden="true"><g transform="translate(-0.65 -0.2)"><g class="bl" transform="translate(1.3 1.3)"><circle class="m" cx="12" cy="8.4" r="3.6"/><path class="m" d="M5 20.4Q5 14.6 12 14.6Q19 14.6 19 20.4Z"/></g><circle class="m" cx="12" cy="8.4" r="3.6"/><path class="m" d="M5 20.4Q5 14.6 12 14.6Q19 14.6 19 20.4Z"/><path class="d" d="M10.2 17.6Q12 19.2 13.8 17.6"/><circle class="t" cx="12" cy="7.6" r="1"/></g></svg>';  // ไอคอน "ข้อมูลส่วนตัว" สไตล์เดียวกับปุ่มอื่น (เส้น + เงาเหลื่อม + จุด)
   const setMore = open => app.classList.toggle('more-open', open);
 
   // ลำดับตามดีไซน์ใหม่: คะแนน · รายวิชา · [พระ = scroll-top เฉพาะหน้าแรก · ซ่อนไว้ก่อน] · รายงาน · เพิ่มเติม
@@ -466,7 +467,7 @@ document.getElementById('sidebar-toggle')?.addEventListener('click', () => {
 
   const more = document.createElement('button');
   more.type = 'button'; more.className = 'tab-item'; more.dataset.route = 'more'; more.dataset.more = '1';
-  more.innerHTML = '<span class="tab-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="5" cy="12" r="1.2"/><circle cx="12" cy="12" r="1.2"/><circle cx="19" cy="12" r="1.2"/></svg></span><span class="tab-label">เพิ่มเติม</span>';
+  more.innerHTML = '<span class="tab-ico"><svg class="ni" viewBox="0 0 24 24" aria-hidden="true"><g transform="translate(0 0)"><g class="bl" transform="translate(1.3 1.3)"><rect class="m" x="3" y="6.5" width="18" height="11" rx="5.5"/></g><rect class="m" x="3" y="6.5" width="18" height="11" rx="5.5"/><path class="d" d="M8.2 12h.01M15.8 12h.01"/><circle class="t" cx="12" cy="12" r="1.2"/></g></svg></span><span class="tab-label">เพิ่มเติม</span>';
   more.addEventListener('click', () => setMore(!app.classList.contains('more-open')));
   bar.appendChild(more);
 
@@ -476,7 +477,7 @@ document.getElementById('sidebar-toggle')?.addEventListener('click', () => {
     const s = src(k); if (!s) return;
     const b = document.createElement('button');
     b.type = 'button'; b.className = 'more-tile'; b.dataset.route = k === 'logout' ? 'logout-btn' : k;
-    const ico = k === 'profile' ? icon('user') : iconOf(s);
+    const ico = k === 'profile' ? USER_ICO : iconOf(s);
     const label = k === 'profile' ? 'ข้อมูลส่วนตัว' : (s.querySelector('.nav-label')?.textContent || '');
     b.innerHTML = `<span class="more-ico">${ico}</span><span>${label}</span>`;
     b.addEventListener('click', () => { setMore(false); if (k === 'logout') s.click(); else navigate(k); });
