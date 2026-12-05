@@ -1737,6 +1737,12 @@ table.sheet tbody tr:last-child td { border-bottom: none; }
 .nav-item[data-route="settings"] { --w: var(--hue-gray); }
 #logout-btn { --w: var(--hue-red); }
 .nav-item .nav-icon svg { width: 28px; height: 28px; }
+/* ไอคอนเมนูสไตล์มาสคอต (เส้นเดียว + เงาเหลื่อม + จุดกลางหน้าผาก): ทุกส่วนใช้ currentColor (= --on-w บนแผ่นสี) — เมนูล่าง/Island คัดลอก innerHTML จาก .nav-icon จึงเปลี่ยนตามเอง */
+svg.ni { overflow: visible; }
+svg.ni .m, svg.ni .d { fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+svg.ni .t { fill: currentColor; stroke: none; }
+svg.ni .bl { opacity: .38; }
+svg.ni .bl .m { fill: currentColor; stroke: none; }
 /* ----- ไอคอนทรงสควิร์เคิลจริง (superellipse n=5) แบบ One UI: หน้า = มาสก์ · เงาเรืองสีเฉพาะการ์ดเครื่องมือ (เมนูไม่มีเงาเรือง) ----- */
 .tools-ico::before { content: ''; position: absolute; inset: 5px 2px -4px; z-index: -1; border-radius: 42%; background: var(--w); opacity: .6; filter: blur(6px); transition: opacity .15s ease; }
 .nav-item .nav-icon::after, .tab-ico::after, .more-ico::after, .tools-ico::after, .doc-ai-item-ico::after { content: ''; position: absolute; inset: 0; z-index: -1; background: linear-gradient(145deg, oklch(from var(--w) calc(l + .06) calc(c * 1.18) h), oklch(from var(--w) calc(l - .05) calc(c * 1.25) h)); -webkit-mask: var(--squircle) center / 100% 100% no-repeat; mask: var(--squircle) center / 100% 100% no-repeat; }
