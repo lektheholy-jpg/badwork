@@ -220,6 +220,8 @@ function roomFullLabel(r) {
   return lv && r.room ? `${lv}/${r.room}` : roomLabel(r);
 }
 const HERO_WEEKDAY = ['อาทิตย์', 'จันทร์', 'อังคาร', 'พุธ', 'พฤหัสบดี', 'ศุกร์', 'เสาร์'];
+let heroMsgTimer = 0;       // ตัวหมุนข้อความมาสคอตหน้าแรก (ล้างทุกครั้งที่วาดหน้าแรกใหม่)
+const HERO_ROTATE_MS = 9000;
 const HERO_MAX_BUBBLES = 5; // ตรงกับตำแหน่ง .hero-bb.p1–p5 ใน CSS
 
 // ห้อง (การ์ดห้อง) ที่สอนในวัน day ตามตารางสอน เรียงตามคาบ · คืน null = ยังไม่มีตาราง (ให้แบนเนอร์ใช้วิธีเดิม)
@@ -243,26 +245,89 @@ function heroRoomsForDay(sectionCards, tt, day, now = new Date()) {
 }
 
 // ข้อความ + ห้องที่จะขึ้นบอลลูนของวัน day: มีตาราง = ห้องที่สอนวันนั้น · ไม่มีตาราง = 5 ห้องที่ค้างมากสุด (แบบเดิม)
-function heroState(sectionCards, tt, day) {
+// stat = ตัวเลขให้ heroMood ใช้ตัดสินอารมณ์ (hasTable: มีตารางสอนไหม · classes: จำนวนห้องที่สอนวันนั้น · active: ห้องที่มีนักเรียน+โครงสร้างคะแนน · late: ห้องที่ยังบันทึกไม่ครบ · ended: คาบของวันนั้นจบหมดแล้ว)
+function heroState(sectionCards, tt, day, now = new Date()) {
   const isActive = r => r.studentCount > 0 && r.state !== 'nostructure';
-  const rows = heroRoomsForDay(sectionCards, tt, day);
+  const rows = heroRoomsForDay(sectionCards, tt, day, now);
   if (!rows) {
     const active = sectionCards.filter(isActive), late = active.filter(r => r.state !== 'complete').length;
     return {
       picks: active.slice().sort((a, b) => a.progress - b.progress).slice(0, HERO_MAX_BUBBLES),
       say: !active.length ? 'ยังไม่มีห้องให้บันทึกคะแนน เริ่มจากสร้างรายวิชาได้เลย'
         : late ? `ยังบันทึกคะแนนไม่ครบ ${late} ห้อง` : 'บันทึกคะแนนครบทุกห้องแล้ว',
+      stat: { hasTable: false, classes: 0, active: active.length, late, ended: false },
     };
   }
-  const today = new Date().getDay() === day, when = today ? 'วันนี้' : 'วัน' + HERO_WEEKDAY[day];
-  if (!rows.length) return { picks: [], say: `${when}ไม่มีคาบสอน${today ? ' พักผ่อนได้เต็มที่' : ''}` };
+  const today = now.getDay() === day, when = today ? 'วันนี้' : 'วัน' + HERO_WEEKDAY[day];
+  if (!rows.length) return { picks: [], say: `${when}ไม่มีคาบสอน${today ? ' พักผ่อนได้เต็มที่' : ''}`, stat: { hasTable: true, classes: 0, active: 0, late: 0, ended: false } };
   const act = rows.filter(x => isActive(x.card)), late = act.filter(x => x.card.state !== 'complete').length;
   // เกิน 5 ห้อง: วันนี้เอาคาบที่ยังไม่จบก่อน แล้วเรียงกลับตามคาบ
   const picked = act.slice().sort((a, b) => Number(a.ended) - Number(b.ended)).slice(0, HERO_MAX_BUBBLES);
   return {
     picks: act.filter(x => picked.includes(x)).map(x => x.card),
     say: `${when}สอน ${rows.length} ห้อง` + (!act.length ? '' : late ? ` · ยังบันทึกคะแนนไม่ครบ ${late} ห้อง` : ' · บันทึกคะแนนครบทุกห้อง'),
+    stat: { hasTable: true, classes: rows.length, active: act.length, late, ended: today && rows.every(x => x.ended) },
   };
+}
+
+// ---- อารมณ์ของมาสคอตหน้าแรก (heroMood) ----
+// mood: 'worry' ห้องค้างคะแนนเยอะ (เหงื่อ) · 'joy' บันทึกครบทุกห้อง (คอนเฟตติ) · 'rest' วันไม่มีคาบ/พักเที่ยง (จิบชา) · '' ปกติ
+// อารมณ์มีเฉพาะ "วันนี้" — เลือกดูวันอื่นในตารางสอนแล้วมาสคอตกลับเป็นปกติ (ภาพทั้งหมดวาดด้วย CSS ที่ [data-mood] ของ .hero-sky — ไม่แตะไฟล์รูป 10 แบบ)
+// lines = ข้อความที่มาสคอตหมุนพูด: [ข้อความตามเวลา (พักเที่ยง/เลิกคาบ)] + สถานะห้อง + ข้อความประจำวันตามกลุ่มมาสคอต (BuddhaRhythm = ธรรมะ/กำลังใจ · WorkRhythm = ไอเดียเปิดคาบ) เลือกตามวันที่ ไม่สุ่ม
+const HERO_WORRY_LATE = 3;                              // ค้างตั้งแต่กี่ห้องถึงทำหน้าห่วง (หรือค้างอย่างน้อย 2 ห้องและเกินครึ่งของห้องที่ต้องบันทึก)
+const HERO_LUNCH = [11 * 60 + 30, 13 * 60];             // ช่วงพักเที่ยง [เริ่ม, สิ้นสุด) เป็นนาทีของวัน
+const HERO_TIPS = {
+  buddharhythm: [
+    'ธรรมะวันนี้ · ความไม่ประมาท เป็นทางไม่ตาย',
+    'ธรรมะวันนี้ · ตนแลเป็นที่พึ่งแห่งตน',
+    'ธรรมะวันนี้ · ใจเป็นหัวหน้า ใจเป็นใหญ่ ใจทำให้เกิดทุกสิ่ง',
+    'ธรรมะวันนี้ · ความสันโดษ เป็นทรัพย์อย่างยิ่ง',
+    'ธรรมะวันนี้ · ขันติ ความอดทน เป็นเครื่องเผาบาปอย่างยอด',
+    'ธรรมะวันนี้ · ความไม่มีโรค เป็นลาภอย่างยิ่ง',
+    'ธรรมะวันนี้ · ทำดีได้ดี ทำเดี๋ยวนี้ ทำตรงนี้',
+    'กำลังใจวันนี้ · หายใจลึกๆ สามที ก่อนเข้าห้องเรียน',
+    'กำลังใจวันนี้ · ทำวันนี้ให้เต็มที่ ก็ดีพอแล้ว',
+    'กำลังใจวันนี้ · นักเรียนจำความใจดีของครูได้นานกว่าเนื้อหา',
+    'กำลังใจวันนี้ · งานที่ยังไม่เสร็จ พรุ่งนี้ค่อยทำต่อได้',
+    'กำลังใจวันนี้ · ละสายตาจากจอ มองไกลๆ สัก 20 วินาที',
+    'กำลังใจวันนี้ · ชมนักเรียนหนึ่งคนด้วยเรื่องเล็กๆ ที่เขาตั้งใจ',
+    'กำลังใจวันนี้ · ดื่มน้ำสักแก้ว แล้วค่อยไปต่อ',
+  ],
+  workrhythm: [
+    'ไอเดียเปิดคาบ · ถามชวนคิด 1 ข้อ ให้คุยกับเพื่อนข้างๆ 30 วินาที',
+    'ไอเดียเปิดคาบ · ให้นักเรียนชูนิ้ว 1-5 บอกว่าเข้าใจเรื่องที่แล้วแค่ไหน',
+    'ไอเดียเปิดคาบ · สุ่มชื่อ 3 คน ให้สรุปคาบที่แล้วคนละประโยค',
+    'ไอเดียเปิดคาบ · วอร์มอัพ 5 นาที ด้วยโจทย์ข้อเดียวบนกระดาน',
+    'ไอเดียเปิดคาบ · ให้ทายหัวข้อวันนี้จากภาพหรือคำใบ้ 3 ข้อ',
+    'ไอเดียเปิดคาบ · แบ่งกลุ่ม 4 คน ให้แต่ละคนมีบทบาทของตัวเอง',
+    'ไอเดียเปิดคาบ · เล่าเหตุการณ์จริง 1 นาที ที่เกี่ยวกับเรื่องที่จะสอน',
+    'กิจกรรมสั้นๆ · Think-Pair-Share: คิดคนเดียว คุยกับคู่ แล้วแชร์ให้ห้อง',
+    'กิจกรรมสั้นๆ · ให้เพื่อนสอนเพื่อน 2 นาที แล้วสลับกัน',
+    'กิจกรรมสั้นๆ · จับเวลา 3 นาที ให้เขียนทุกอย่างที่รู้เกี่ยวกับหัวข้อนี้',
+    'กิจกรรมสั้นๆ · ให้ตั้งคำถามที่อยากรู้ 1 ข้อ ก่อนเริ่มเนื้อหา',
+    'ปิดคาบ · Exit ticket: เขียนสิ่งที่ได้เรียนรู้ 1 ประโยคก่อนออกจากห้อง',
+    'ปิดคาบ · ถามว่า "ถ้าจะเล่าให้เพื่อนฟัง 1 อย่าง จะเล่าอะไร"',
+    'ปิดคาบ · ให้ยกตัวอย่างจากชีวิตจริงที่ใช้ความรู้ของวันนี้',
+  ],
+};
+function heroMascotGroup() {
+  const sk = typeof MASCOT_SKINS !== 'undefined' && typeof getMascotSkin === 'function' ? MASCOT_SKINS[getMascotSkin()] : null;
+  return sk && sk.group === 'workrhythm' ? 'workrhythm' : 'buddharhythm';
+}
+function heroMood(state, day, now = new Date(), group = 'buddharhythm') {
+  if (now.getDay() !== day) return { mood: '', lines: [state.say] };
+  const st = state.stat, min = now.getHours() * 60 + now.getMinutes();
+  const lunch = min >= HERO_LUNCH[0] && min < HERO_LUNCH[1];
+  const worry = st.active > 0 && (st.late >= HERO_WORRY_LATE || (st.late >= 2 && st.late / st.active >= 0.5));
+  const joy = st.active > 0 && st.late === 0;
+  const mood = st.hasTable && st.classes === 0 ? 'rest' : worry ? 'worry' : joy ? 'joy' : lunch ? 'rest' : '';
+  const tips = HERO_TIPS[group] || HERO_TIPS.buddharhythm;
+  const dayNo = Math.floor((now.getTime() - now.getTimezoneOffset() * 60000) / 86400000);   // วันที่ท้องถิ่นเป็นเลขวัน → เปลี่ยนข้อความวันละครั้ง
+  const lines = [state.say];
+  if (lunch) lines.unshift('พักทานข้าวก่อนนะ');
+  else if (st.ended) lines.unshift('วันนี้เก่งมาก เหนื่อยแล้ว พักผ่อนนะ');
+  lines.push(tips[((dayNo % tips.length) + tips.length) % tips.length]);
+  return { mood, lines };
 }
 function heroBubblesHtml(picks) {
   return picks.map((r, i) => {
@@ -288,8 +353,13 @@ function buildHeroPinHtml() {
       <div class="hero-av" aria-hidden="true">${av}</div>
     </div>`;
 }
+// ตัวประกอบของอารมณ์มาสคอต (หยดเหงื่อ · ถ้วยชา+ไอ · คอนเฟตติ) — ซ่อน/โชว์ด้วย CSS ตาม .hero-sky[data-mood] ล้วนๆ
+const HERO_FX_HTML = '<div class="hero-fx" aria-hidden="true">' + '<i></i>'.repeat(12) + '</div>';
+const HERO_MASCOT_FX_HTML = '<span class="hm-drop d1"></span><span class="hm-drop d2"></span><span class="hm-cup"><i></i><i></i><i></i></span>';
 function buildHeroHtml(sectionCards, tt) {
-  const { picks, say } = heroState(sectionCards, tt, new Date().getDay());
+  const today = new Date().getDay();
+  const hs = heroState(sectionCards, tt, today), hm = heroMood(hs, today, new Date(), heroMascotGroup());
+  const { picks } = hs, say = hm.lines[0];
   const date = new Date().toLocaleDateString('th-TH', { weekday: 'long', day: 'numeric', month: 'long' });
   return `
     <section class="hero" aria-label="ภาพรวมรายวิชา">
@@ -299,11 +369,12 @@ function buildHeroHtml(sectionCards, tt) {
           <span class="hero-chip">${HERO_ICON_CAL}<span>${escapeHtml(date)}</span></span>
         </div>
       </header>
-      <div class="hero-sky">
+      <div class="hero-sky" data-mood="${hm.mood}">
         ${HERO_SKY_ART}<i class="hero-spark s1"></i><i class="hero-spark s2"></i><i class="hero-spark s3"></i><i class="hero-spark s4"></i>
         <div class="hero-say" id="hero-say">${escapeHtml(say)}</div>
+        ${HERO_FX_HTML}
         <div class="hero-bbs" id="hero-bbs">${heroBubblesHtml(picks)}</div>
-        <div class="hero-mascot"><img src="${mascotLogo()}" alt="${mascotAlt()}" width="97" height="97" data-mascot-logo></div>
+        <div class="hero-mascot is-clickable" id="hero-mascot"><img src="${mascotLogo()}" alt="${mascotAlt()}" width="97" height="97" data-mascot-logo>${HERO_MASCOT_FX_HTML}</div>
       </div>
     </section>`;
 }
@@ -360,13 +431,27 @@ async function renderDashboard() {
 
   view.querySelectorAll('.room-ring').forEach(el => el.addEventListener('click', () => openCourseSection(el.dataset.courseId, el.dataset.sectionId)));
   // แบนเนอร์: บอลลูนห้อง (วาดใหม่ได้เมื่อเปลี่ยนวัน จึงดักที่พื้นท้องฟ้า) · เลือกวันในตารางสอน = แบนเนอร์แสดงห้องของวันนั้น
-  let heroDay = new Date().getDay(), heroTt = tt;
-  const heroDraw = () => {
+  let heroDay = new Date().getDay(), heroTt = tt, heroLines = [], heroLine = 0;
+  // วาดแบนเนอร์ใหม่: บอลลูนห้อง + อารมณ์ + ข้อความ (next = ข้ามไปข้อความถัดไปของรอบหมุน · ไม่ใช่ = เริ่มที่ข้อความแรก)
+  const heroDraw = (next) => {
     const bbs = document.getElementById('hero-bbs'), say = document.getElementById('hero-say');
     if (!bbs || !say) return;
-    const s = heroState(sectionCards, heroTt, heroDay);
-    say.textContent = s.say; bbs.innerHTML = heroBubblesHtml(s.picks);
+    const now = new Date(), s = heroState(sectionCards, heroTt, heroDay, now), m = heroMood(s, heroDay, now, heroMascotGroup());
+    heroLines = m.lines; heroLine = next ? (heroLine + 1) % heroLines.length : 0;
+    say.textContent = heroLines[heroLine]; bbs.innerHTML = heroBubblesHtml(s.picks);
+    view.querySelector('.hero-sky')?.setAttribute('data-mood', m.mood);
   };
+  // มาสคอตหมุนพูดทุก 9 วินาที (หยุดตอนแท็บถูกซ่อน · เลิกเองเมื่อออกจากหน้าแรก) · แตะมาสคอต = ข้อความถัดไปทันที
+  const heroRotate = () => {
+    clearInterval(heroMsgTimer);
+    heroMsgTimer = setInterval(() => {
+      if (!document.getElementById('hero-say')) clearInterval(heroMsgTimer);
+      else if (!document.hidden) heroDraw(true);
+    }, HERO_ROTATE_MS);
+  };
+  heroRotate();
+  document.getElementById('hero-mascot')?.addEventListener('click', () => { heroDraw(true); heroRotate(); });
+  heroDraw();
   view.querySelector('.hero-sky')?.addEventListener('click', ev => {
     const b = ev.target.closest('.hero-bb');
     if (b) openCourseSection(b.dataset.courseId, b.dataset.sectionId);
