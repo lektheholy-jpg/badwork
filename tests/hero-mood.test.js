@@ -233,5 +233,14 @@ ok(/heroCelebrateOnce\(now\)/.test(dash) && /data-celebrate/.test(dash), 'heroDr
 }
 ok(/heroMarkSaved\(\)/.test(R('js/scores.js')), 'scores.js แจ้ง heroMarkSaved ทุกครั้งที่บันทึกคะแนน');
 
+console.log('ตัวประกอบไม่ขัดกัน (หลับ/ไม่มีเรียน/ฝน)');
+{
+  const pos = s => rules.indexOf(s);
+  const after = (over, base) => pos(over) > -1 && pos(base) > -1 && pos(over) > pos(base);
+  ok(after('.hero-sky[data-mood="rest"][data-time="night"] .hm-glass', '.hero-sky[data-mood="rest"]:not([data-drink="hot"]) .hm-glass') && after('.hero-sky[data-mood="rest"][data-time="night"] .hm-cup', '[data-drink="hot"] .hm-cup { display: block'), 'ดึก: หมวกนอน/Zzz อยู่ → ไม่มีแก้วชานมเย็น/ถ้วยชาร้อนพร้อมกัน (กฎซ่อนอยู่หลังกฎโชว์)');
+  ok(after('.hero-sky[data-mood="rest"][data-time="evening"] .hm-bag', '.hero-sky[data-time="evening"] .hm-bag { display: block'), 'วันไม่มีคาบช่วงเย็น: ไม่สะพายกระเป๋า');
+  ok(after('.hero-sky[data-wx="rain"][data-time="morning"] .hm-sun', '.hero-sky[data-time="morning"] .hm-sun {') && after('.hero-sky[data-wx="rain"][data-heat="hot"] .hm-shades', '.hero-sky[data-heat="hot"]:not([data-time="night"]) .hm-shades {'), 'ฝนตก: ไม่มีแสงแดดเช้า · ไม่ใส่แว่นกันแดดคู่ร่ม');
+}
+
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);
