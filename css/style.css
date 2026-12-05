@@ -2095,7 +2095,8 @@ button.brand:hover .mark { transform: rotate(-6deg) scale(1.04); }
 }
 /* อารมณ์มาสคอตหน้าแรก — .hero-sky[data-mood="worry|joy|rest"] (js/dashboard.js heroMood)
    ตัวประกอบวาดด้วย CSS ล้วน ไม่แตะรูปมาสคอต 10 แบบ (ใช้ได้กับทุกแบบ ทั้งสว่าง/มืด) · ตอนลดการเคลื่อนไหว: ทำท่าและหยดเหงื่อ/ถ้วยชาเป็นภาพนิ่ง ส่วนคอนเฟตติกับไอชาซ่อน */
-.hero-mascot.is-clickable { cursor: pointer; }
+.hero-mascot.is-clickable { cursor: pointer; -webkit-tap-highlight-color: transparent; -webkit-touch-callout: none; user-select: none; transition: opacity .3s ease, transform .12s ease; }  /* ไม่ขึ้นกรอบฟ้าตอนแตะบนมือถือ — ใช้ย่อตัวตอนกดแทน เหมือนปุ่มอื่น (ตัวที่ย่อคือกล่องนอก เพราะรูปข้างในมีแอนิเมชันเด้งใช้ transform อยู่) */
+.hero-mascot.is-clickable:active { transform: translateX(-50%) scale(.93); }
 .hm-drop, .hm-cup { display: none; }
 .hero-fx { position: absolute; inset: 0; z-index: 2; overflow: hidden; pointer-events: none; }
 .hero-fx i { position: absolute; top: -6px; display: none; width: clamp(7px, .85cqi, 14px); height: clamp(12px, 1.4cqi, 22px); border-radius: 2px; background: var(--viz-pink); }

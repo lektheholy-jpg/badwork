@@ -99,6 +99,7 @@ const anim = rules.slice(rules.indexOf('@media (prefers-reduced-motion: no-prefe
 ok(/@keyframes hm-droop/.test(anim) && /@keyframes hm-fall/.test(anim) && /@keyframes hm-steam/.test(anim) && /@keyframes hm-breathe/.test(anim) && /@keyframes hm-drip/.test(anim), 'แอนิเมชันทั้งหมดอยู่ใน prefers-reduced-motion: no-preference');
 ok(!/animation\s*:/.test(rules.slice(0, rules.indexOf('@media (prefers-reduced-motion: no-preference)'))), 'นอกบล็อกนั้นไม่มี animation เลย → ลดการเคลื่อนไหวแล้วเป็นภาพนิ่ง');
 ok(/\.hero-fx i \{[^}]*display: none/.test(rules) && /\.hm-cup i \{[^}]*display: none/.test(rules), 'ลดการเคลื่อนไหว: คอนเฟตติกับไอชาซ่อน (ไม่ค้างเป็นจุดนิ่ง)');
+ok(/\.hero-mascot\.is-clickable \{[^}]*-webkit-tap-highlight-color: transparent/.test(rules) && /\.hero-mascot\.is-clickable:active \{[^}]*scale\(/.test(rules), 'แตะมาสคอตบนมือถือ: ไม่มีกรอบฟ้า + ย่อตัวตอนกด');
 ok(/\.hero-fx \{[^}]*pointer-events: none/.test(rules), 'ชั้นคอนเฟตติไม่บังการกด');
 ok(fs.readFileSync(path.join(__dirname, '..', 'css/style.min.css'), 'utf8').includes('hm-fall'), 'style.min.css สร้างใหม่แล้ว');
 
