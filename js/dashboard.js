@@ -353,9 +353,31 @@ function buildHeroPinHtml() {
       <div class="hero-av" aria-hidden="true">${av}</div>
     </div>`;
 }
-// ตัวประกอบของอารมณ์มาสคอต (หยดเหงื่อ · ถ้วยชา+ไอ · คอนเฟตติ) — ซ่อน/โชว์ด้วย CSS ตาม .hero-sky[data-mood] ล้วนๆ
+// ตัวประกอบของมาสคอต (หยดเหงื่อ · กองใบงาน · ถ้วยชาร้อน+ไอ · ชานมเย็น · ร่ม · คอนเฟตติ) — ซ่อน/โชว์ด้วย CSS ตาม .hero-sky[data-mood] (อารมณ์) และ [data-wx]/[data-drink] (อากาศ) ล้วนๆ
 const HERO_FX_HTML = '<div class="hero-fx" aria-hidden="true">' + '<i></i>'.repeat(12) + '</div>';
-const HERO_MASCOT_FX_HTML = '<span class="hm-drop d1"></span><span class="hm-drop d2"></span><span class="hm-cup"><i></i><i></i><i></i></span>';
+const HERO_MASCOT_FX_HTML = '<span class="hm-drop d1"></span><span class="hm-drop d2"></span><span class="hm-papers"><b></b><b></b><b></b></span><span class="hm-cup"><i></i><i></i><i></i></span><span class="hm-glass"><i></i><i></i></span><span class="hm-umb"></span>';
+// ---- ตัวประกอบตามอากาศ (heroWeather) ----
+// ใช้ข้อมูลชุดเดียวกับปุ่มอากาศ (loadWeather · แคช 10 นาที ไม่ยิงเพิ่ม)
+//   data-wx="rain"     = ฝนปรอย/ฝนตก/พายุฝน (ตรงกับ wxSky ที่ขึ้น rain-* / storm) → ร่ม
+//   data-drink="hot"   = อากาศเย็น (รู้สึกเหมือน < HERO_COOL_C) → ตอนพักเป็นถ้วยชาร้อนแทนชานมเย็น · ไม่มีข้อมูลอากาศ = ชานมเย็น
+const HERO_COOL_C = 24;
+let heroWx = { rain: false, hotDrink: false };
+function heroWxFrom(w) {
+  const sky = wxSky(w.weather_code, w.is_day);
+  return { rain: sky === 'storm' || sky.startsWith('rain-'), hotDrink: Number(w.apparent_temperature) < HERO_COOL_C };
+}
+function heroWxApply(sky) {
+  if (!sky) return;
+  if (heroWx.rain) sky.setAttribute('data-wx', 'rain'); else sky.removeAttribute('data-wx');
+  if (heroWx.hotDrink) sky.setAttribute('data-drink', 'hot'); else sky.removeAttribute('data-drink');
+}
+function heroWxAttrs() { return (heroWx.rain ? ' data-wx="rain"' : '') + (heroWx.hotDrink ? ' data-drink="hot"' : ''); }
+function heroWeather() {
+  loadWeather().then(w => {
+    heroWx = heroWxFrom(w);
+    heroWxApply(document.querySelector('.hero-sky'));
+  }).catch(() => {});
+}
 function buildHeroHtml(sectionCards, tt) {
   const today = new Date().getDay();
   const hs = heroState(sectionCards, tt, today), hm = heroMood(hs, today, new Date(), heroMascotGroup());
@@ -369,7 +391,7 @@ function buildHeroHtml(sectionCards, tt) {
           <span class="hero-chip">${HERO_ICON_CAL}<span>${escapeHtml(date)}</span></span>
         </div>
       </header>
-      <div class="hero-sky" data-mood="${hm.mood}">
+      <div class="hero-sky" data-mood="${hm.mood}"${heroWxAttrs()}>
         ${HERO_SKY_ART}<i class="hero-spark s1"></i><i class="hero-spark s2"></i><i class="hero-spark s3"></i><i class="hero-spark s4"></i>
         <div class="hero-say" id="hero-say">${escapeHtml(say)}</div>
         ${HERO_FX_HTML}
@@ -475,6 +497,7 @@ async function renderDashboard() {
   wireRoomCompare(courses);
   initWidgetSystem();
   initWeather();
+  heroWeather();
   // โน้ตและงาน: โหลด js/notes.js แบบ lazy แล้วค่อยวาด — ไม่หน่วงการแสดงหน้าแรก
   loadModule('notes').then(() => {
     const n = document.getElementById('notes');
