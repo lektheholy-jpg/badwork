@@ -308,6 +308,7 @@ function wireScoreInputs(container, course, section, students, collectItems, mid
       sent = true; trackAck(+1);
       // ล้างแคชหน้าแรก/รายงานทันที: ตอนออฟไลน์ promise ไม่จบ แต่การอ่านจะเห็นค่าที่เพิ่งเขียนจากคิวในเครื่อง
       invalidateCourseData(course.id);
+      if (typeof heroMarkSaved === 'function') heroMarkSaved();   // วันนี้ได้บันทึกคะแนนแล้ว → มาสคอตหน้าแรกฉลองได้ (heroMood joy)
       renderStatus();
       await write;
     } catch (err) {

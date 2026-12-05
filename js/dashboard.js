@@ -239,13 +239,14 @@ function heroRoomsForDay(sectionCards, tt, day, now = new Date()) {
     if (!card || seen.has(card.sectionId)) return;
     seen.add(card.sectionId);
     const end = tt.periods && tt.periods[e.period + e.span - 1] ? ttMin(tt.periods[e.period + e.span - 1].end) : null;
-    rows.push({ card, ended: now.getDay() === day && end !== null && nowMin >= end });
+    const start = tt.periods && tt.periods[e.period] ? ttMin(tt.periods[e.period].start) : null;
+    rows.push({ card, ended: now.getDay() === day && end !== null && nowMin >= end, started: now.getDay() === day && start !== null && nowMin >= start });
   });
   return rows;
 }
 
 // ข้อความ + ห้องที่จะขึ้นบอลลูนของวัน day: มีตาราง = ห้องที่สอนวันนั้น · ไม่มีตาราง = 5 ห้องที่ค้างมากสุด (แบบเดิม)
-// stat = ตัวเลขให้ heroMood ใช้ตัดสินอารมณ์ (hasTable: มีตารางสอนไหม · classes: จำนวนห้องที่สอนวันนั้น · active: ห้องที่มีนักเรียน+โครงสร้างคะแนน · late: ห้องที่ยังบันทึกไม่ครบ · ended: คาบของวันนั้นจบหมดแล้ว)
+// stat = ตัวเลขให้ heroMood ใช้ตัดสินอารมณ์ (hasTable: มีตารางสอนไหม · classes: จำนวนห้องที่สอนวันนั้น · active: ห้องที่มีนักเรียน+โครงสร้างคะแนน · late: ห้องที่ยังบันทึกไม่ครบ · ended: คาบของวันนั้นจบหมดแล้ว · started: คาบแรกของวันนี้เริ่มแล้ว — ไม่มีตาราง = undefined ให้ heroMood ใช้นาฬิกาแทน)
 function heroState(sectionCards, tt, day, now = new Date()) {
   const isActive = r => r.studentCount > 0 && r.state !== 'nostructure';
   const rows = heroRoomsForDay(sectionCards, tt, day, now);
@@ -266,7 +267,7 @@ function heroState(sectionCards, tt, day, now = new Date()) {
   return {
     picks: act.filter(x => picked.includes(x)).map(x => x.card),
     say: `${when}สอน ${rows.length} ห้อง` + (!act.length ? '' : late ? ` · ยังบันทึกคะแนนไม่ครบ ${late} ห้อง` : ' · บันทึกคะแนนครบทุกห้อง'),
-    stat: { hasTable: true, classes: rows.length, active: act.length, late, ended: today && rows.every(x => x.ended) },
+    stat: { hasTable: true, classes: rows.length, active: act.length, late, ended: today && rows.every(x => x.ended), started: today && rows.some(x => x.started) },
   };
 }
 
@@ -275,7 +276,10 @@ function heroState(sectionCards, tt, day, now = new Date()) {
 // อารมณ์มีเฉพาะ "วันนี้" — เลือกดูวันอื่นในตารางสอนแล้วมาสคอตกลับเป็นปกติ (ภาพทั้งหมดวาดด้วย CSS ที่ [data-mood] ของ .hero-sky — ไม่แตะไฟล์รูป 10 แบบ)
 // time = ช่วงเวลา (heroTimeSlot → data-time) · day = วันสำคัญ (heroSpecialDay → data-day) — ก็มีเฉพาะ "วันนี้" เหมือนอารมณ์
 // lines = ข้อความที่มาสคอตหมุนพูด: [ข้อความตามเวลา (พักเที่ยง/เลิกคาบ)] + สถานะห้อง + ข้อความประจำวันตามกลุ่มมาสคอต (BuddhaRhythm = ธรรมะ/กำลังใจ · WorkRhythm = ไอเดียเปิดคาบ) เลือกตามวันที่ ไม่สุ่ม
-const HERO_WORRY_LATE = 3;                              // ค้างตั้งแต่กี่ห้องถึงทำหน้าห่วง (หรือค้างอย่างน้อย 2 ห้องและเกินครึ่งของห้องที่ต้องบันทึก)
+// ห่วง = ค้างอย่างน้อย HERO_WORRY_MIN ห้อง และ (สัดส่วนค้าง ≥ HERO_WORRY_RATIO ของห้องที่ต้องบันทึก หรือค้างถึงเพดาน HERO_WORRY_LATE ห้อง)
+// และต้องเลยเวลาที่คาบแรกเริ่มแล้วเท่านั้น (ก่อนหน้านั้นยังไม่ถึงเวลาต้องกังวล)
+const HERO_WORRY_MIN = 2, HERO_WORRY_RATIO = 0.4, HERO_WORRY_LATE = 5;
+const HERO_SAVED_KEY = 'hero-saved-day', HERO_CELEBRATED_KEY = 'hero-celebrated-day';   // localStorage: วันที่ (YYYY-MM-DD) ที่บันทึกคะแนนล่าสุด / ที่ฉลองคอนเฟตติไปแล้ว
 const HERO_LUNCH = [11 * 60 + 30, 13 * 60];             // ช่วงพักเที่ยง [เริ่ม, สิ้นสุด) เป็นนาทีของวัน
 const HERO_TIPS = {
   buddharhythm: [
@@ -376,12 +380,30 @@ function heroSpecialDay(now = new Date()) {
   const hit = HERO_SPECIAL.find(([, a, b = a]) => { const k = a.length > 5 ? ymd : md; return a <= b ? k >= a && k <= b : k >= a || k <= b; });
   return hit ? hit[0] : '';
 }
-function heroMood(state, day, now = new Date(), group = 'buddharhythm') {
+// วันที่ท้องถิ่น YYYY-MM-DD ใช้เทียบ "วันนี้" ของแฟลกใน localStorage
+const heroDayKey = (now = new Date()) => now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0') + '-' + String(now.getDate()).padStart(2, '0');
+function heroStoreGet(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+function heroStoreSet(k, v) { try { localStorage.setItem(k, v); } catch (e) { /* โหมดส่วนตัว/เต็ม — ข้ามได้ */ } }
+// scores.js เรียกทุกครั้งที่บันทึกคะแนน → joy ขึ้นได้เมื่อวันนี้ได้ลงมือบันทึกจริง (ไม่ใช่ครบมาตั้งแต่เมื่อวาน)
+function heroMarkSaved(now = new Date()) { heroStoreSet(HERO_SAVED_KEY, heroDayKey(now)); }
+function heroSavedToday(now = new Date()) { return heroStoreGet(HERO_SAVED_KEY) === heroDayKey(now); }
+// ฉลองคอนเฟตติครั้งเดียวต่อวัน: true เฉพาะครั้งแรกที่ joy ขึ้นในวันนั้น (ครั้งต่อๆ ไปเหลือแค่ท่าดีใจนิ่งๆ)
+function heroCelebrateOnce(now = new Date()) {
+  const k = heroDayKey(now);
+  if (heroStoreGet(HERO_CELEBRATED_KEY) === k) return false;
+  heroStoreSet(HERO_CELEBRATED_KEY, k);
+  return true;
+}
+// opts.savedToday: วันนี้มีการบันทึกคะแนนแล้ว (ส่งเข้ามาเพื่อให้ฟังก์ชันนี้ยังบริสุทธิ์/ทดสอบง่าย)
+function heroMood(state, day, now = new Date(), group = 'buddharhythm', opts = {}) {
   if (now.getDay() !== day) return { mood: '', time: '', day: '', lines: [state.say] };
   const st = state.stat, min = now.getHours() * 60 + now.getMinutes();
   const lunch = min >= HERO_LUNCH[0] && min < HERO_LUNCH[1];
-  const worry = st.active > 0 && (st.late >= HERO_WORRY_LATE || (st.late >= 2 && st.late / st.active >= 0.5));
-  const joy = st.active > 0 && st.late === 0;
+  // ไม่มีตาราง (started = undefined) → ถือว่าเริ่มงานเมื่อพ้นช่วงเช้า (09:00)
+  const started = st.started === undefined ? min >= HERO_MORNING[1] : st.started || st.ended;
+  const worry = st.active > 0 && started && st.late >= HERO_WORRY_MIN && (st.late / st.active >= HERO_WORRY_RATIO || st.late >= HERO_WORRY_LATE);
+  // joy = รางวัลของการทำงาน: ครบทุกห้อง และ (คาบวันนี้จบหมดแล้ว หรือวันนี้เพิ่งบันทึกคะแนน)
+  const joy = st.active > 0 && st.late === 0 && (st.ended || !!opts.savedToday);
   const mood = st.hasTable && st.classes === 0 ? 'rest' : worry ? 'worry' : joy ? 'joy' : lunch ? 'rest' : '';
   const tips = HERO_TIPS[group] || HERO_TIPS.buddharhythm;
   const dayNo = Math.floor((now.getTime() - now.getTimezoneOffset() * 60000) / 86400000);   // วันที่ท้องถิ่นเป็นเลขวัน → เปลี่ยนข้อความวันละครั้ง
@@ -447,7 +469,7 @@ function heroWeather() {
 }
 function buildHeroHtml(sectionCards, tt) {
   const today = new Date().getDay();
-  const hs = heroState(sectionCards, tt, today), hm = heroMood(hs, today, new Date(), heroMascotGroup());
+  const hs = heroState(sectionCards, tt, today), hm = heroMood(hs, today, new Date(), heroMascotGroup(), { savedToday: heroSavedToday() });
   const { picks } = hs, say = hm.lines[0];
   const date = new Date().toLocaleDateString('th-TH', { weekday: 'long', day: 'numeric', month: 'long' });
   return `
@@ -525,12 +547,15 @@ async function renderDashboard() {
   const heroDraw = (next) => {
     const bbs = document.getElementById('hero-bbs'), say = document.getElementById('hero-say');
     if (!bbs || !say) return;
-    const now = new Date(), s = heroState(sectionCards, heroTt, heroDay, now), m = heroMood(s, heroDay, now, heroMascotGroup());
+    const now = new Date(), s = heroState(sectionCards, heroTt, heroDay, now), m = heroMood(s, heroDay, now, heroMascotGroup(), { savedToday: heroSavedToday(now) });
     heroLines = m.lines; heroLine = next ? (heroLine + 1) % heroLines.length : 0;
     say.textContent = heroLines[heroLine]; bbs.innerHTML = heroBubblesHtml(s.picks);
     const sky = view.querySelector('.hero-sky');
     if (sky) {
       sky.setAttribute('data-mood', m.mood);
+      // คอนเฟตติเล่นรอบเดียวต่อวัน (ครั้งแรกที่ joy ขึ้น) · ออกจาก joy เมื่อไรค่อยเคลียร์ · ค้างอยู่ใน joy = ไม่เริ่มเล่นซ้ำ
+      if (m.mood !== 'joy') sky.removeAttribute('data-celebrate');
+      else if (!sky.hasAttribute('data-celebrate') && heroCelebrateOnce(now)) sky.setAttribute('data-celebrate', '');
       [['data-time', m.time], ['data-day', m.day]].forEach(([k, v]) => { if (v) sky.setAttribute(k, v); else sky.removeAttribute(k); });
     }
   };

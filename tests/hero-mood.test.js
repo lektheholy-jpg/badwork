@@ -26,7 +26,7 @@ const E = (day, period, id) => ({ day, period, span: 1, kind: 'class', courseId:
 // วันพฤหัส (getDay=4): สอนห้อง 1-4 คาบ 0-3 (08:00-11:50)
 const sched = { periods, entries: [1, 2, 3, 4].map((id, i) => E(4, i, id)) };
 const at = (h, m = 0) => new Date(2026, 11, 3, h, m);   // พฤหัส 3 ธ.ค. 2026
-const mood = (cards, tt, now, group) => { const s = T.heroState(cards, tt, now.getDay(), now); return T.heroMood(s, now.getDay(), now, group); };
+const mood = (cards, tt, now, group, opts) => { const s = T.heroState(cards, tt, now.getDay(), now); return T.heroMood(s, now.getDay(), now, group, opts); };
 
 console.log('ห่วง: ห้องค้างเยอะ');
 const lateCards = [card(1, 'partial'), card(2, 'partial'), card(3, 'partial'), card(4, 'complete', 100)];
@@ -39,8 +39,11 @@ ok(m.mood === '', 'ค้างแค่ 1 ห้อง → ปกติ (ไม
 
 console.log('ดีใจ: ครบทุกห้อง');
 const doneCards = [1, 2, 3, 4].map(i => card(i, 'complete', 100));
-m = mood(doneCards, sched, at(9));
-ok(m.mood === 'joy' && m.lines[0].includes('บันทึกคะแนนครบ'), 'ครบทุกห้อง → ดีใจ + ข้อความสถานะ', m);
+m = mood(doneCards, sched, at(9), undefined, { savedToday: true });
+ok(m.mood === 'joy' && m.lines[0].includes('บันทึกคะแนนครบ'), 'ครบทุกห้อง + วันนี้เพิ่งบันทึก → ดีใจ + ข้อความสถานะ', m);
+ok(mood(doneCards, sched, at(9)).mood === '', 'ครบมาตั้งแต่เมื่อวาน ยังไม่ได้ทำอะไรวันนี้ → ปกติ (ไม่ฉลองลอยๆ)');
+ok(mood(doneCards, sched, at(15)).mood === 'joy', 'คาบวันนี้จบหมดแล้ว + ครบทุกห้อง → ดีใจ แม้ไม่มีการบันทึกวันนี้');
+ok(mood(doneCards, sched, at(10), undefined, { savedToday: false }).mood === '', 'คาบยังไม่จบและไม่ได้บันทึกวันนี้ → ไม่ดีใจ');
 m = mood(doneCards.map(c => ({ ...c, studentCount: 0 })), sched, at(9));
 ok(m.mood === '', 'ไม่มีห้องที่ต้องบันทึก (ไม่มีนักเรียน) → ไม่ฉลองลอยๆ', m.mood);
 
@@ -200,6 +203,35 @@ ok(Array.from({ length: 5 }, (_, i) => T.heroCalcDays(2026 + i).children).every(
 ok(rules.includes('.hero-sky[data-day="christmas"] .hm-hat { display: none; }'), 'คริสต์มาส: หมวกซานต้าแทนหมวกนอน');
 ok(/@keyframes hm-balloon/.test(anim) && /@keyframes hm-bubble/.test(anim), 'ลูกโป่ง/ฟองขวดทดลองเคลื่อนไหวเฉพาะโหมดไม่ลดการเคลื่อนไหว');
 ok(/content: "\\0E01"/.test(rules), 'ตัวอักษร "ก" ใช้ escape (ไม่พึ่ง charset ของไฟล์ CSS)');
+
+console.log('ห่วง: สัดส่วน + เวลา (ข้อ 1-2)');
+const mk = (n, late) => Array.from({ length: n }, (_, i) => card(i + 1, i < late ? 'partial' : 'complete', i < late ? 40 : 100));
+const sched8 = { periods, entries: Array.from({ length: 8 }, (_, i) => E(4, i, i + 1)) };
+ok(mood(mk(8, 3), sched8, at(9)).mood === '', 'สอน 8 ห้อง ค้าง 3 (37%) → ยังไม่ห่วง (เดิมห่วงตั้งแต่ 3 ห้อง)');
+ok(mood(mk(8, 4), sched8, at(9)).mood === 'worry', 'สอน 8 ห้อง ค้าง 4 (50%) → ห่วง');
+ok(mood(mk(3, 2), { periods, entries: [1, 2, 3].map((id, i) => E(4, i, id)) }, at(9)).mood === 'worry', 'สอน 3 ห้อง ค้าง 2 (67%) → ห่วง');
+ok(mood(mk(3, 1), { periods, entries: [1, 2, 3].map((id, i) => E(4, i, id)) }, at(9)).mood === '', 'ค้างแค่ 1 ห้อง → ไม่ห่วง (ขั้นต่ำ 2 ห้อง)');
+ok(mood(lateCards, sched, at(7, 0)).mood === '', 'ตี 7 คาบแรกยังไม่เริ่ม → ไม่ห่วง แม้ค้างเยอะ');
+ok(mood(lateCards, sched, at(7, 59)).mood === '' && mood(lateCards, sched, at(8, 0)).mood === 'worry', 'ห่วงเริ่มที่ 08:00 (คาบแรกเริ่ม) ไม่ใช่ก่อนหน้านั้น');
+ok(mood(lateCards, sched, at(16)).mood === 'worry', 'หลังเลิกคาบ ยังค้างเยอะ → ห่วง');
+ok(T.heroState(lateCards, null, 4, at(9)).stat.started === undefined && mood(lateCards, null, at(8, 30)).mood === '' && mood(lateCards, null, at(9, 0)).mood === 'worry', 'ไม่มีตารางสอน: ใช้นาฬิกา (ห่วงตั้งแต่ 09:00)');
+
+console.log('ฉลองครั้งเดียว (ข้อ 4)');
+ok(/\.hero-sky\[data-mood="joy"\]\[data-celebrate\] \.hero-fx i\s*\{[^}]*\b1 both\b/.test(css) && !/\[data-mood="joy"\] \.hero-fx i\s*\{[^}]*infinite/.test(css), 'คอนเฟตติเล่นรอบเดียวเฉพาะเมื่อมี data-celebrate (ไม่วนไม่รู้จบ)');
+ok(/heroCelebrateOnce\(now\)/.test(dash) && /data-celebrate/.test(dash), 'heroDraw ตั้ง data-celebrate ผ่าน heroCelebrateOnce');
+{
+  const store = {};
+  const cx = { localStorage: { getItem: k => (k in store ? store[k] : null), setItem: (k, v) => { store[k] = String(v); } } };
+  vm.createContext(cx);
+  vm.runInContext("const HERO_SAVED_KEY = 'hero-saved-day', HERO_CELEBRATED_KEY = 'hero-celebrated-day';" + cut(dash, 'const heroDayKey', 'function heroMood') + 'this.__h = { heroCelebrateOnce, heroMarkSaved, heroSavedToday };', cx);
+  const H = cx.__h;
+  ok(H.heroCelebrateOnce(at(10)) === true && H.heroCelebrateOnce(at(11)) === false, 'ฉลองครั้งแรกของวัน = true · ครั้งต่อไปวันเดียวกัน = false');
+  ok(H.heroCelebrateOnce(new Date(2026, 11, 4, 9)) === true, 'ขึ้นวันใหม่ → ฉลองได้อีกครั้ง');
+  ok(H.heroSavedToday(at(9)) === false, 'ยังไม่เคยบันทึก → savedToday = false');
+  H.heroMarkSaved(at(9));
+  ok(H.heroSavedToday(at(20)) === true && H.heroSavedToday(new Date(2026, 11, 4, 9)) === false, 'บันทึกแล้ววันนี้ = true · วันถัดไป = false');
+}
+ok(/heroMarkSaved\(\)/.test(R('js/scores.js')), 'scores.js แจ้ง heroMarkSaved ทุกครั้งที่บันทึกคะแนน');
 
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);
