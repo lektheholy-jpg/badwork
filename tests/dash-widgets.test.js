@@ -559,66 +559,104 @@ async function pickTimerTests() {
   w.eval(toolsSrc + '\nwindow.ToolsState = ToolsState;');
 
   console.log('widget สุ่มเรียกชื่อ · จับเวลา');
-  ok(/pick/.test(w.__dw.DASH_WIDGETS.map(x => x.id).join()) && w.__dw.DASH_WIDGETS.filter(x => ['pick', 'timer'].includes(x.id)).every(x => x.defaultOn === false && x.movable && x.cat === 'teach' && x.desc), 'สุ่มเรียกชื่อ + จับเวลา: ปิดไว้ก่อน · อยู่หมวกการสอน · มีคำอธิบาย');
+  ok(w.__dw.DASH_WIDGETS.filter(x => ['pick', 'timer'].includes(x.id)).every(x => x.defaultOn === false && x.movable && x.cat === 'teach' && x.desc), 'สุ่มเรียกชื่อ + จับเวลา: ปิดไว้ก่อน · อยู่หมวกการสอน · มีคำอธิบาย');
   ok(w.__dw.DASH_WIDGETS.slice(0, 9).map(x => x.id).join() === 'hero,timetable,notes,weather,docs,rooms,compare,grades,charts', 'ลำดับ widget เดิมไม่ขยับ (ของใหม่ต่อท้าย)');
 
   // ปิดอยู่ (ค่าเริ่มต้น) → หน้าแรกมีแค่ที่ว่าง dw-off · ต้องไม่ error (เคยพัง: อ่าน null ของ widget ที่ไม่มีเนื้อหา)
   const rejected = []; const onRej = e => rejected.push(e); process.on('unhandledRejection', onRej);
   w.localStorage.clear();
-  const offView = w.document.getElementById('view');
-  offView.innerHTML = `<div class="dash">${w.buildDashWithWidgets([], null, [{ id: 'c1', name: 'x' }], 10, 50)}</div>`;
-  const offDash = offView.querySelector('.dash');
-  w.initWidgetSystem();
+  const cards = [
+    { courseId: 'c1', sectionId: 's1', courseName: 'คณิต', level: 'ม.1', room: '1', studentCount: 3 },
+    { courseId: 'c1', sectionId: 's2', courseName: 'คณิต', level: 'ม.1', room: '2', studentCount: 0 },
+  ];
+  const build = () => {
+    const view = w.document.getElementById('view');
+    view.innerHTML = `<div class="dash">${w.buildDashWithWidgets(cards, null, [{ id: 'c1', name: 'x' }], 10, 50)}</div>`;
+    const dash = view.querySelector('.dash');
+    w.initWidgetSystem();
+    return dash;
+  };
+  const offDash = build();
   await sleep(60);
   ok(offDash.querySelectorAll(':scope > .dw-off[data-dw="pick"], :scope > .dw-off[data-dw="timer"]').length === 2 && !offDash.querySelector('.pkw, .tmw') && rejected.length === 0, 'สุ่มเรียกชื่อ · จับเวลาปิดอยู่ → เหลือแต่ที่ว่าง ไม่ error', rejected.map(String));
   process.off('unhandledRejection', onRej);
 
   w.localStorage.clear(); w.setWidgetVisible('pick', true); w.setWidgetVisible('timer', true);
-  const view = w.document.getElementById('view');
-  view.innerHTML = `<div class="dash">${w.buildDashWithWidgets([], null, [{ id: 'c1', name: 'x' }], 10, 50)}</div>`;
-  const dash = view.querySelector('.dash');
-  w.initWidgetSystem();
+  let dash = build();
   await sleep(40);
   const pk = dash.querySelector(':scope > [data-dw="pick"]'), tm = dash.querySelector(':scope > [data-dw="timer"]');
-  ok(!!pk && !!tm && pk.classList.contains('pkw') || !!pk?.matches('.card.pkw'), 'เปิดแล้วเห็นการ์ดสุ่มเรียกชื่อ + จับเวลาบนหน้าแรก');
+  ok(pk.matches('.card.pkw') && tm.matches('.card.tmw'), 'เปิดแล้วเห็นการ์ดสุ่มเรียกชื่อ + จับเวลาบนหน้าแรก');
 
   // --- สุ่มเรียกชื่อ
   const pq = k => pk.querySelector(`[data-pkw="${k}"]`);
   const sel = pq('room');
-  ok(sel.options.length === 2 && /ม\.1 คณิต · ห้อง 1/.test(sel.options[1].textContent) && !pq('go').disabled, 'เลือกห้องได้ (ดึงรายการห้องชุดเดียวกับหน้าเครื่องมือ)');
+  ok(sel.options.length === 3 && !sel.disabled && sel.options[1].textContent.includes('ม.1 คณิต · ห้อง 1 (3 คน)') && sel.options[2].disabled, 'เลือกห้องได้ทันที: รายการห้องมาจากข้อมูลหน้าแรก (ไม่ต้องรอโหลดโมดูล) · ห้องที่ไม่มีนักเรียนเลือกไม่ได้');
+  const emptyHtml = w.dwPickHtml([]);
+  ok(/<select[^>]*disabled/.test(emptyHtml) && emptyHtml.includes('ยังไม่มีห้องเรียน'), 'ไม่มีห้องเลย → ช่องเลือกห้องปิด + บอกว่ายังไม่มีห้องเรียน');
   pq('go').click(); await sleep(30);
-  ok(w.__toasts.includes('ใส่รายชื่อก่อน') && pq('out').textContent === '—', 'ยังไม่เลือกห้อง → เตือน ไม่สุ่ม');
-  sel.value = 'c1|s1'; sel.dispatchEvent(new w.Event('change')); await sleep(30);
-  ok(w.ToolsState.names === 'กอ ก\nขอ ข\nคอ ค' && /0 จาก 3 คน/.test(pq('left').textContent), 'เลือกห้อง → โหลดรายชื่อเข้า ToolsState (ใช้ร่วมกับหน้าเครื่องมือ)');
+  ok(w.__toasts.includes('เลือกห้องเรียนก่อน') && pq('out').textContent === '—', 'ยังไม่เลือกห้อง → เตือน ไม่สุ่ม');
+  sel.value = 'c1|s1'; sel.dispatchEvent(new w.Event('change')); await sleep(40);
+  ok(w.ToolsState.names === 'กอ ก\nขอ ข\nคอ ค' && /0 จาก 3 คน/.test(pq('left').textContent) && w.localStorage.getItem('dashPickRoom:u1') === 'c1|s1', 'เลือกห้อง → โหลดรายชื่อเข้า ToolsState (ใช้ร่วมกับหน้าเครื่องมือ) + จำห้องไว้');
   const got = [];
-  for (let i = 0; i < 3; i++) { pq('go').click(); await sleep(900); got.push(pq('out').textContent); }
-  ok(new Set(got).size === 3 && got.every(n => kids.includes(n)) && /3 จาก 3 คน/.test(pq('left').textContent), 'ไม่สุ่มซ้ำ: 3 ครั้ง ได้ครบ 3 คนไม่ซ้ำ', got);
+  for (let i = 0; i < 3; i++) { pq('go').click(); await sleep(950); got.push(pq('out').textContent); }
+  ok(new Set(got).size === 3 && got.every(n => kids.includes(n)) && /3 จาก 3 คน/.test(pq('left').textContent) && pk.querySelectorAll('.pkw-chip').length === 3, 'ไม่สุ่มซ้ำ: 3 ครั้ง ได้ครบ 3 คนไม่ซ้ำ + ขึ้นประวัติ', got);
+  ok(!pq('stage').classList.contains('is-spin') && pq('out').classList.contains('is-new'), 'สุ่มเสร็จ → เลิกเอฟเฟกต์สลับชื่อ + เล่นแอนิเมชันโชว์ชื่อ');
   w.__toasts = [];
-  pq('go').click(); await sleep(30);
+  pq('go').click(); await sleep(60);
   ok(w.__toasts.some(m => /สุ่มครบทุกคนแล้ว/.test(m)), 'สุ่มครบแล้ว → แจ้งให้ล้างประวัติ');
   pq('reset').click();
-  ok(w.ToolsState.picked.length === 0 && pq('out').textContent === '—' && /0 จาก 3 คน/.test(pq('left').textContent), 'ล้างประวัติ → เริ่มใหม่');
-  pq('go').click(); pq('go').click(); await sleep(900);
+  ok(w.ToolsState.picked.length === 0 && pq('out').textContent === '—' && /0 จาก 3 คน/.test(pq('left').textContent) && !pk.querySelector('.pkw-chip'), 'ล้างประวัติ → เริ่มใหม่');
+  pq('go').click(); pq('go').click(); await sleep(950);
   ok(w.ToolsState.picked.length === 1, 'กดซ้ำระหว่างกำลังสุ่ม → นับครั้งเดียว');
+  pq('norepeat').checked = false; pq('norepeat').dispatchEvent(new w.Event('change'));
+  ok(w.ToolsState.noRepeat === false, 'ติ๊ก "ไม่สุ่มซ้ำ" ออก → ใช้ค่าเดียวกับหน้าเครื่องมือ');
+  w.ToolsState.noRepeat = true;
+
+  // วาดหน้าแรกใหม่ (เช่น กลับมาจากหน้าอื่น) → ห้องที่เลือกไว้ยังอยู่ และไม่ต้องกดเลือกใหม่
+  dash = build(); await sleep(60);
+  const pk2 = dash.querySelector(':scope > [data-dw="pick"]');
+  ok(pk2.querySelector('[data-pkw="room"]').value === 'c1|s1' && /จาก 3 คน/.test(pk2.querySelector('[data-pkw="left"]').textContent), 'วาดหน้าแรกใหม่ → ห้องที่เลือกไว้ถูกเลือกอยู่ + รายชื่อพร้อม');
 
   // --- จับเวลา
-  const tq = k => tm.querySelector(`[data-tmw="${k}"]`);
-  ok(tq('state').textContent === 'พร้อมเริ่ม' && tq('toggle').textContent === 'เริ่ม' && tm.querySelectorAll('[data-tmw-min]').length === 3 && [...tm.querySelectorAll('[data-tmw-min]')].map(b => b.dataset.tmwMin).join() === '1,3,5', 'จับเวลา: มีปุ่มลัด 1 · 3 · 5 นาที');
-  tm.querySelector('[data-tmw-min="3"]').click();
-  ok(w.ToolsState.timerId && tq('out').textContent === '03:00' && tm.dataset.state === 'run' && tm.querySelector('[data-tmw-min="3"]').getAttribute('aria-pressed') === 'true', 'กดปุ่มลัด 3 นาที → ตั้งเวลา + เริ่มนับทันที');
+  const tm2 = dash.querySelector(':scope > [data-dw="timer"]');
+  const tq = k => tm2.querySelector(`[data-tmw="${k}"]`);
+  ok(tq('state').textContent === 'พร้อมเริ่ม' && tq('label').textContent === 'เริ่ม' && [...tm2.querySelectorAll('[data-tmw-min]')].map(b => b.dataset.tmwMin).join() === '1,3,5', 'จับเวลา: มีปุ่มลัด 1 · 3 · 5 นาที');
+  tm2.querySelector('[data-tmw-min="3"]').click();
+  ok(w.ToolsState.timerId && tq('out').textContent === '03:00' && tm2.dataset.state === 'run' && tm2.querySelector('[data-tmw-min="3"]').getAttribute('aria-pressed') === 'true', 'กดปุ่มลัด 3 นาที → ตั้งเวลา + เริ่มนับทันที');
   w.ToolsState.timerEndAt -= 5000; w.toolsTimerTick();   // เดินไป 5 วินาที
+  ok(tq('arc').getAttribute('stroke-dashoffset') !== '0', 'วงแหวนหดตามเวลาที่เดินไป');
   tq('toggle').click();
-  ok(!w.ToolsState.timerId && tm.dataset.state === 'pause' && tq('out').textContent === '02:55' && tq('toggle').textContent === 'เริ่มต่อ', 'กดอีกครั้ง → หยุดชั่วคราว (ปุ่มกลายเป็น เริ่มต่อ)');
+  ok(!w.ToolsState.timerId && tm2.dataset.state === 'pause' && tq('out').textContent === '02:55' && tq('label').textContent === 'เริ่มต่อ', 'กดอีกครั้ง → หยุดชั่วคราว (ปุ่มกลายเป็น เริ่มต่อ)');
   tq('toggle').click();
-  ok(!!w.ToolsState.timerId && tm.dataset.state === 'run', 'เริ่มต่อได้');
+  ok(!!w.ToolsState.timerId && tm2.dataset.state === 'run', 'เริ่มต่อได้');
   tq('reset').click();
-  ok(!w.ToolsState.timerId && tm.dataset.state === 'idle' && tq('out').textContent === '03:00' && Number(tq('bar').value) === 100, 'รีเซ็ต → กลับเป็น 03:00 เต็มหลอด');
-  w.ToolsState.timerLeft = 1; w.ToolsState.timerEndAt = Date.now() + 200; w.toolsTimerStart(); await sleep(1500);
-  ok(tm.dataset.state === 'done' && tq('out').textContent === '00:00' && tq('toggle').textContent === 'เริ่มใหม่', 'หมดเวลา → สถานะ หมดเวลา · ปุ่ม เริ่มใหม่');
+  ok(!w.ToolsState.timerId && tm2.dataset.state === 'idle' && tq('out').textContent === '03:00' && tq('arc').getAttribute('stroke-dashoffset') === '0', 'รีเซ็ต → กลับเป็น 03:00 เต็มวง');
+  w.ToolsState.timerLeft = 1; w.toolsTimerStart(); await sleep(1500);
+  ok(tm2.dataset.state === 'done' && tq('out').textContent === '00:00' && tq('label').textContent === 'เริ่มใหม่', 'หมดเวลา → สถานะ หมดเวลา · ปุ่ม เริ่มใหม่');
   w.toolsTimerStop();
 
+  // --- ปุ่มขยายเต็มจอ (jsdom ไม่มี Fullscreen API → ใช้แบบคลุมหน้า: ย้ายการ์ดไป body แล้วย้ายกลับ)
+  console.log('ปุ่มขยายเต็มจอ');
+  for (const [card, key, pre] of [[pk2, 'full', 'pkw'], [tm2, 'full', 'tmw']]) {
+    const btn = card.querySelector(`[data-${pre}="full"]`);
+    const parent = card.parentElement, next = card.nextElementSibling;
+    ok(btn && btn.getAttribute('aria-pressed') === 'false' && btn.getAttribute('aria-label') === 'ขยายเต็มจอ', `${pre === 'pkw' ? 'สุ่มเรียกชื่อ' : 'จับเวลา'}: มีปุ่มขยายเต็มจอ`);
+    btn.click(); await sleep(20);
+    ok(card.classList.contains('is-full') && card.parentElement === w.document.body && btn.getAttribute('aria-pressed') === 'true' && btn.getAttribute('aria-label') === 'ออกจากเต็มจอ', 'กดแล้วขยายเต็มจอ (ปุ่มกลายเป็น ออกจากเต็มจอ)');
+    ok(w.document.activeElement === card.querySelector(pre === 'pkw' ? '[data-pkw="go"]' : '[data-tmw="toggle"]'), 'โฟกัสไปที่ปุ่มหลัก → กดสเปซ/เอนเตอร์สั่งงานได้เลยตอนฉาย');
+    card.dispatchEvent(new w.KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    ok(!card.classList.contains('is-full') && card.parentElement === parent && card.nextElementSibling === next && btn.getAttribute('aria-pressed') === 'false', 'กด Esc → ออกจากเต็มจอ กลับที่เดิมในหน้าแรก');
+    btn.click(); await sleep(20); btn.click();
+    ok(!card.classList.contains('is-full') && card.parentElement === parent, 'กดปุ่มซ้ำ → ออกจากเต็มจอ');
+  }
+  // เต็มจออยู่แล้วหน้าแรกถูกวาดใหม่ → ไม่ทิ้งการ์ดค้างบนจอ
+  pk2.querySelector('[data-pkw="full"]').click(); await sleep(20);
+  build(); await sleep(20);
+  pk2.querySelector('[data-pkw="full"]').click();
+  ok(!pk2.isConnected, 'หน้าแรกวาดใหม่ระหว่างเต็มจอ → ออกแล้วไม่เหลือการ์ดเก่าค้าง');
+
   console.log('สไตล์ widget (css/style.css)');
-  ok(/\.pkw\b/.test(css) && /\.tmw\b/.test(css) && /\.dwp-pick\b/.test(css) && /\.dwp-tm\b/.test(css), 'มีสไตล์การ์ด + ภาพตัวอย่างย่อในแผงเพิ่ม widget');
+  ok(/\.pkw\b/.test(css) && /\.tmw\b/.test(css) && /\.pkw\.is-full/.test(css) && /\.tmw\.is-full/.test(css) && /\.dwp-pick\b/.test(css) && /\.dwp-tm\b/.test(css), 'มีสไตล์การ์ด + โหมดเต็มจอ + ภาพตัวอย่างย่อในแผงเพิ่ม widget');
   ok(w.__dw.DASH_WIDGETS.every(x => !x.movable || /dwp-/.test(css.slice(0, css.length)) ) && /pick:\s+'<span class="dwp dwp-pick"/.test(src) && /timer:\s+'<span class="dwp dwp-tm"/.test(src), 'ทุก widget ที่นำออกได้ มีภาพตัวอย่างย่อ');
 }
 

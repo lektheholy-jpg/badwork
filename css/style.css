@@ -3363,27 +3363,90 @@ table.tt tr.is-today td.tt-cell { background: color-mix(in srgb, var(--hue-orang
 .wg-mv:focus-visible { outline: 2px solid var(--primary-solid); outline-offset: 2px; }
 @media (max-width: 520px) { .wg-row { gap: 8px; } .wg-mv { width: 30px; height: 30px; } .wg-pos { display: block; width: fit-content; margin: 2px 0 0; } }
 
-/* ===== วิดเจ็ตหน้าแรก: สุ่มเรียกชื่อ · จับเวลา (js/dashboard-widgets.js · ตรรกะร่วมกับ js/tools.js) ===== */
-.pkw { --w: var(--hue-violet); margin: 0 0 22px; padding: 18px 20px; }
-.tmw { --w: var(--hue-teal); margin: 0 0 22px; padding: 18px 20px; }
-.pkw-head, .tmw-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 12px; }
-.pkw-head .card-title, .tmw-head .card-title { margin: 0; }
-.pkw-room { width: auto; max-width: 100%; min-width: 180px; }
-.pkw-stage { display: grid; place-items: center; min-height: 112px; margin-bottom: 14px; border-radius: var(--radius-ui); background: var(--surface-sunken); box-shadow: inset 0 0 0 1.5px color-mix(in oklab, var(--w) 22%, transparent); }
-.pkw-name { padding: 14px 12px; font-size: clamp(28px, 5vw, 44px); font-weight: 700; line-height: 1.3; text-align: center; word-break: break-word; color: color-mix(in oklab, var(--w) 80%, var(--ink)); }
-.pkw-row, .tmw-ctl { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
-.pkw-left { flex: 1 1 auto; min-width: 0; font-size: 13.5px; font-weight: 600; color: var(--ink-soft); }
-.tmw-state { font-size: 12.5px; font-weight: 700; color: var(--ink-soft); }
-.tmw-time { font-family: var(--font-head); font-size: clamp(44px, 8vw, 64px); font-weight: 700; line-height: 1.1; text-align: center; font-variant-numeric: tabular-nums; color: color-mix(in oklab, var(--w) 80%, var(--ink)); }
-.tmw[data-warn="1"] .tmw-time, .tmw[data-state="done"] .tmw-time { color: var(--viz-red); }
-.tmw-bar { display: block; width: 100%; height: 8px; margin: 12px 0 14px; border: 0; border-radius: var(--radius-pill); overflow: hidden; appearance: none; -webkit-appearance: none; background: color-mix(in oklab, var(--w) 16%, var(--surface-sunken)); color: var(--w); }
-.tmw-bar::-webkit-progress-bar { background: transparent; }
-.tmw-bar::-webkit-progress-value { border-radius: var(--radius-pill); background: var(--w); transition: width .25s linear; }
-.tmw-bar::-moz-progress-bar { border-radius: var(--radius-pill); background: var(--w); }
-.tmw-presets { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
-.tmw-preset { border: none; border-radius: var(--radius-pill); padding: 8px 18px; font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; background: var(--surface-sunken); color: var(--ink-soft); transition: transform .12s ease; }
+/* ===== วิดเจ็ตหน้าแรก: สุ่มเรียกชื่อ · จับเวลา (js/dashboard-widgets.js · ตรรกะร่วมกับ js/tools.js) · มีโหมดเต็มจอ (.is-full) สำหรับฉายหน้าชั้น ===== */
+.pkw { --w: var(--hue-violet); position: relative; margin: 0 0 22px; padding: 18px 20px 20px; overflow: hidden; background: linear-gradient(165deg, color-mix(in oklab, var(--w) 9%, var(--card)), var(--card) 60%); }
+.tmw { --w: var(--hue-teal); position: relative; margin: 0 0 22px; padding: 18px 20px 20px; overflow: hidden; background: linear-gradient(165deg, color-mix(in oklab, var(--w) 9%, var(--card)), var(--card) 60%); }
+.pkw-top, .tmw-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 14px; }
+.pkw-ttl, .tmw-ttl { display: flex; align-items: center; gap: 10px; min-width: 0; flex-wrap: wrap; }
+.pkw-ttl .card-title, .tmw-ttl .card-title { margin: 0; }
+.pkw-ico, .tmw-ico { display: grid; place-items: center; flex: none; width: 36px; height: 36px; border-radius: var(--radius-s); background: color-mix(in oklab, var(--w) 16%, var(--card)); color: color-mix(in oklab, var(--w) 85%, var(--ink)); }
+.pkw-ico svg, .tmw-ico svg, .dw-fsbtn svg, .tmw-play svg, .tmw-reset svg { display: block; width: 20px; height: 20px; }
+.dw-fsbtn { display: grid; place-items: center; flex: none; width: 40px; height: 40px; border: none; border-radius: var(--radius-pill); cursor: pointer; background: color-mix(in oklab, var(--w) 12%, var(--surface-sunken)); color: color-mix(in oklab, var(--w) 80%, var(--ink)); transition: transform .12s ease, background .15s ease; }
+.dw-fsbtn:hover { background: color-mix(in oklab, var(--w) 22%, var(--surface-sunken)); }
+.dw-fsbtn:active { transform: scale(.94); }
+.dw-fsbtn:focus-visible { outline: 2px solid var(--w); outline-offset: 2px; }
+.dash.is-editing .dw-fsbtn { display: none; }
+
+.pkw-room { width: 100%; margin-bottom: 12px; }
+.pkw-stage { position: relative; display: grid; place-items: center; min-height: 136px; margin-bottom: 14px; border-radius: var(--radius-ui); overflow: hidden; background: radial-gradient(120% 150% at 50% 0%, color-mix(in oklab, var(--w) 20%, var(--surface-sunken)), var(--surface-sunken)); box-shadow: inset 0 0 0 1.5px color-mix(in oklab, var(--w) 24%, transparent); }
+.pkw-cap { position: absolute; top: 10px; left: 14px; font-size: 12px; font-weight: 700; color: color-mix(in oklab, var(--w) 70%, var(--ink-soft)); }
+.pkw-name { padding: 28px 16px 18px; font-size: clamp(30px, 5.4vw, 52px); font-weight: 800; line-height: 1.25; text-align: center; word-break: break-word; color: color-mix(in oklab, var(--w) 82%, var(--ink)); transition: opacity .15s ease; }
+.pkw-stage.is-spin .pkw-name { opacity: .55; filter: blur(1.2px); }
+.pkw-row { display: flex; align-items: center; gap: 10px 14px; flex-wrap: wrap; }
+.pkw-go { justify-content: center; min-width: 150px; padding: 12px 28px; font-size: 17px; }
+.pkw-check { display: inline-flex; align-items: center; gap: 6px; font-size: 13.5px; font-weight: 600; color: var(--ink-soft); }
+.pkw-check input { width: 17px; height: 17px; accent-color: var(--w); }
+.pkw-left { position: absolute; top: 10px; right: 14px; font-size: 12px; font-weight: 700; color: color-mix(in oklab, var(--w) 70%, var(--ink-soft)); }
+.pkw-reset { margin-left: auto; }
+.pkw-hist { display: flex; flex-wrap: wrap; gap: 6px; }
+.pkw-hist:not(:empty) { margin-top: 12px; }
+.pkw-chip { padding: 4px 12px; border-radius: var(--radius-pill); font-size: 13px; background: color-mix(in oklab, var(--w) 12%, var(--surface-sunken)); color: var(--ink); }
+
+.tmw-state { display: inline-flex; align-items: center; gap: 6px; padding: 3px 12px; border-radius: var(--radius-pill); font-size: 12.5px; font-weight: 700; background: color-mix(in oklab, var(--w) 14%, var(--surface-sunken)); color: color-mix(in oklab, var(--w) 80%, var(--ink)); }
+.tmw-state:empty { display: none; }
+.tmw-state::before { content: ''; width: 7px; height: 7px; border-radius: 50%; background: var(--w); }
+.tmw-body { display: flex; align-items: center; justify-content: center; gap: 20px 32px; flex-wrap: wrap; }
+.tmw-ring { position: relative; flex: none; width: 176px; aspect-ratio: 1; }
+.tmw-ring svg { display: block; width: 100%; height: 100%; transform: rotate(-90deg); }
+.tmw-track { fill: none; stroke: color-mix(in oklab, var(--w) 16%, var(--surface-sunken)); stroke-width: 9; }
+.tmw-arc { fill: none; stroke: var(--w); stroke-width: 9; stroke-linecap: round; transition: stroke-dashoffset .3s linear; }
+.tmw-face { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; }
+.tmw-time { font-family: var(--font-head); font-size: 40px; font-weight: 800; line-height: 1; font-variant-numeric: tabular-nums; color: color-mix(in oklab, var(--w) 82%, var(--ink)); }
+.tmw-sub { font-size: 12px; font-weight: 600; color: var(--ink-soft); }
+.tmw-side { display: flex; flex-direction: column; gap: 16px; flex: 1 1 220px; min-width: 0; max-width: 340px; }
+.tmw-presets { display: flex; gap: 8px; flex-wrap: wrap; }
+.tmw-preset { flex: 1 1 0; border: none; border-radius: var(--radius-pill); padding: 11px 14px; font: inherit; font-size: 15px; font-weight: 700; cursor: pointer; white-space: nowrap; background: var(--surface-sunken); color: var(--ink-soft); transition: transform .12s ease, background .15s ease; }
 .tmw-preset:active { transform: scale(.96); }
 .tmw-preset[aria-pressed="true"] { background: var(--w); color: var(--on-w); }
+.tmw-ctl { display: flex; align-items: center; gap: 12px; }
+.tmw-play { flex: 1 1 auto; justify-content: center; gap: 8px; padding: 13px 22px; font-size: 16px; }
+.tmw-reset { display: grid; place-items: center; flex: none; width: 48px; height: 48px; border: none; border-radius: 50%; cursor: pointer; background: var(--surface-sunken); color: var(--ink-soft); transition: transform .12s ease; }
+.tmw-reset:active { transform: scale(.92); }
+.tmw[data-warn="1"], .tmw[data-state="done"] { --w: var(--viz-red); }
+
+.pkw.is-full, .tmw.is-full { position: fixed; inset: 0; z-index: 3000; display: flex; flex-direction: column; margin: 0; padding: clamp(18px, 3.5vw, 44px); border-radius: 0; overflow: auto; background: radial-gradient(130% 90% at 50% 0%, color-mix(in oklab, var(--w) 16%, var(--bg)), var(--bg)); }
+.pkw.is-full .pkw-room { width: min(100%, 720px); align-self: center; font-size: clamp(16px, 2.2vw, 26px); }
+.pkw.is-full .pkw-stage { flex: 1 1 auto; min-height: 0; }
+.pkw.is-full .pkw-name { font-size: clamp(54px, 15vw, 280px); }
+.pkw.is-full .pkw-row { justify-content: center; }
+.pkw.is-full .pkw-reset { margin-left: 0; }
+.pkw.is-full .pkw-go { padding: .55em 1.6em; font-size: clamp(20px, 2.8vw, 36px); }
+.pkw.is-full .pkw-check { font-size: clamp(14px, 1.6vw, 20px); }
+.pkw.is-full .pkw-cap { top: clamp(10px, 2vh, 22px); left: clamp(14px, 2vw, 28px); font-size: clamp(13px, 1.6vw, 20px); }
+.pkw.is-full .pkw-left { top: clamp(10px, 2vh, 22px); right: clamp(14px, 2vw, 28px); font-size: clamp(13px, 1.6vw, 20px); }
+.pkw.is-full .pkw-chip { font-size: clamp(14px, 1.6vw, 20px); }
+.pkw.is-full .pkw-hist { justify-content: center; }
+.tmw.is-full .tmw-body { flex: 1 1 auto; flex-direction: column; justify-content: center; flex-wrap: nowrap; gap: clamp(14px, 3vh, 36px); }
+.tmw.is-full .tmw-ring { width: min(52vh, 80vw); }
+.tmw.is-full .tmw-time { font-size: min(12.5vh, 15vw); }
+.tmw.is-full .tmw-track, .tmw.is-full .tmw-arc { stroke-width: 6; }
+.tmw.is-full .tmw-sub { font-size: clamp(14px, 2.4vh, 26px); }
+.tmw.is-full .tmw-side { flex: none; align-items: center; width: min(100%, 640px); max-width: none; }
+.tmw.is-full .tmw-presets { justify-content: center; width: 100%; }
+.tmw.is-full .tmw-preset { padding: .6em 1.4em; font-size: clamp(16px, 3vh, 30px); }
+.tmw.is-full .tmw-ctl { width: 100%; }
+.tmw.is-full .tmw-play { padding: .6em 1.2em; font-size: clamp(18px, 3.4vh, 32px); }
+.tmw.is-full .tmw-reset { width: clamp(48px, 8vh, 78px); height: clamp(48px, 8vh, 78px); }
+.pkw.is-full .card-title, .tmw.is-full .card-title { font-size: clamp(20px, 3vh, 30px); }
+.pkw.is-full .pkw-ico, .tmw.is-full .tmw-ico { width: clamp(36px, 5vh, 56px); height: clamp(36px, 5vh, 56px); }
+.pkw.is-full .dw-fsbtn, .tmw.is-full .dw-fsbtn { width: clamp(40px, 6vh, 60px); height: clamp(40px, 6vh, 60px); }
+
+@media (prefers-reduced-motion: no-preference) {
+  .pkw-name.is-new { animation: pkw-pop .4s cubic-bezier(.2, 1.5, .4, 1); }
+  .tmw[data-warn="1"] .tmw-time { animation: tmw-pulse 1s ease-in-out infinite; }
+  @keyframes pkw-pop { 0% { transform: scale(.6); opacity: 0; } 100% { transform: scale(1); opacity: 1; } }
+  @keyframes tmw-pulse { 50% { transform: scale(1.08); } }
+}
 
 /* ===== วิดเจ็ตหน้าแรก: อากาศ · ภาพรวมเกรด · ความคืบหน้าเอกสาร (js/dashboard-widgets.js) ===== */
 .wxw {

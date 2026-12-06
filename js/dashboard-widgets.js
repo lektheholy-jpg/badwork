@@ -179,7 +179,7 @@ function buildDashWithWidgets(sectionCards, tt, courses, totalStudents, totalPro
         break;
 
       case 'pick':
-        html = dwPickHtml();
+        html = dwPickHtml(sectionCards);
         break;
 
       case 'timer':
@@ -663,67 +663,158 @@ function initWeatherWidget(dash) {
 }
 
 // ---------- สุ่มเรียกชื่อ · จับเวลา ----------
-// ตรรกะและสถานะอยู่ที่ js/tools.js (ToolsState · toolsPickRun · toolsTimer*) — widget แค่เป็นหน้าต่างเล็กๆ ของชุดเดียวกัน
-// โหลด tools.js ตอนวาด widget เท่านั้น (ผู้ใช้ที่ไม่ได้เปิด widget นี้ไม่เสียค่าโหลด)
-function dwPickHtml() {
+// ตรรกะและสถานะอยู่ที่ js/tools.js (ToolsState · toolsPickRun · toolsTimer*) — widget เป็นหน้าต่างเล็กๆ ของชุดเดียวกัน
+// โหลด tools.js ตอนใช้งานจริงครั้งแรก (ผู้ใช้ที่ไม่ได้เปิด widget นี้ไม่เสียค่าโหลด) · รายการห้องมาจากข้อมูลหน้าแรก (sectionCards) จึงเลือกห้องได้ทันที ไม่ต้องรอโหลดอะไร
+const DW_SVG = d => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">${d}</svg>`;
+const DW_TOOL_ICON = {
+  dice: DW_SVG('<rect x="4" y="4" width="16" height="16" rx="4.5"/><circle cx="9" cy="9" r="1.1" fill="currentColor"/><circle cx="15" cy="9" r="1.1" fill="currentColor"/><circle cx="9" cy="15" r="1.1" fill="currentColor"/><circle cx="15" cy="15" r="1.1" fill="currentColor"/>'),
+  timer: DW_SVG('<circle cx="12" cy="13.5" r="7.5"/><path d="M12 9.5v4l2.6 1.6"/><path d="M9.5 3h5"/>'),
+  play: DW_SVG('<path d="M8 5.5v13l11-6.5z" fill="currentColor"/>'),
+  pause: DW_SVG('<rect x="6.5" y="5" width="4" height="14" rx="1.2" fill="currentColor"/><rect x="13.5" y="5" width="4" height="14" rx="1.2" fill="currentColor"/>'),
+  reset: DW_SVG('<path d="M4 12a8 8 0 1 0 2.6-5.9"/><path d="M4 4.5v4.6h4.6"/>'),
+  expand: DW_SVG('<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>'),
+  shrink: DW_SVG('<path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/>'),
+};
+const dwEsc = x => (typeof escapeHtml === 'function' ? escapeHtml(x) : String(x));
+
+// ปุ่ม "ขยายเต็มจอ" — ใช้ Fullscreen API ถ้ามี (เหมาะกับฉายหน้าชั้น) · ไม่มี (เช่น iPhone) = ย้ายการ์ดไปคลุมทั้งหน้า (.is-full) แล้วย้ายกลับตอนออก · Esc ออกได้ทั้งสองแบบ
+function dwBindFullscreen(el, btn, main) {
+  const nativeEl = () => document.fullscreenElement || document.webkitFullscreenElement;
+  let ph = null;   // ที่เว้นไว้ตอนการ์ดถูกย้ายไป body (แบบไม่ใช้ API)
+  const paint = on => {
+    el.classList.toggle('is-full', on);
+    const label = on ? 'ออกจากเต็มจอ' : 'ขยายเต็มจอ';
+    btn.setAttribute('aria-pressed', String(on)); btn.setAttribute('aria-label', label); btn.title = label;
+    btn.innerHTML = on ? DW_TOOL_ICON.shrink : DW_TOOL_ICON.expand;
+  };
+  const focusMain = () => { if (main) main.focus({ preventScroll: true }); };
+  const exit = () => {
+    if (nativeEl() === el) { (document.exitFullscreen || document.webkitExitFullscreen).call(document); return; }
+    if (ph) { if (ph.isConnected) ph.replaceWith(el); else el.remove(); ph = null; }
+    paint(false);
+  };
+  const enter = async () => {
+    const req = el.requestFullscreen || el.webkitRequestFullscreen;
+    if (req) {
+      try { await req.call(el); paint(true); focusMain(); return; } catch (err) { /* เบราว์เซอร์ไม่ให้ → ใช้แบบคลุมหน้า */ }
+    }
+    ph = document.createComment('dw-full'); el.replaceWith(ph); document.body.appendChild(el);
+    paint(true); focusMain();
+  };
+  btn.addEventListener('click', () => { if (el.classList.contains('is-full')) exit(); else enter(); });
+  const sync = () => paint(nativeEl() === el);   // ผู้ใช้กด Esc ออกเอง (เบราว์เซอร์จัดการ) → ปรับปุ่ม/คลาสให้ตรง
+  el.addEventListener('fullscreenchange', sync);
+  el.addEventListener('webkitfullscreenchange', sync);
+  el.addEventListener('keydown', ev => { if (ev.key === 'Escape' && ph) exit(); });
+}
+
+// ---- สุ่มเรียกชื่อ ----
+const dwPickKey = () => 'dashPickRoom:' + (AppState.user?.uid || 'guest');
+const dwPickGet = () => { try { return localStorage.getItem(dwPickKey()) || ''; } catch { return ''; } };
+const dwPickSet = v => { try { localStorage.setItem(dwPickKey(), v); } catch { /* ไม่ crash */ } };
+
+function dwPickHtml(sectionCards) {
+  const cards = sectionCards || [];
+  const saved = dwPickGet();
+  const label = r => `${String(r.level || '').trim() ? String(r.level).trim() + ' ' : ''}${r.courseName || 'วิชา'} · ห้อง ${r.room}`;
+  const opts = cards.map(r => {
+    const key = `${r.courseId}|${r.sectionId}`;
+    const n = Number(r.studentCount) || 0;
+    return `<option value="${dwEsc(key)}"${key === saved && n ? ' selected' : ''}${n ? '' : ' disabled'}>${dwEsc(label(r))} ${n ? `(${n} คน)` : '(ยังไม่มีนักเรียน)'}</option>`;
+  }).join('');
   return `
-    <section class="card card-pad pkw" aria-label="สุ่มเรียกชื่อ">
-      <div class="pkw-head">
-        <h2 class="card-title">สุ่มเรียกชื่อ</h2>
-        <select class="pkw-room" data-pkw="room" aria-label="เลือกห้อง"><option value="">— เลือกห้อง —</option></select>
+    <section class="card pkw" aria-label="สุ่มเรียกชื่อ">
+      <div class="pkw-top">
+        <div class="pkw-ttl"><span class="pkw-ico">${DW_TOOL_ICON.dice}</span><h2 class="card-title">สุ่มเรียกชื่อ</h2></div>
+        <button type="button" class="dw-fsbtn" data-pkw="full" aria-pressed="false" aria-label="ขยายเต็มจอ" title="ขยายเต็มจอ">${DW_TOOL_ICON.expand}</button>
       </div>
-      <div class="pkw-stage"><div class="pkw-name" data-pkw="out" aria-live="polite">—</div></div>
+      <select class="pkw-room" data-pkw="room" aria-label="เลือกห้องเรียน"${cards.length ? '' : ' disabled'}>
+        <option value="">${cards.length ? '— เลือกห้องเรียน —' : '— ยังไม่มีห้องเรียน —'}</option>${opts}
+      </select>
+      <div class="pkw-stage" data-pkw="stage"><span class="pkw-cap">คนที่ได้</span><span class="pkw-left" data-pkw="left"></span><div class="pkw-name" data-pkw="out" aria-live="polite">—</div></div>
       <div class="pkw-row">
-        <button type="button" class="btn tools-btn" data-pkw="go" disabled>สุ่มเลย</button>
-        <span class="pkw-left" data-pkw="left"></span>
-        <button type="button" class="btn btn-ghost btn-sm" data-pkw="reset">ล้างประวัติ</button>
+        <button type="button" class="btn tools-btn pkw-go" data-pkw="go">สุ่มเลย</button>
+        <label class="pkw-check"><input type="checkbox" data-pkw="norepeat" checked> ไม่สุ่มซ้ำ</label>
+        <button type="button" class="btn btn-ghost btn-sm pkw-reset" data-pkw="reset">ล้างประวัติ</button>
       </div>
+      <div class="pkw-hist" data-pkw="hist" aria-label="ที่สุ่มได้แล้ว"></div>
     </section>`;
 }
 
-async function initPickWidget(dash) {
+function initPickWidget(dash) {
   const el = dash.querySelector(':scope > [data-dw="pick"].pkw');   // widget ที่ปิดอยู่เป็นที่ว่าง .dw-off (data-dw เดียวกันแต่ไม่มีเนื้อหา) → ข้าม
-  if (!el || typeof loadModule !== 'function') return;
+  if (!el) return;
   const q = k => el.querySelector(`[data-pkw="${k}"]`);
-  try { await loadModule('tools'); } catch (err) { q('out').textContent = 'โหลดเครื่องมือไม่ได้'; return; }
-  if (!el.isConnected) return;
-  const total = () => toolsNameList().length;
-  const paintLeft = () => { q('left').textContent = total() ? `สุ่มแล้ว ${ToolsState.picked.length} จาก ${total()} คน` : 'เลือกห้องก่อน'; };
-  let rooms = [];
-  try { rooms = await toolsLoadRooms(); } catch (err) { console.error(err); }
-  if (!el.isConnected) return;
-  const sel = q('room');
-  sel.insertAdjacentHTML('beforeend', rooms.map(r => `<option value="${escapeHtml(r.key)}">${escapeHtml(r.label)}</option>`).join(''));
-  sel.value = rooms.some(r => r.key === ToolsState.roomKey) ? ToolsState.roomKey : '';
-  q('go').disabled = false;
-  paintLeft();
-  sel.addEventListener('change', async () => {
+  const sel = q('room'), out = q('out'), go = q('go');
+  dwBindFullscreen(el, q('full'), go);
+  let ready = null;   // โหลด tools.js ครั้งแรกที่ใช้ (พังแล้วลองใหม่ได้)
+  const ensure = () => {
+    if (!ready) ready = (typeof loadModule === 'function' ? loadModule('tools') : Promise.reject(new Error('no loader'))).catch(err => { ready = null; throw err; });
+    return ready;
+  };
+  const tools = () => typeof ToolsState !== 'undefined';
+  const left = q('left'), hist = q('hist');
+  const paint = () => {
+    const names = tools() ? toolsNameList().length : 0;
+    left.textContent = sel.value ? (names ? `สุ่มแล้ว ${ToolsState.picked.length} จาก ${names} คน` : 'กำลังโหลดรายชื่อ…') : 'เลือกห้องก่อน';
+    hist.innerHTML = tools() ? ToolsState.picked.slice(-8).reverse().map(n => `<span class="pkw-chip">${dwEsc(n)}</span>`).join('') : '';
+  };
+  const loadNames = async () => {
+    await ensure();
+    if (ToolsState.roomKey !== sel.value) { ToolsState.picked = []; ToolsState.names = ''; }
     ToolsState.roomKey = sel.value;
-    ToolsState.picked = [];
-    q('out').textContent = '—';
-    if (!sel.value) { paintLeft(); return; }
-    try { ToolsState.names = (await toolsLoadStudents(sel.value)).join('\n'); } catch (err) { console.error(err); showToast('โหลดรายชื่อไม่สำเร็จ'); }
-    paintLeft();
+    if (sel.value && !ToolsState.names) ToolsState.names = (await toolsLoadStudents(sel.value)).join('\n');
+  };
+  const fail = err => { console.error(err); showToast('โหลดรายชื่อไม่สำเร็จ ลองใหม่อีกครั้ง'); };
+  paint();
+  if (sel.value) loadNames().then(() => { if (el.isConnected) paint(); }).catch(fail);   // กลับมาหน้าแรกพร้อมห้องที่เลือกไว้
+
+  sel.addEventListener('change', async () => {
+    dwPickSet(sel.value);
+    out.textContent = '—';
+    paint();
+    if (!sel.value) { if (tools()) { ToolsState.roomKey = ''; ToolsState.picked = []; } paint(); return; }
+    try { await loadNames(); } catch (err) { fail(err); }
+    if (el.isConnected) paint();
   });
-  q('go').addEventListener('click', () => { toolsPickRun(q('out'), paintLeft); });
-  q('reset').addEventListener('click', () => { ToolsState.picked = []; q('out').textContent = '—'; paintLeft(); });
+  q('norepeat').addEventListener('change', e => { if (tools()) ToolsState.noRepeat = e.target.checked; });
+  go.addEventListener('click', async () => {
+    if (!sel.value) { showToast('เลือกห้องเรียนก่อน'); sel.focus(); return; }
+    try { await loadNames(); } catch (err) { fail(err); return; }
+    ToolsState.noRepeat = q('norepeat').checked;
+    const stage = q('stage');
+    const started = toolsPickRun(out, () => {
+      stage.classList.remove('is-spin');
+      out.classList.remove('is-new'); void out.offsetWidth; out.classList.add('is-new');   // เล่นแอนิเมชันเด้งทุกครั้งที่ได้ชื่อใหม่
+      paint();
+    });
+    if (started) stage.classList.add('is-spin');
+  });
+  q('reset').addEventListener('click', () => { if (tools()) ToolsState.picked = []; out.textContent = '—'; out.classList.remove('is-new'); paint(); });
 }
 
+// ---- จับเวลา ----
 function dwTimerHtml() {
   return `
-    <section class="card card-pad tmw" aria-label="จับเวลา" data-state="idle" data-warn="0">
-      <div class="tmw-head">
-        <h2 class="card-title">จับเวลา</h2>
-        <span class="tmw-state" data-tmw="state" role="status"></span>
+    <section class="card tmw" aria-label="จับเวลา" data-state="idle" data-warn="0">
+      <div class="tmw-top">
+        <div class="tmw-ttl"><span class="tmw-ico">${DW_TOOL_ICON.timer}</span><h2 class="card-title">จับเวลา</h2><span class="tmw-state" data-tmw="state" role="status"></span></div>
+        <button type="button" class="dw-fsbtn" data-tmw="full" aria-pressed="false" aria-label="ขยายเต็มจอ" title="ขยายเต็มจอ">${DW_TOOL_ICON.expand}</button>
       </div>
-      <div class="tmw-time" data-tmw="out" aria-live="off">05:00</div>
-      <progress class="tmw-bar" data-tmw="bar" max="100" value="100" aria-hidden="true"></progress>
-      <div class="tmw-presets" role="group" aria-label="ตั้งเวลาด่วน">
-        ${[1, 3, 5].map(m => `<button type="button" class="tmw-preset" data-tmw-min="${m}" aria-pressed="false">${m} นาที</button>`).join('')}
-      </div>
-      <div class="tmw-ctl">
-        <button type="button" class="btn tools-btn" data-tmw="toggle" disabled>เริ่ม</button>
-        <button type="button" class="btn btn-ghost btn-sm" data-tmw="reset">รีเซ็ต</button>
+      <div class="tmw-body">
+        <div class="tmw-ring">
+          <svg viewBox="0 0 120 120" aria-hidden="true"><circle class="tmw-track" cx="60" cy="60" r="52"/><circle class="tmw-arc" data-tmw="arc" cx="60" cy="60" r="52" pathLength="100" stroke-dasharray="100 100" stroke-dashoffset="0"/></svg>
+          <div class="tmw-face"><div class="tmw-time" data-tmw="out" aria-live="off">05:00</div><span class="tmw-sub" data-tmw="sub"></span></div>
+        </div>
+        <div class="tmw-side">
+          <div class="tmw-presets" role="group" aria-label="ตั้งเวลาด่วน">
+            ${[1, 3, 5].map(m => `<button type="button" class="tmw-preset" data-tmw-min="${m}" aria-pressed="false">${m} นาที</button>`).join('')}
+          </div>
+          <div class="tmw-ctl">
+            <button type="button" class="btn tools-btn tmw-play" data-tmw="toggle" disabled><span data-tmw="icon">${DW_TOOL_ICON.play}</span><span data-tmw="label">เริ่ม</span></button>
+            <button type="button" class="tmw-reset" data-tmw="reset" aria-label="รีเซ็ต" title="รีเซ็ต">${DW_TOOL_ICON.reset}</button>
+          </div>
+        </div>
       </div>
     </section>`;
 }
@@ -732,6 +823,7 @@ async function initTimerWidget(dash) {
   const el = dash.querySelector(':scope > [data-dw="timer"].tmw');
   if (!el || typeof loadModule !== 'function') return;
   const q = k => el.querySelector(`[data-tmw="${k}"]`);
+  dwBindFullscreen(el, q('full'), q('toggle'));
   try { await loadModule('tools'); } catch (err) { q('state').textContent = 'โหลดเครื่องมือไม่ได้'; return; }
   if (!el.isConnected) return;
   const STATE_TEXT = { idle: 'พร้อมเริ่ม', run: 'กำลังนับถอยหลัง', pause: 'หยุดชั่วคราว', done: 'หมดเวลา' };
@@ -741,12 +833,14 @@ async function initTimerWidget(dash) {
     el.dataset.state = st;
     el.dataset.warn = (st === 'run' && ToolsState.timerLeft <= 10) ? '1' : '0';
     q('out').textContent = toolsFmtTime(ToolsState.timerLeft);
+    q('sub').textContent = 'ตั้งไว้ ' + toolsFmtTime(ToolsState.timerTotal);
     q('state').textContent = STATE_TEXT[st];
-    q('toggle').textContent = LABEL[st];
-    q('bar').value = Math.round(ToolsState.timerLeft / ToolsState.timerTotal * 100);
+    q('label').textContent = LABEL[st];
+    q('icon').innerHTML = st === 'run' ? DW_TOOL_ICON.pause : DW_TOOL_ICON.play;
+    q('arc').setAttribute('stroke-dashoffset', String(100 * (1 - ToolsState.timerLeft / ToolsState.timerTotal)));
     el.querySelectorAll('[data-tmw-min]').forEach(b => b.setAttribute('aria-pressed', String(Number(b.dataset.tmwMin) * 60 === ToolsState.timerTotal)));
   };
-  ToolsState.timerPaint = () => { if (el.isConnected) paint(); };   // เครื่องยนต์อยู่ใน tools.js — วาดเฉพาะเมื่อ widget ยังอยู่บนหน้า
+  ToolsState.timerPaint = () => { if (el.isConnected) paint(); };   // เครื่องยนต์อยู่ใน tools.js — วาดเฉพาะเมื่อ widget ยังอยู่ (ทั้งบนหน้าและตอนเต็มจอ)
   q('toggle').disabled = false;
   paint();
   el.querySelectorAll('[data-tmw-min]').forEach(b => b.addEventListener('click', () => { toolsTimerSet(Number(b.dataset.tmwMin)); toolsTimerStart(); paint(); }));
