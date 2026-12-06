@@ -2269,6 +2269,9 @@ button.brand:hover .mark { transform: rotate(-6deg) scale(1.04); }
   /* แตะมาสคอตแล้วเด้งยืด-บีบแบบเดียวกับการ์ดเลือกธีมสีพระ (skin-hop) — เพิ่ม/ลบ .is-picked ด้วย JS (js/dashboard.js) · ต้องใส่ translateX(-50%) ทุกเฟรม เพราะกล่องนี้จัดกึ่งกลางด้วย transform */
   @keyframes hero-hop { 0% { transform: translateX(-50%) scale(1, 1); } 35% { transform: translateX(-50%) scale(1.12, .86); } 70% { transform: translateX(-50%) scale(.96, 1.06); } 100% { transform: translateX(-50%) scale(1, 1); } }
   .hero-mascot.is-picked { transform-origin: 50% 100%; animation: hero-hop .22s ease-out; }
+  /* กระพริบตา (wink) หลัง hop เสร็จ — เล่นที่รูปข้างใน ซ้อนบน bob ปกติ */
+  .hero-mascot.is-wink img { animation: hero-wink .32s ease-in-out .18s both, hero-mascot-bob 3.2s ease-in-out infinite; }
+  @keyframes hero-wink { 0%, 100% { transform: scaleY(1); } 40% { transform: scaleY(.08); } 70% { transform: scaleY(1.06); } }
   .hero-sky[data-mood="worry"] .hero-mascot img { animation: hm-droop 4.6s ease-in-out infinite; }
   @keyframes hm-droop {
     0%, 100% { transform: translateY(0) rotate(-4deg) scale(1.02, .94); }

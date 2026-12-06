@@ -198,8 +198,16 @@ const heroBank = (cls, h, rad, base, defs = '') =>
   `<svg class="hero-bank ${cls}" viewBox="0 0 2400 ${h}" preserveAspectRatio="xMidYMax slice" aria-hidden="true">${defs}<g filter="url(#hero-goo)">${heroBankLobes(h, rad, base)}</g></svg>`;
 const HERO_SKY_ART = heroBank('l1', 260, 150, 60, HERO_GOO) + heroBank('l2', 220, 125, 50) + heroBank('l3', 180, 100, 40);
 
-function heroGreeting() {
+// ทักทายตามเวลา — แยกน้ำเสียงตาม group (BuddhaRhythm = สงบ · WorkRhythm = เพื่อนร่วมงาน)
+function heroGreeting(group = 'buddharhythm') {
   const h = new Date().getHours();
+  if (group === 'workrhythm') {
+    if (h < 5)  return 'ดึกขนาดนี้ยังทำงานอยู่เลย 😅';
+    if (h < 12) return 'อรุณสวัสดิ์! พร้อมลุยแล้วใช่ไหม ☀️';
+    if (h < 17) return 'สวัสดีช่วงบ่าย ☕';
+    if (h < 19) return 'เย็นแล้วนะ ใกล้เลิกงานแล้ว 🌤';
+    return 'ตกดึกแล้ว พอได้แล้วสำหรับวันนี้ 🌙';
+  }
   if (h < 5)  return 'ดึกแล้วนะครับ ระวังสุขภาพด้วย 🌙';
   if (h < 12) return 'สวัสดีตอนเช้าครับ ☀️';
   if (h < 17) return 'สวัสดีตอนบ่ายครับ';
@@ -251,26 +259,26 @@ function heroRoomsForDay(sectionCards, tt, day, now = new Date()) {
 
 // ข้อความ + ห้องที่จะขึ้นบอลลูนของวัน day: มีตาราง = ห้องที่สอนวันนั้น · ไม่มีตาราง = 5 ห้องที่ค้างมากสุด (แบบเดิม)
 // stat = ตัวเลขให้ heroMood ใช้ตัดสินอารมณ์ (hasTable: มีตารางสอนไหม · classes: จำนวนห้องที่สอนวันนั้น · active: ห้องที่มีนักเรียน+โครงสร้างคะแนน · late: ห้องที่ยังบันทึกไม่ครบ · ended: คาบของวันนั้นจบหมดแล้ว · started: คาบแรกของวันนี้เริ่มแล้ว — ไม่มีตาราง = undefined ให้ heroMood ใช้นาฬิกาแทน)
-function heroState(sectionCards, tt, day, now = new Date()) {
+function heroState(sectionCards, tt, day, now = new Date(), group = 'buddharhythm') {
   const isActive = r => r.studentCount > 0 && r.state !== 'nostructure';
+  const s = heroSayFor(group);
   const rows = heroRoomsForDay(sectionCards, tt, day, now);
   if (!rows) {
     const active = sectionCards.filter(isActive), late = active.filter(r => r.state !== 'complete').length;
     return {
       picks: active.slice().sort((a, b) => a.progress - b.progress).slice(0, HERO_MAX_BUBBLES),
-      say: !active.length ? 'ยังไม่มีห้องเรียนครับ ลองสร้างรายวิชาแรกกันเลยไหม'
-        : late ? `ยังบันทึกคะแนนไม่ครบ ${late} ห้องครับ` : 'บันทึกคะแนนครบทุกห้องแล้ว ทำได้ดีมากครับ 🎉',
+      say: !active.length ? s.noRoom : late ? s.late(late) : s.allDone,
       stat: { hasTable: false, classes: 0, active: active.length, late, ended: false },
     };
   }
   const today = now.getDay() === day, when = today ? 'วันนี้' : 'วัน' + HERO_WEEKDAY[day];
-  if (!rows.length) return { picks: [], say: `${when}ไม่มีคาบสอนครับ${today ? ' พักผ่อนได้เต็มที่เลย' : ''}`, stat: { hasTable: true, classes: 0, active: 0, late: 0, ended: false } };
+  if (!rows.length) return { picks: [], say: today ? s.noClass(when) : s.noClassOther(when), stat: { hasTable: true, classes: 0, active: 0, late: 0, ended: false } };
   const act = rows.filter(x => isActive(x.card)), late = act.filter(x => x.card.state !== 'complete').length;
   // เกิน 5 ห้อง: วันนี้เอาคาบที่ยังไม่จบก่อน แล้วเรียงกลับตามคาบ
   const picked = act.slice().sort((a, b) => Number(a.ended) - Number(b.ended)).slice(0, HERO_MAX_BUBBLES);
   return {
     picks: act.filter(x => picked.includes(x)).map(x => x.card),
-    say: `${when}สอน ${rows.length} ห้องครับ` + (!act.length ? '' : late ? ` · ยังบันทึกคะแนนไม่ครบ ${late} ห้อง` : ' · บันทึกคะแนนครบแล้ว 👍'),
+    say: s.classes(when, rows.length) + (!act.length ? '' : late ? s.classLate(late) : s.classDone),
     stat: { hasTable: true, classes: rows.length, active: act.length, late, ended: today && rows.every(x => x.ended), started: today && rows.some(x => x.started) },
   };
 }
@@ -285,6 +293,55 @@ function heroState(sectionCards, tt, day, now = new Date()) {
 const HERO_WORRY_MIN = 2, HERO_WORRY_RATIO = 0.4, HERO_WORRY_LATE = 5;
 const HERO_SAVED_KEY = 'hero-saved-day', HERO_CELEBRATED_KEY = 'hero-celebrated-day';   // localStorage: วันที่ (YYYY-MM-DD) ที่บันทึกคะแนนล่าสุด / ที่ฉลองคอนเฟตติไปแล้ว
 const HERO_LUNCH = [11 * 60 + 30, 13 * 60];             // ช่วงพักเที่ยง [เริ่ม, สิ้นสุด) เป็นนาทีของวัน
+// ประโยควันสำคัญ — ขึ้นแทนที่ tip ประจำวันในวันนั้น (ทั้ง BuddhaRhythm และ WorkRhythm ใช้ร่วมกัน เพราะเป็นบริบทวัน ไม่ใช่ตัวละคร)
+const HERO_DAY_LINES = {
+  newyear:       'สวัสดีปีใหม่! ขอให้ปีนี้ราบรื่นทุกอย่างเลยนะ 🎆',
+  christmas:     'Merry Christmas! 🎄 ขอให้มีความสุขในช่วงวันหยุดนี้',
+  halloween:     'Happy Halloween! 🎃 วันนี้ห้องเรียนจะน่ากลัวสักนิดได้นะ',
+  valentine:     'Happy Valentine\'s Day 💕 ขอให้วันนี้เต็มไปด้วยความรัก',
+  songkran:      'สุขสันต์วันสงกรานต์! 💦 ระวังเปียกด้วยนะ',
+  loykrathong:   'สุขสันต์วันลอยกระทง 🪔 ขอให้ทุกสิ่งลอยตามน้ำไปหมด',
+  fathers:       'วันพ่อแห่งชาติ 👨 ขอบคุณพ่อทุกคนที่ทุ่มเทเพื่อครอบครัว',
+  mothers:       'วันแม่แห่งชาติ 👩 ระลึกถึงพระคุณแม่ด้วยนะครับ',
+  teacher:       'วันครูสากล 🍎 ขอบคุณครูทุกคนที่สร้างอนาคตของชาติ',
+  worldteacher:  'วันครูโลก 🌍 ครูทั่วโลกกำลังทำสิ่งที่ยิ่งใหญ่อยู่เหมือนกัน',
+  waikru:        'วันไหว้ครู 🙏 วันที่ศิษย์แสดงความกตัญญูต่อผู้ประสาทวิชา',
+  children:      'วันเด็กแห่งชาติ 🎈 วันนี้เป็นวันของเด็กๆ โดยเฉพาะ',
+  makha:         'วันมาฆบูชา 🕯 ระลึกถึงพระคุณของพระธรรม',
+  visakha:       'วันวิสาขบูชา 🌸 วันสำคัญที่สุดในพระพุทธศาสนา',
+  khaophansa:    'วันเข้าพรรษา 🕯 ช่วงเวลาแห่งการฝึกจิตและสำรวมใจ',
+  chulalongkorn: 'วันปิยมหาราช 🌺 น้อมรำลึกถึงพระมหากรุณาธิคุณของรัชกาลที่ 5',
+  constitution:  'วันรัฐธรรมนูญ 📜 ระลึกถึงความสำคัญของกฎหมายสูงสุด',
+  labour:        'วันแรงงาน 💪 ขอบคุณทุกคนที่ขับเคลื่อนประเทศ',
+  thai:          'วันภาษาไทย 📖 ภาษาไทยเป็นมรดกล้ำค่า ช่วยกันรักษาไว้นะ',
+  science:       'วันวิทยาศาสตร์ 🔬 วันแห่งการตั้งคำถามและค้นหาคำตอบ',
+};
+
+// ประโยค state.say แยกตาม group
+const HERO_SAY = {
+  buddharhythm: {
+    noRoom:   'ยังไม่มีห้องเรียนครับ ลองสร้างรายวิชาแรกกันเลยไหม',
+    allDone:  'บันทึกคะแนนครบทุกห้องแล้ว ทำได้ดีมากครับ 🎉',
+    late:     n => `ยังบันทึกคะแนนไม่ครบ ${n} ห้องครับ`,
+    noClass:  when => `${when}ไม่มีคาบสอนครับ พักผ่อนได้เต็มที่เลย`,
+    noClassOther: when => `${when}ไม่มีคาบสอนครับ`,
+    classes:  (when, n) => `${when}สอน ${n} ห้องครับ`,
+    classDone: ' · บันทึกคะแนนครบแล้ว 👍',
+    classLate: n => ` · ยังบันทึกคะแนนไม่ครบ ${n} ห้อง`,
+  },
+  workrhythm: {
+    noRoom:   'ยังไม่มีห้องเรียนเลย เริ่มสร้างวิชาแรกกันเถอะ!',
+    allDone:  'ครบหมดแล้ว! เก่งมากเลยวันนี้ 🎉',
+    late:     n => `ยังค้างอยู่ ${n} ห้อง จัดการด้วยนะ`,
+    noClass:  when => `${when}ไม่มีคาบ! พักเต็มที่เลย`,
+    noClassOther: when => `${when}ไม่มีคาบ`,
+    classes:  (when, n) => `${when}สอน ${n} ห้อง`,
+    classDone: ' · ครบแล้ว! 👍',
+    classLate: n => ` · ค้างอีก ${n} ห้องนะ`,
+  },
+};
+function heroSayFor(group) { return HERO_SAY[group] || HERO_SAY.buddharhythm; }
+
 const HERO_TIPS = {
   buddharhythm: [
     'ธรรมะวันนี้ · ความไม่ประมาท เป็นทางไม่ตาย',
@@ -411,14 +468,18 @@ function heroMood(state, day, now = new Date(), group = 'buddharhythm', opts = {
   const mood = st.hasTable && st.classes === 0 ? 'rest' : worry ? 'worry' : joy ? 'joy' : lunch ? 'rest' : '';
   const tips = HERO_TIPS[group] || HERO_TIPS.buddharhythm;
   const dayNo = Math.floor((now.getTime() - now.getTimezoneOffset() * 60000) / 86400000);   // วันที่ท้องถิ่นเป็นเลขวัน → เปลี่ยนข้อความวันละครั้ง
+  const isWork = group === 'workrhythm';
   const lines = [state.say];
-  if (lunch) lines.unshift('พักทานข้าวก่อนนะครับ ☕');
-  else if (mood === 'worry') lines.unshift('ยังมีห้องที่รอบันทึกอยู่ครับ ค่อยๆ ทำไปนะ');
-  else if (mood === 'joy') lines.unshift('เยี่ยมมากครับ บันทึกครบหมดแล้ว! 🎉');
-  else if (mood === 'rest' && !lunch) lines.unshift('วันนี้ไม่มีคาบสอนครับ พักผ่อนได้เลย');
-  else if (st.ended) lines.unshift('วันนี้เก่งมากครับ เหนื่อยแล้ว พักผ่อนได้เลย');
-  lines.push(tips[((dayNo % tips.length) + tips.length) % tips.length]);
-  return { mood, time: heroTimeSlot(st, min), day: heroSpecialDay(now), lines };
+  if (lunch)             lines.unshift(isWork ? 'พักกินข้าวก่อนเลย ☕ กลับมาลุยต่อได้' : 'พักทานข้าวก่อนนะครับ ☕');
+  else if (mood === 'worry') lines.unshift(isWork ? 'ยังค้างอยู่หลายห้องเลย จัดการด่วน!' : 'ยังมีห้องที่รอบันทึกอยู่ครับ ค่อยๆ ทำไปนะ');
+  else if (mood === 'joy')   lines.unshift(isWork ? 'เสร็จครบหมดแล้ว! เก่งมากจริงๆ 🎉'  : 'เยี่ยมมากครับ บันทึกครบหมดแล้ว! 🎉');
+  else if (mood === 'rest' && !lunch) lines.unshift(isWork ? 'วันนี้ไม่มีคาบ! พักเต็มที่ได้เลย 😄' : 'วันนี้ไม่มีคาบสอนครับ พักผ่อนได้เลย');
+  else if (st.ended)         lines.unshift(isWork ? 'จบแล้ว! กลับบ้านได้เลยวันนี้ 👏'    : 'วันนี้เก่งมากครับ เหนื่อยแล้ว พักผ่อนได้เลย');
+  // วันสำคัญ: ใส่ประโยคพิเศษแทน tip ประจำวัน
+  const specialDay = heroSpecialDay(now);
+  const dayLine = specialDay && HERO_DAY_LINES[specialDay];
+  lines.push(dayLine || tips[((dayNo % tips.length) + tips.length) % tips.length]);
+  return { mood, time: heroTimeSlot(st, min), day: specialDay, lines };
 }
 function heroBubblesHtml(picks) {
   return picks.map((r, i) => {
@@ -477,14 +538,15 @@ function heroWeather() {
 }
 function buildHeroHtml(sectionCards, tt) {
   const today = new Date().getDay();
-  const hs = heroState(sectionCards, tt, today), hm = heroMood(hs, today, new Date(), heroMascotGroup(), { savedToday: heroSavedToday() });
+  const _heroGroup = heroMascotGroup();
+  const hs = heroState(sectionCards, tt, today, new Date(), _heroGroup), hm = heroMood(hs, today, new Date(), _heroGroup, { savedToday: heroSavedToday() });
   const { picks } = hs, say = hm.lines[0];
   const date = new Date().toLocaleDateString('th-TH', { weekday: 'long', day: 'numeric', month: 'long' });
   return `
     <section class="hero" aria-label="ภาพรวมรายวิชา">
       <header class="hero-top">
         <div class="hero-hi">
-          <h1>${heroGreeting()}</h1>
+          <h1>${heroGreeting(_heroGroup)}</h1>
           <span class="hero-chip">${HERO_ICON_CAL}<span>${escapeHtml(date)}</span></span>
         </div>
       </header>
@@ -555,7 +617,7 @@ async function renderDashboard() {
   const heroDraw = (next) => {
     const bbs = document.getElementById('hero-bbs'), say = document.getElementById('hero-say');
     if (!bbs || !say) return;
-    const now = new Date(), s = heroState(sectionCards, heroTt, heroDay, now), m = heroMood(s, heroDay, now, heroMascotGroup(), { savedToday: heroSavedToday(now) });
+    const now = new Date(), _grp = heroMascotGroup(), s = heroState(sectionCards, heroTt, heroDay, now, _grp), m = heroMood(s, heroDay, now, _grp, { savedToday: heroSavedToday(now) });
     heroLines = m.lines; heroLine = next ? (heroLine + 1) % heroLines.length : 0;
     say.textContent = heroLines[heroLine]; bbs.innerHTML = heroBubblesHtml(s.picks);
     const sky = view.querySelector('.hero-sky');
@@ -578,9 +640,18 @@ async function renderDashboard() {
   heroRotate();
   document.getElementById('hero-mascot')?.addEventListener('click', ev => {
     heroDraw(true); heroRotate();
-    const m = ev.currentTarget;   // เด้งยืด-บีบ (CSS .is-picked · ปิดเองเมื่อ reduced-motion) · กดรัวเริ่มใหม่ทุกครั้ง
-    m.classList.remove('is-picked'); void m.offsetWidth; m.classList.add('is-picked');
-    m.addEventListener('animationend', e => { if (e.target === m) m.classList.remove('is-picked'); });
+    const m = ev.currentTarget;
+    // เด้งยืด-บีบ (hop) แล้วตามด้วยกระพริบตา (wink) — กดรัวเริ่มใหม่ทุกครั้ง
+    m.classList.remove('is-picked', 'is-wink'); void m.offsetWidth;
+    m.classList.add('is-picked');
+    m.addEventListener('animationend', e => {
+      if (e.target !== m) return;
+      m.classList.remove('is-picked');
+      if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        m.classList.add('is-wink');
+        m.addEventListener('animationend', e2 => { if (e2.target === m.querySelector('img')) m.classList.remove('is-wink'); }, { once: true });
+      }
+    }, { once: true });
   });
   heroDraw();
   view.querySelector('.hero-sky')?.addEventListener('click', ev => {
