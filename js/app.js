@@ -163,7 +163,7 @@ function renderRoute(route) {
 // ---------- เกี่ยวกับ (บนสุดของหน้าตั้งค่า): เวอร์ชันเว็บ · ผู้สร้าง ----------
 // version รูปแบบ v<รุ่นใหญ่>.<ฟีเจอร์>.<วันเวลา> เช่น v1.15.26OC201912 — **ห้ามแก้มือ**
 //   npm run build:version (รวมใน npm run build) เขียนให้ทั้งตรงนี้และ VERSION ใน sw.js · รายละเอียดดู tools/version.js
-const APP_INFO = { version: 'v1.15.26DE060951', creator: 'lektheholy', email: 'lektheholy@gmail.com' };
+const APP_INFO = { version: 'v1.15.26DE060954', creator: 'lektheholy', email: 'lektheholy@gmail.com' };
 
 function aboutHtml() {
   const a = APP_INFO;
@@ -516,6 +516,7 @@ document.getElementById('sidebar-toggle')?.addEventListener('click', () => {
 
   function report(kind, err) {
     const msg = String((err && (err.message || err.code)) || err || '');
+    if (/ResizeObserver loop/i.test(msg)) return; // คำเตือนไม่เป็นอันตรายของเบราว์เซอร์ (ขนาดเปลี่ยนซ้ำในเฟรมเดียว เช่น แถบเมนู/การ์ดปรับขนาด) — ไม่ต้องรก console
     console.error('[' + kind + ']', err);
     if (IGNORE.test(msg)) return;
     const now = Date.now();
