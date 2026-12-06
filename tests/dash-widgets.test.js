@@ -562,6 +562,17 @@ async function pickTimerTests() {
   ok(/pick/.test(w.__dw.DASH_WIDGETS.map(x => x.id).join()) && w.__dw.DASH_WIDGETS.filter(x => ['pick', 'timer'].includes(x.id)).every(x => x.defaultOn === false && x.movable && x.cat === 'teach' && x.desc), 'สุ่มเรียกชื่อ + จับเวลา: ปิดไว้ก่อน · อยู่หมวกการสอน · มีคำอธิบาย');
   ok(w.__dw.DASH_WIDGETS.slice(0, 9).map(x => x.id).join() === 'hero,timetable,notes,weather,docs,rooms,compare,grades,charts', 'ลำดับ widget เดิมไม่ขยับ (ของใหม่ต่อท้าย)');
 
+  // ปิดอยู่ (ค่าเริ่มต้น) → หน้าแรกมีแค่ที่ว่าง dw-off · ต้องไม่ error (เคยพัง: อ่าน null ของ widget ที่ไม่มีเนื้อหา)
+  const rejected = []; const onRej = e => rejected.push(e); process.on('unhandledRejection', onRej);
+  w.localStorage.clear();
+  const offView = w.document.getElementById('view');
+  offView.innerHTML = `<div class="dash">${w.buildDashWithWidgets([], null, [{ id: 'c1', name: 'x' }], 10, 50)}</div>`;
+  const offDash = offView.querySelector('.dash');
+  w.initWidgetSystem();
+  await sleep(60);
+  ok(offDash.querySelectorAll(':scope > .dw-off[data-dw="pick"], :scope > .dw-off[data-dw="timer"]').length === 2 && !offDash.querySelector('.pkw, .tmw') && rejected.length === 0, 'สุ่มเรียกชื่อ · จับเวลาปิดอยู่ → เหลือแต่ที่ว่าง ไม่ error', rejected.map(String));
+  process.off('unhandledRejection', onRej);
+
   w.localStorage.clear(); w.setWidgetVisible('pick', true); w.setWidgetVisible('timer', true);
   const view = w.document.getElementById('view');
   view.innerHTML = `<div class="dash">${w.buildDashWithWidgets([], null, [{ id: 'c1', name: 'x' }], 10, 50)}</div>`;

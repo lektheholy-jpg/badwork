@@ -682,7 +682,7 @@ function dwPickHtml() {
 }
 
 async function initPickWidget(dash) {
-  const el = dash.querySelector(':scope > [data-dw="pick"]');
+  const el = dash.querySelector(':scope > [data-dw="pick"].pkw');   // widget ที่ปิดอยู่เป็นที่ว่าง .dw-off (data-dw เดียวกันแต่ไม่มีเนื้อหา) → ข้าม
   if (!el || typeof loadModule !== 'function') return;
   const q = k => el.querySelector(`[data-pkw="${k}"]`);
   try { await loadModule('tools'); } catch (err) { q('out').textContent = 'โหลดเครื่องมือไม่ได้'; return; }
@@ -729,7 +729,7 @@ function dwTimerHtml() {
 }
 
 async function initTimerWidget(dash) {
-  const el = dash.querySelector(':scope > [data-dw="timer"]');
+  const el = dash.querySelector(':scope > [data-dw="timer"].tmw');
   if (!el || typeof loadModule !== 'function') return;
   const q = k => el.querySelector(`[data-tmw="${k}"]`);
   try { await loadModule('tools'); } catch (err) { q('state').textContent = 'โหลดเครื่องมือไม่ได้'; return; }
