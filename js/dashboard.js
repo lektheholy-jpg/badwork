@@ -200,7 +200,11 @@ const HERO_SKY_ART = heroBank('l1', 260, 150, 60, HERO_GOO) + heroBank('l2', 220
 
 function heroGreeting() {
   const h = new Date().getHours();
-  return 'สวัสดีตอน' + (h < 12 ? 'เช้า' : h < 17 ? 'บ่าย' : h < 19 ? 'เย็น' : 'ค่ำ');
+  if (h < 5)  return 'ดึกแล้วนะครับ ระวังสุขภาพด้วย 🌙';
+  if (h < 12) return 'สวัสดีตอนเช้าครับ ☀️';
+  if (h < 17) return 'สวัสดีตอนบ่ายครับ';
+  if (h < 19) return 'สวัสดีตอนเย็นครับ 🌤';
+  return 'สวัสดีตอนค่ำครับ 🌙';
 }
 function roomTone(r) {
   if (r.state === 'complete') return { cls: '', label: 'ครบแล้ว' };
@@ -254,19 +258,19 @@ function heroState(sectionCards, tt, day, now = new Date()) {
     const active = sectionCards.filter(isActive), late = active.filter(r => r.state !== 'complete').length;
     return {
       picks: active.slice().sort((a, b) => a.progress - b.progress).slice(0, HERO_MAX_BUBBLES),
-      say: !active.length ? 'ยังไม่มีห้องให้บันทึกคะแนน เริ่มจากสร้างรายวิชาได้เลย'
-        : late ? `ยังบันทึกคะแนนไม่ครบ ${late} ห้อง` : 'บันทึกคะแนนครบทุกห้องแล้ว',
+      say: !active.length ? 'ยังไม่มีห้องเรียนครับ ลองสร้างรายวิชาแรกกันเลยไหม'
+        : late ? `ยังบันทึกคะแนนไม่ครบ ${late} ห้องครับ` : 'บันทึกคะแนนครบทุกห้องแล้ว ทำได้ดีมากครับ 🎉',
       stat: { hasTable: false, classes: 0, active: active.length, late, ended: false },
     };
   }
   const today = now.getDay() === day, when = today ? 'วันนี้' : 'วัน' + HERO_WEEKDAY[day];
-  if (!rows.length) return { picks: [], say: `${when}ไม่มีคาบสอน${today ? ' พักผ่อนได้เต็มที่' : ''}`, stat: { hasTable: true, classes: 0, active: 0, late: 0, ended: false } };
+  if (!rows.length) return { picks: [], say: `${when}ไม่มีคาบสอนครับ${today ? ' พักผ่อนได้เต็มที่เลย' : ''}`, stat: { hasTable: true, classes: 0, active: 0, late: 0, ended: false } };
   const act = rows.filter(x => isActive(x.card)), late = act.filter(x => x.card.state !== 'complete').length;
   // เกิน 5 ห้อง: วันนี้เอาคาบที่ยังไม่จบก่อน แล้วเรียงกลับตามคาบ
   const picked = act.slice().sort((a, b) => Number(a.ended) - Number(b.ended)).slice(0, HERO_MAX_BUBBLES);
   return {
     picks: act.filter(x => picked.includes(x)).map(x => x.card),
-    say: `${when}สอน ${rows.length} ห้อง` + (!act.length ? '' : late ? ` · ยังบันทึกคะแนนไม่ครบ ${late} ห้อง` : ' · บันทึกคะแนนครบทุกห้อง'),
+    say: `${when}สอน ${rows.length} ห้องครับ` + (!act.length ? '' : late ? ` · ยังบันทึกคะแนนไม่ครบ ${late} ห้อง` : ' · บันทึกคะแนนครบแล้ว 👍'),
     stat: { hasTable: true, classes: rows.length, active: act.length, late, ended: today && rows.every(x => x.ended), started: today && rows.some(x => x.started) },
   };
 }
@@ -408,8 +412,11 @@ function heroMood(state, day, now = new Date(), group = 'buddharhythm', opts = {
   const tips = HERO_TIPS[group] || HERO_TIPS.buddharhythm;
   const dayNo = Math.floor((now.getTime() - now.getTimezoneOffset() * 60000) / 86400000);   // วันที่ท้องถิ่นเป็นเลขวัน → เปลี่ยนข้อความวันละครั้ง
   const lines = [state.say];
-  if (lunch) lines.unshift('พักทานข้าวก่อนนะ');
-  else if (st.ended) lines.unshift('วันนี้เก่งมาก เหนื่อยแล้ว พักผ่อนนะ');
+  if (lunch) lines.unshift('พักทานข้าวก่อนนะครับ ☕');
+  else if (mood === 'worry') lines.unshift('ยังมีห้องที่รอบันทึกอยู่ครับ ค่อยๆ ทำไปนะ');
+  else if (mood === 'joy') lines.unshift('เยี่ยมมากครับ บันทึกครบหมดแล้ว! 🎉');
+  else if (mood === 'rest' && !lunch) lines.unshift('วันนี้ไม่มีคาบสอนครับ พักผ่อนได้เลย');
+  else if (st.ended) lines.unshift('วันนี้เก่งมากครับ เหนื่อยแล้ว พักผ่อนได้เลย');
   lines.push(tips[((dayNo % tips.length) + tips.length) % tips.length]);
   return { mood, time: heroTimeSlot(st, min), day: heroSpecialDay(now), lines };
 }

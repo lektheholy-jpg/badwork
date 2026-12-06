@@ -825,9 +825,11 @@ function loaderHtml(kind) {
       + '<div class="sk-grid"><i class="sk sk-card"></i><i class="sk sk-card"></i></div>'
       + '<div class="sk-grid"><i class="sk sk-card sk-card-lg"></i><i class="sk sk-card sk-card-lg"></i></div></div>';
   }
+  const LOAD_MSGS = ['สักครู่นะครับ', 'รอแป๊บนึงนะ', 'เรียกข้อมูลมาให้', 'กำลังจัดการให้', 'รอหน่อยนะครับ'];
+  const loadMsg = LOAD_MSGS[Math.floor(Math.random() * LOAD_MSGS.length)];
   return `<div class="loader${kind === 'mascot-sm' ? ' loader-sm' : ''}" role="status" aria-live="polite">`
     + `<img class="loader-mascot" src="${mascotLogo()}" width="84" height="84" alt="" decoding="async" data-mascot-logo>`
-    + '<div>กำลังโหลด<span class="loader-dots" aria-hidden="true"><i></i><i></i><i></i></span></div></div>';
+    + `<div>${loadMsg}<span class="loader-dots" aria-hidden="true"><i></i><i></i><i></i></span></div></div>`;
 }
 
 function clearLoading(target) {

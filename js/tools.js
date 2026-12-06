@@ -58,14 +58,15 @@ function toolsFmtTime(sec) {
 }
 
 async function toolsLoadRooms() {
-  if (ToolsState.rooms) return ToolsState.rooms;
+  if (ToolsState.rooms && ToolsState.rooms.length > 0) return ToolsState.rooms;
   const { courses, sectionCards } = await loadCoursesWithGrades();
   const nameOf = new Map(courses.map(c => [c.id, c]));
-  ToolsState.rooms = sectionCards.map(sc => {
+  const rooms = sectionCards.map(sc => {
     const c = nameOf.get(sc.courseId);
     return { key: `${sc.courseId}|${sc.sectionId}`, label: `${c ? (c.level ? c.level + ' ' : '') + c.name : 'วิชา'} · ห้อง ${sc.room}` };
   });
-  return ToolsState.rooms;
+  if (rooms.length > 0) ToolsState.rooms = rooms;  // แคชเฉพาะเมื่อได้ข้อมูลจริง
+  return rooms;
 }
 
 async function toolsLoadStudents(roomKey) {
@@ -93,7 +94,7 @@ async function renderToolsPage() {
     ToolsState.tool = b.dataset.tool;
     view.querySelectorAll('[data-tool]').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
     document.getElementById('tools-body').dataset.stage = ToolsState.tool;
-    drawToolBody(rooms);
+    drawToolBody(ToolsState.rooms || []);
   }));
   drawToolBody(rooms);
 }
@@ -103,7 +104,9 @@ function drawToolBody(rooms) {
   if (!body) return;
   if (ToolsState.tool === 'timer') { drawTimer(body); return; }
 
-  const roomOpts = rooms.map(r => `<option value="${escapeHtml(r.key)}" ${r.key === ToolsState.roomKey ? 'selected' : ''}>${escapeHtml(r.label)}</option>`).join('');
+  // ใช้ rooms ที่แคชไว้ใน ToolsState ถ้ามีมากกว่าที่ส่งมา (กรณีโหลดมาทีหลัง)
+  const effectiveRooms = (ToolsState.rooms && ToolsState.rooms.length > 0) ? ToolsState.rooms : rooms;
+  const roomOpts = effectiveRooms.map(r => `<option value="${escapeHtml(r.key)}" ${r.key === ToolsState.roomKey ? 'selected' : ''}>${escapeHtml(r.label)}</option>`).join('');
   body.innerHTML = `
     <div class="tools-grid">
       <div class="card tools-card tools-names">
@@ -159,14 +162,15 @@ function drawPicker() {
 function toolsPickRun(out, onDone) {
   if (ToolsState.pickBusy) return false;
   const all = toolsNameList();
-  if (!all.length) { showToast('ใส่รายชื่อก่อน'); return false; }
+  if (!all.length) { showToast('ใส่รายชื่อก่อนนะครับ'); return false; }
   const pool = ToolsState.noRepeat ? all.filter(n => !ToolsState.picked.includes(n)) : all;
-  if (!pool.length) { showToast('สุ่มครบทุกคนแล้ว กด "ล้างประวัติ" เพื่อเริ่มใหม่'); return false; }
+  if (!pool.length) { showToast('สุ่มครบทุกคนแล้วครับ กด "ล้างประวัติ" เพื่อเริ่มใหม่'); return false; }
+  const PICK_SPIN_MSGS = ['ใครจะโชคดีวันนี้...', 'กำลังเลือกอยู่ครับ', 'ลุ้นกันหน่อย!', 'กำลังสุ่มอยู่นะ...', 'ใครจะได้ไปต่อ?'];
   const final = pool[Math.floor(Math.random() * pool.length)];
   let n = 0;
   ToolsState.pickBusy = true;
-  const spin = setInterval(() => {   // เอฟเฟกต์สลับชื่อสั้นๆ ก่อนหยุด
-    out.textContent = all[Math.floor(Math.random() * all.length)];
+  const spin = setInterval(() => {   // เอฟเฟกต์สลับชื่อสั้นๆ ก่อนหยุด · 3 รอบแรกแสดงข้อความกระตุ้น
+    out.textContent = n < 3 ? PICK_SPIN_MSGS[Math.floor(Math.random() * PICK_SPIN_MSGS.length)] : all[Math.floor(Math.random() * all.length)];
     if (++n >= 12) {
       clearInterval(spin);
       ToolsState.pickBusy = false;
