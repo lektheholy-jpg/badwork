@@ -17,6 +17,7 @@ const ToolsState = {
   timerId: null,
   timerPaint: null,      // ฟังก์ชันวาดหน้าจับเวลาซ้ำ (ตั้งโดย drawTimer · วาดเฉพาะเมื่อหน้านั้นยังอยู่ใน DOM)
   rooms: null,           // [{ key, label }] แคชรายการห้อง
+  pickBusy: false,       // กำลังสลับชื่ออยู่ (กันกดซ้ำ)
 };
 
 const TOOL_SVG = (d) => `<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
@@ -150,23 +151,31 @@ function drawPicker() {
   document.getElementById('pick-norepeat').addEventListener('change', (e) => { ToolsState.noRepeat = e.target.checked; });
   document.getElementById('pick-reset').addEventListener('click', () => { ToolsState.picked = []; drawPicker(); });
   document.getElementById('pick-go').addEventListener('click', () => {
-    const all = toolsNameList();
-    if (!all.length) { showToast('ใส่รายชื่อก่อน'); return; }
-    let pool = ToolsState.noRepeat ? all.filter(n => !ToolsState.picked.includes(n)) : all;
-    if (!pool.length) { showToast('สุ่มครบทุกคนแล้ว กด "ล้างประวัติ" เพื่อเริ่มใหม่'); return; }
-    const out = document.getElementById('pick-out');
-    const final = pool[Math.floor(Math.random() * pool.length)];
-    let n = 0;
-    const spin = setInterval(() => {   // เอฟเฟกต์สลับชื่อสั้นๆ ก่อนหยุด
-      out.textContent = all[Math.floor(Math.random() * all.length)];
-      if (++n >= 12) {
-        clearInterval(spin);
-        out.textContent = final;
-        ToolsState.picked.push(final);
-        document.getElementById('pick-hist').innerHTML = pickedHtml();
-      }
-    }, 60);
+    toolsPickRun(document.getElementById('pick-out'), () => { document.getElementById('pick-hist').innerHTML = pickedHtml(); });
   });
+}
+
+// สุ่มชื่อ 1 คนจาก ToolsState (ใช้ร่วมกับ widget หน้าแรก) · out = element ที่โชว์ชื่อ · onDone(ชื่อ) เรียกเมื่อหยุดสลับ · คืน false ถ้าสุ่มไม่ได้/กำลังสุ่มอยู่
+function toolsPickRun(out, onDone) {
+  if (ToolsState.pickBusy) return false;
+  const all = toolsNameList();
+  if (!all.length) { showToast('ใส่รายชื่อก่อน'); return false; }
+  const pool = ToolsState.noRepeat ? all.filter(n => !ToolsState.picked.includes(n)) : all;
+  if (!pool.length) { showToast('สุ่มครบทุกคนแล้ว กด "ล้างประวัติ" เพื่อเริ่มใหม่'); return false; }
+  const final = pool[Math.floor(Math.random() * pool.length)];
+  let n = 0;
+  ToolsState.pickBusy = true;
+  const spin = setInterval(() => {   // เอฟเฟกต์สลับชื่อสั้นๆ ก่อนหยุด
+    out.textContent = all[Math.floor(Math.random() * all.length)];
+    if (++n >= 12) {
+      clearInterval(spin);
+      ToolsState.pickBusy = false;
+      out.textContent = final;
+      ToolsState.picked.push(final);
+      if (onDone) onDone(final);
+    }
+  }, 60);
+  return true;
 }
 
 function drawGroups() {
@@ -219,6 +228,17 @@ function toolsTimerTick() {
     islandTimer(toolsFmtTime(ToolsState.timerLeft), ToolsState.timerLeft <= 10);
   }
   if (ToolsState.timerPaint) ToolsState.timerPaint();
+}
+// ตั้งเวลาใหม่เป็น min นาที (1–180) และหยุดที่ค่านั้น — ใช้ร่วมกับ widget หน้าแรก
+function toolsTimerSet(min) {
+  toolsTimerStop();
+  ToolsState.timerTotal = ToolsState.timerLeft = Math.min(180, Math.max(1, Math.round(min) || 1)) * 60;
+}
+// สถานะตัวจับเวลา: idle | run | pause | done
+function toolsTimerState() {
+  if (ToolsState.timerId) return 'run';
+  if (ToolsState.timerLeft <= 0) return 'done';
+  return ToolsState.timerLeft < ToolsState.timerTotal ? 'pause' : 'idle';
 }
 function toolsTimerStart() {
   if (ToolsState.timerLeft <= 0) ToolsState.timerLeft = ToolsState.timerTotal;
@@ -280,13 +300,8 @@ function drawTimer(body) {
   const card = body.querySelector('.tools-timer');
   const out = $('timer-out'), toggle = $('timer-toggle');
 
-  function stateOf() {
-    if (ToolsState.timerId) return 'run';
-    if (ToolsState.timerLeft <= 0) return 'done';
-    return ToolsState.timerLeft < ToolsState.timerTotal ? 'pause' : 'idle';
-  }
   function paint() {
-    const st = stateOf();
+    const st = toolsTimerState();
     card.dataset.state = st;
     card.dataset.warn = (st === 'run' && ToolsState.timerLeft <= 10) ? '1' : '0';
     out.textContent = toolsFmtTime(ToolsState.timerLeft);
@@ -302,7 +317,7 @@ function drawTimer(body) {
     toolsRing();
   }
   const setTotal = (min) => {
-    toolsTimerStop(); ToolsState.timerTotal = ToolsState.timerLeft = Math.min(180, Math.max(1, min)) * 60;
+    toolsTimerSet(min);
     paint();
   };
   ToolsState.timerPaint = () => { if (out.isConnected) paint(); }; // เครื่องยนต์อยู่นอกหน้านี้ — วาดเฉพาะเมื่อหน้ายังอยู่

@@ -25,6 +25,8 @@ const DASH_WIDGETS = [
   { id: 'compare',     label: 'เปรียบเทียบคะแนนรายห้อง',   icon: '📊', defaultOn: true,  movable: true, cat: 'score', desc: 'กราฟเทียบคะแนนระหว่างห้องในวิชาเดียวกัน' },
   { id: 'grades',      label: 'ภาพรวมเกรด',                icon: '🎓', defaultOn: true,  movable: true, cat: 'score', desc: 'แท่งแสดงการกระจายเกรด 4 / 3.5 / 3 … ของวิชาที่เลือก' },
   { id: 'charts',      label: 'กราฟสรุปภาพรวม',            icon: '📈', defaultOn: true,  movable: true, cat: 'score', desc: 'ความคืบหน้าต่อวิชา และสัดส่วนนักเรียนต่อวิชา' },
+  { id: 'pick',        label: 'สุ่มเรียกชื่อ',             icon: '🎲', defaultOn: false, movable: true, cat: 'teach', desc: 'เลือกห้อง แล้วสุ่มชื่อนักเรียนโชว์ตัวใหญ่ๆ กลางคาบ (ใช้รายชื่อและประวัติชุดเดียวกับหน้าเครื่องมือ)' },
+  { id: 'timer',       label: 'จับเวลา',                   icon: '⏱️', defaultOn: false, movable: true, cat: 'teach', desc: 'ปุ่มลัด 1 · 3 · 5 นาที เริ่มนับถอยหลังทันที (ออกจากหน้านี้แล้วยังนับต่อ ตัวเดียวกับหน้าเครื่องมือ)' },
 ];
 
 // --------------------------------------------------------------------------
@@ -102,7 +104,7 @@ function resetWidgetPrefs() {
 // --------------------------------------------------------------------------
 // การ์ดครึ่งความกว้าง (จอกว้าง ≥1360px วางคู่กัน 2 คอลัมน์) — ที่เหลือเต็มแถว
 // --------------------------------------------------------------------------
-const DW_HALF = new Set(['timetable', 'notes', 'weather', 'docs']);
+const DW_HALF = new Set(['timetable', 'notes', 'pick', 'timer', 'weather', 'docs']);
 
 // กดค้างที่การ์ดบนจอสัมผัสนานเท่านี้ (ms) = เข้าโหมดแก้ไข · นิ้วขยับเกิน SLOP (px) = กำลังเลื่อนหน้า ไม่ใช่กดค้าง
 const DW_LONGPRESS_MS = 480;
@@ -174,6 +176,14 @@ function buildDashWithWidgets(sectionCards, tt, courses, totalStudents, totalPro
 
       case 'notes':
         html = buildNotesHtml();
+        break;
+
+      case 'pick':
+        html = dwPickHtml();
+        break;
+
+      case 'timer':
+        html = dwTimerHtml();
         break;
 
       case 'weather':
@@ -434,6 +444,8 @@ function dwSyncBar(dash) {
 const DW_PREVIEW = {
   timetable: '<span class="dwp dwp-rows"><i></i><i></i><i></i></span>',
   notes:     '<span class="dwp dwp-notes"><i></i><i></i><i></i><i></i></span>',
+  pick:      '<span class="dwp dwp-pick"><b></b><i></i></span>',
+  timer:     '<span class="dwp dwp-tm"><i></i></span>',
   weather:   '<span class="dwp dwp-wx"><i></i><b></b></span>',
   docs:      '<span class="dwp dwp-prog"><i></i><i></i><i></i></span>',
   rooms:     '<span class="dwp dwp-rings"><i></i><i></i><i></i></span>',
@@ -648,6 +660,101 @@ function initWeatherWidget(dash) {
     q('ico').textContent = '🌡️';
     q('desc').textContent = 'โหลดสภาพอากาศไม่ได้';
   });
+}
+
+// ---------- สุ่มเรียกชื่อ · จับเวลา ----------
+// ตรรกะและสถานะอยู่ที่ js/tools.js (ToolsState · toolsPickRun · toolsTimer*) — widget แค่เป็นหน้าต่างเล็กๆ ของชุดเดียวกัน
+// โหลด tools.js ตอนวาด widget เท่านั้น (ผู้ใช้ที่ไม่ได้เปิด widget นี้ไม่เสียค่าโหลด)
+function dwPickHtml() {
+  return `
+    <section class="card card-pad pkw" aria-label="สุ่มเรียกชื่อ">
+      <div class="pkw-head">
+        <h2 class="card-title">สุ่มเรียกชื่อ</h2>
+        <select class="pkw-room" data-pkw="room" aria-label="เลือกห้อง"><option value="">— เลือกห้อง —</option></select>
+      </div>
+      <div class="pkw-stage"><div class="pkw-name" data-pkw="out" aria-live="polite">—</div></div>
+      <div class="pkw-row">
+        <button type="button" class="btn tools-btn" data-pkw="go" disabled>สุ่มเลย</button>
+        <span class="pkw-left" data-pkw="left"></span>
+        <button type="button" class="btn btn-ghost btn-sm" data-pkw="reset">ล้างประวัติ</button>
+      </div>
+    </section>`;
+}
+
+async function initPickWidget(dash) {
+  const el = dash.querySelector(':scope > [data-dw="pick"]');
+  if (!el || typeof loadModule !== 'function') return;
+  const q = k => el.querySelector(`[data-pkw="${k}"]`);
+  try { await loadModule('tools'); } catch (err) { q('out').textContent = 'โหลดเครื่องมือไม่ได้'; return; }
+  if (!el.isConnected) return;
+  const total = () => toolsNameList().length;
+  const paintLeft = () => { q('left').textContent = total() ? `สุ่มแล้ว ${ToolsState.picked.length} จาก ${total()} คน` : 'เลือกห้องก่อน'; };
+  let rooms = [];
+  try { rooms = await toolsLoadRooms(); } catch (err) { console.error(err); }
+  if (!el.isConnected) return;
+  const sel = q('room');
+  sel.insertAdjacentHTML('beforeend', rooms.map(r => `<option value="${escapeHtml(r.key)}">${escapeHtml(r.label)}</option>`).join(''));
+  sel.value = rooms.some(r => r.key === ToolsState.roomKey) ? ToolsState.roomKey : '';
+  q('go').disabled = false;
+  paintLeft();
+  sel.addEventListener('change', async () => {
+    ToolsState.roomKey = sel.value;
+    ToolsState.picked = [];
+    q('out').textContent = '—';
+    if (!sel.value) { paintLeft(); return; }
+    try { ToolsState.names = (await toolsLoadStudents(sel.value)).join('\n'); } catch (err) { console.error(err); showToast('โหลดรายชื่อไม่สำเร็จ'); }
+    paintLeft();
+  });
+  q('go').addEventListener('click', () => { toolsPickRun(q('out'), paintLeft); });
+  q('reset').addEventListener('click', () => { ToolsState.picked = []; q('out').textContent = '—'; paintLeft(); });
+}
+
+function dwTimerHtml() {
+  return `
+    <section class="card card-pad tmw" aria-label="จับเวลา" data-state="idle" data-warn="0">
+      <div class="tmw-head">
+        <h2 class="card-title">จับเวลา</h2>
+        <span class="tmw-state" data-tmw="state" role="status"></span>
+      </div>
+      <div class="tmw-time" data-tmw="out" aria-live="off">05:00</div>
+      <progress class="tmw-bar" data-tmw="bar" max="100" value="100" aria-hidden="true"></progress>
+      <div class="tmw-presets" role="group" aria-label="ตั้งเวลาด่วน">
+        ${[1, 3, 5].map(m => `<button type="button" class="tmw-preset" data-tmw-min="${m}" aria-pressed="false">${m} นาที</button>`).join('')}
+      </div>
+      <div class="tmw-ctl">
+        <button type="button" class="btn tools-btn" data-tmw="toggle" disabled>เริ่ม</button>
+        <button type="button" class="btn btn-ghost btn-sm" data-tmw="reset">รีเซ็ต</button>
+      </div>
+    </section>`;
+}
+
+async function initTimerWidget(dash) {
+  const el = dash.querySelector(':scope > [data-dw="timer"]');
+  if (!el || typeof loadModule !== 'function') return;
+  const q = k => el.querySelector(`[data-tmw="${k}"]`);
+  try { await loadModule('tools'); } catch (err) { q('state').textContent = 'โหลดเครื่องมือไม่ได้'; return; }
+  if (!el.isConnected) return;
+  const STATE_TEXT = { idle: 'พร้อมเริ่ม', run: 'กำลังนับถอยหลัง', pause: 'หยุดชั่วคราว', done: 'หมดเวลา' };
+  const LABEL = { idle: 'เริ่ม', run: 'หยุดชั่วคราว', pause: 'เริ่มต่อ', done: 'เริ่มใหม่' };
+  const paint = () => {
+    const st = toolsTimerState();
+    el.dataset.state = st;
+    el.dataset.warn = (st === 'run' && ToolsState.timerLeft <= 10) ? '1' : '0';
+    q('out').textContent = toolsFmtTime(ToolsState.timerLeft);
+    q('state').textContent = STATE_TEXT[st];
+    q('toggle').textContent = LABEL[st];
+    q('bar').value = Math.round(ToolsState.timerLeft / ToolsState.timerTotal * 100);
+    el.querySelectorAll('[data-tmw-min]').forEach(b => b.setAttribute('aria-pressed', String(Number(b.dataset.tmwMin) * 60 === ToolsState.timerTotal)));
+  };
+  ToolsState.timerPaint = () => { if (el.isConnected) paint(); };   // เครื่องยนต์อยู่ใน tools.js — วาดเฉพาะเมื่อ widget ยังอยู่บนหน้า
+  q('toggle').disabled = false;
+  paint();
+  el.querySelectorAll('[data-tmw-min]').forEach(b => b.addEventListener('click', () => { toolsTimerSet(Number(b.dataset.tmwMin)); toolsTimerStart(); paint(); }));
+  q('toggle').addEventListener('click', () => {
+    if (ToolsState.timerId) toolsTimerStop(); else toolsTimerStart();
+    paint();
+  });
+  q('reset').addEventListener('click', () => { toolsTimerSet(Math.round(ToolsState.timerTotal / 60)); paint(); });
 }
 
 // ---------- ภาพรวมเกรด ----------
@@ -883,6 +990,8 @@ function initWidgetSystem() {
   }
 
   initWeatherWidget(dash);
+  initPickWidget(dash);
+  initTimerWidget(dash);
   initGradesWidget(dash);
   initDocsWidget(dash);
 

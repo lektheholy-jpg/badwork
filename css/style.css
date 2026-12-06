@@ -3304,6 +3304,11 @@ table.tt tr.is-today td.tt-cell { background: color-mix(in srgb, var(--hue-orang
 .dwp-notes { flex-wrap: wrap; gap: 8%; align-content: space-between; }
 .dwp-notes i { width: 44%; height: 44%; border-radius: 3px; background: #f6d96b; transform: rotate(-3deg); }
 .dwp-notes i:nth-child(2) { background: #8fd3a8; transform: rotate(2deg); } .dwp-notes i:nth-child(3) { background: #f2a0b5; transform: rotate(2deg); } .dwp-notes i:nth-child(4) { background: #9cc7f0; transform: rotate(-2deg); }
+.dwp-pick { flex-direction: column; justify-content: space-between; align-items: center; }
+.dwp-pick b { width: 86%; height: 52%; }
+.dwp-pick i { width: 46%; height: 26%; border-radius: var(--radius-pill); background: var(--primary-solid); }
+.dwp-tm { align-items: center; justify-content: center; }
+.dwp-tm i { height: 100%; aspect-ratio: 1; border-radius: 50%; background: conic-gradient(var(--primary-solid) 0 62%, var(--primary-tint) 0); -webkit-mask: radial-gradient(circle, transparent 52%, #000 54%); mask: radial-gradient(circle, transparent 52%, #000 54%); }
 .dwp-wx { align-items: center; gap: 12%; }
 .dwp-wx i { flex: none; width: 38%; aspect-ratio: 1; border-radius: 50%; background: #f6c445; box-shadow: 0 0 0 6px color-mix(in srgb, #f6c445 28%, transparent); }
 .dwp-wx b { flex: 1; height: 34%; border-radius: var(--radius-pill); }
@@ -3357,6 +3362,28 @@ table.tt tr.is-today td.tt-cell { background: color-mix(in srgb, var(--hue-orang
 .wg-mv:disabled { opacity: .3; cursor: default; }
 .wg-mv:focus-visible { outline: 2px solid var(--primary-solid); outline-offset: 2px; }
 @media (max-width: 520px) { .wg-row { gap: 8px; } .wg-mv { width: 30px; height: 30px; } .wg-pos { display: block; width: fit-content; margin: 2px 0 0; } }
+
+/* ===== วิดเจ็ตหน้าแรก: สุ่มเรียกชื่อ · จับเวลา (js/dashboard-widgets.js · ตรรกะร่วมกับ js/tools.js) ===== */
+.pkw { --w: var(--hue-violet); margin: 0 0 22px; padding: 18px 20px; }
+.tmw { --w: var(--hue-teal); margin: 0 0 22px; padding: 18px 20px; }
+.pkw-head, .tmw-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 12px; }
+.pkw-head .card-title, .tmw-head .card-title { margin: 0; }
+.pkw-room { width: auto; max-width: 100%; min-width: 180px; }
+.pkw-stage { display: grid; place-items: center; min-height: 112px; margin-bottom: 14px; border-radius: var(--radius-ui); background: var(--surface-sunken); box-shadow: inset 0 0 0 1.5px color-mix(in oklab, var(--w) 22%, transparent); }
+.pkw-name { padding: 14px 12px; font-size: clamp(28px, 5vw, 44px); font-weight: 700; line-height: 1.3; text-align: center; word-break: break-word; color: color-mix(in oklab, var(--w) 80%, var(--ink)); }
+.pkw-row, .tmw-ctl { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.pkw-left { flex: 1 1 auto; min-width: 0; font-size: 13.5px; font-weight: 600; color: var(--ink-soft); }
+.tmw-state { font-size: 12.5px; font-weight: 700; color: var(--ink-soft); }
+.tmw-time { font-family: var(--font-head); font-size: clamp(44px, 8vw, 64px); font-weight: 700; line-height: 1.1; text-align: center; font-variant-numeric: tabular-nums; color: color-mix(in oklab, var(--w) 80%, var(--ink)); }
+.tmw[data-warn="1"] .tmw-time, .tmw[data-state="done"] .tmw-time { color: var(--viz-red); }
+.tmw-bar { display: block; width: 100%; height: 8px; margin: 12px 0 14px; border: 0; border-radius: var(--radius-pill); overflow: hidden; appearance: none; -webkit-appearance: none; background: color-mix(in oklab, var(--w) 16%, var(--surface-sunken)); color: var(--w); }
+.tmw-bar::-webkit-progress-bar { background: transparent; }
+.tmw-bar::-webkit-progress-value { border-radius: var(--radius-pill); background: var(--w); transition: width .25s linear; }
+.tmw-bar::-moz-progress-bar { border-radius: var(--radius-pill); background: var(--w); }
+.tmw-presets { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
+.tmw-preset { border: none; border-radius: var(--radius-pill); padding: 8px 18px; font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; background: var(--surface-sunken); color: var(--ink-soft); transition: transform .12s ease; }
+.tmw-preset:active { transform: scale(.96); }
+.tmw-preset[aria-pressed="true"] { background: var(--w); color: var(--on-w); }
 
 /* ===== วิดเจ็ตหน้าแรก: อากาศ · ภาพรวมเกรด · ความคืบหน้าเอกสาร (js/dashboard-widgets.js) ===== */
 .wxw {

@@ -57,7 +57,7 @@ const mount = () => {
 console.log('วาดหน้าแรก');
 w.localStorage.clear();
 let dash = mount();
-const DEF = 'hero,timetable,notes,weather,docs,rooms,compare,grades,charts';
+const DEF = 'hero,timetable,notes,weather,docs,rooms,compare,grades,charts,pick,timer'; // pick · timer ปิดไว้ก่อน (defaultOn: false) → เป็นที่ว่าง dw-off ท้ายหน้า
 ok(ids(dash).join() === DEF, 'ลำดับเริ่มต้น + ทุก widget มี data-dw', ids(dash));
 ok(solo(dash).length === 0, 'ตารางสอน+โน้ต · อากาศ+เอกสาร เป็นคู่กัน ไม่มี solo', solo(dash));
 ok(!!dash.querySelector('#dash-widget-btn'), 'มีปุ่มแก้ไขหน้าจอหลัก');
@@ -79,16 +79,16 @@ console.log('สลับลำดับด้วยปุ่ม ↑ ↓');
   };
 const q = id => dash.querySelector(`:scope > [data-dw="${id}"]`);
 click(q('notes'), 'up');
-ok(ids(dash).join() === 'hero,notes,timetable,weather,docs,rooms,compare,grades,charts', 'โน้ตเลื่อนขึ้นก่อนตารางสอน', ids(dash));
-ok(stored().order.join() === 'hero,notes,timetable,weather,docs,rooms,compare,grades,charts', 'บันทึกลำดับลง localStorage', stored());
+ok(ids(dash).join() === 'hero,notes,timetable,weather,docs,rooms,compare,grades,charts,pick,timer', 'โน้ตเลื่อนขึ้นก่อนตารางสอน', ids(dash));
+ok(stored().order.join() === 'hero,notes,timetable,weather,docs,rooms,compare,grades,charts,pick,timer', 'บันทึกลำดับลง localStorage', stored());
 click(q('notes'), 'up');
 ok(ids(dash)[0] === 'hero', 'เลื่อนขึ้นสุดแล้วไม่แทรกเหนือแบนเนอร์');
 click(q('charts'), 'down');
-ok(ids(dash).slice(-1)[0] === 'charts', 'ล่างสุดแล้วกดลง = ไม่เปลี่ยน');
+ok(ids(dash).join() === 'hero,notes,timetable,weather,docs,rooms,compare,grades,charts,pick,timer', 'ล่างสุดแล้วกดลง = ไม่เปลี่ยน', ids(dash));
 
 console.log('จัดคู่การ์ดครึ่งแถว (กันช่องว่างค้าง)');
 for (let i = 0; i < 4; i++) click(q('rooms'), 'up'); // hero,rooms,notes,timetable,weather,docs,...
-ok(ids(dash).join() === 'hero,rooms,notes,timetable,weather,docs,compare,grades,charts', 'ย้ายห้องขึ้น', ids(dash));
+ok(ids(dash).join() === 'hero,rooms,notes,timetable,weather,docs,compare,grades,charts,pick,timer', 'ย้ายห้องขึ้น', ids(dash));
 ok(solo(dash).length === 0, 'การ์ดครึ่งแถว 4 ใบยังติดกัน = 2 คู่ ไม่ solo', solo(dash));
 for (let i = 0; i < 3; i++) click(q('compare'), 'up'); // hero,rooms,notes,compare,timetable,weather,docs
 ok(solo(dash).sort().join() === 'docs,notes', 'คั่นด้วยการ์ดเต็มแถว → โน้ตโดดเดี่ยว · เหลือ 3 ใบต่อกัน ใบสุดท้าย (เอกสาร) ไม่มีคู่ → ขยายเต็มแถว (solo)', solo(dash));
@@ -130,33 +130,33 @@ w.__toasts = []; w.showToast = m => w.__toasts.push(m);
 w.__nav = []; w.navigate = r => w.__nav.push(r);
 const { DW_CATEGORIES, DASH_WIDGETS } = w.__dw;
 const cats = DW_CATEGORIES.map(c => c.id + ':' + DASH_WIDGETS.filter(x => x.cat === c.id).map(x => x.id).join('+')).join('|');
-ok(cats === 'teach:timetable+notes+weather|score:rooms+compare+grades+charts|docs:docs', 'จัดหมวดตามความคล้าย: การสอน/งาน · คะแนน/ความคืบหน้า', cats);
+ok(cats === 'teach:timetable+notes+weather+pick+timer|score:rooms+compare+grades+charts|docs:docs', 'จัดหมวดตามความคล้าย: การสอน/งาน · คะแนน/ความคืบหน้า', cats);
 ok(DASH_WIDGETS.filter(x => x.movable).every(x => DW_CATEGORIES.some(c => c.id === x.cat) && x.desc), 'ทุก widget ที่เลือกได้มีหมวดและคำอธิบาย');
 const sroot = w.document.createElement('div');
 sroot.innerHTML = w.settingsWidgetHtml();
 w.bindSettingsWidget(sroot);
 const boxes = () => [...sroot.querySelectorAll('input[data-wg]')];
-ok(sroot.querySelectorAll('[data-wg-cat]').length === 3 && boxes().length === 8, 'แสดง 3 หมวด 8 widget (ไม่มีแบนเนอร์ในรายการ)');
+ok(sroot.querySelectorAll('[data-wg-cat]').length === 3 && boxes().length === 10, 'แสดง 3 หมวด 10 widget (ไม่มีแบนเนอร์ในรายการ)');
 ok(!sroot.querySelector('#wg-hero') && /แบนเนอร์/.test(sroot.textContent), 'แบนเนอร์ไม่มีสวิตช์ แต่มีข้อความบอกว่าแสดงบนสุดเสมอ');
-ok(boxes().every(b => b.checked && b.getAttribute('role') === 'switch' && b.getAttribute('aria-label')), 'เริ่มต้นเปิดทั้งหมด · สวิตช์มี role/aria-label');
+ok(boxes().every(b => b.getAttribute('role') === 'switch' && b.getAttribute('aria-label')) && boxes().filter(b => b.checked).length === 8 && !sroot.querySelector('#wg-pick').checked && !sroot.querySelector('#wg-timer').checked, 'เริ่มต้นเปิด 8 ตัวเดิม (สุ่มเรียกชื่อ · จับเวลาปิดไว้ให้เลือกเปิดเอง) · สวิตช์มี role/aria-label');
 ok(sroot.querySelector('[data-wg-count="score"]').textContent === 'แสดง 4 จาก 4', 'ตัวนับต่อหมวด', sroot.querySelector('[data-wg-count="score"]').textContent);
 const toggle = (id, on) => { const b = sroot.querySelector('#wg-' + id); b.checked = on; b.dispatchEvent(new w.Event('change', { bubbles: true })); };
 ok(!sroot.querySelector('[data-wg-move], [data-wg-all], [data-wg-pos]'), 'หน้าตั้งค่าเลือกแสดง/ซ่อนอย่างเดียว — ไม่มีปุ่มเลื่อนลำดับ/เปิดปิดทั้งหมด/ป้ายลำดับ (จัดลำดับทำที่หน้าแรกจุดเดียว)');
 toggle('charts', false);
-ok(stored().hidden.join() === 'charts' && !sroot.querySelector('[data-wg-row="charts"]').classList.contains('is-on'), 'ปิดสวิตช์ → บันทึกซ่อน + ขอบเลือกหาย');
+ok(stored().hidden.join() === 'pick,timer,charts' && !sroot.querySelector('[data-wg-row="charts"]').classList.contains('is-on'), 'ปิดสวิตช์ → บันทึกซ่อน + ขอบเลือกหาย');
 ok(sroot.querySelector('[data-wg-count="score"]').textContent === 'แสดง 3 จาก 4' && w.__toasts.length === 1, 'ตัวนับอัปเดต + แจ้งผล');
 dash = mount();
 ok(ids(dash).join() === DEF && dash.querySelector(':scope > [data-dw="charts"]').classList.contains('dw-off'), 'หน้าแรกไม่แสดง widget ที่ปิด (เหลือที่ว่างเฉพาะโหมดแก้ไข)');
 toggle('charts', true);
 dash = mount();
-ok(stored().hidden.length === 0 && !dash.querySelector('.dw-off') && !!dash.querySelector('#dash-widget-btn'), 'เปิดกลับ → หน้าแรกแสดงอีกครั้ง');
+ok(stored().hidden.join() === 'pick,timer' && dash.querySelectorAll('.dw-off').length === 2 && !!dash.querySelector('#dash-widget-btn'), 'เปิดกลับ → หน้าแรกแสดงอีกครั้ง (เหลือที่ว่างเฉพาะสุ่มเรียกชื่อ · จับเวลาที่ยังปิดอยู่)');
 ok(w.setWidgetVisible('hero', false) === false && w.setWidgetVisible('nope', false) === false, 'แบนเนอร์/id แปลก ๆ ปิดไม่ได้');
 dash.querySelector('#dash-widget-btn').click(); // เข้าโหมดแก้ไขเพื่อย้ายตำแหน่งก่อน
 click(q('rooms'), 'up'); click(q('rooms'), 'up');
 toggle('notes', false);
-ok(stored().order.join() === 'hero,timetable,notes,rooms,weather,docs,compare,grades,charts', 'สลับสวิตช์ไม่ทำให้ลำดับที่จัดไว้เปลี่ยน', stored());
+ok(stored().order.join() === 'hero,timetable,notes,rooms,weather,docs,compare,grades,charts,pick,timer', 'สลับสวิตช์ไม่ทำให้ลำดับที่จัดไว้เปลี่ยน', stored());
 sroot.querySelector('[data-wg-reset]').click();
-ok(stored() === null && boxes().every(b => b.checked), 'รีเซ็ต → ล้างค่า เปิดทั้งหมด');
+ok(stored() === null && boxes().filter(b => b.checked).length === 8, 'รีเซ็ต → ล้างค่า กลับไปเปิดตามค่าเริ่มต้น (8 ตัว)');
 sroot.querySelector('[data-wg-go]').click();
 ok(w.__nav.join() === 'dashboard' && w.AppState.dashEditRestore, 'ปุ่ม "จัดเรียงบนหน้าแรก" → ไปหน้าแรกและเข้าโหมดแก้ไข');
 w.AppState.dashEditRestore = null;
@@ -337,7 +337,7 @@ async function newWidgetTests() {
 async function editUxTests() {
   const sleep = ms => new Promise(r => setTimeout(r, ms));
   const { DW_LONGPRESS_MS } = w.__dw;
-  const fresh = () => { w.loadModules = async () => {}; w.docSystem = () => ({ col: () => ({ get: async () => ({ docs: [] }) }) }); w.localStorage.clear(); w.AppState.dashEditRestore = null; w.AppState.dashCompact = undefined; w.__rerenders = 0; w.closeModal(); return mount(); };
+  const fresh = () => { w.loadModules = async () => {}; w.docSystem = () => ({ col: () => ({ get: async () => ({ docs: [] }) }) }); w.localStorage.clear(); w.setWidgetVisible('pick', true); w.setWidgetVisible('timer', true); w.AppState.dashEditRestore = null; w.AppState.dashCompact = undefined; w.__rerenders = 0; w.closeModal(); return mount(); }; // ฟิกซ์เจอร์ = เปิดครบทุก widget
   let dash;
   const q = id => dash.querySelector(`:scope > [data-dw="${id}"]`);
   const edit = () => dash.querySelector('#dash-widget-btn').click();
@@ -358,7 +358,7 @@ async function editUxTests() {
   dash.insertBefore(q('rooms'), dash.querySelector('.dash-edit-row')); // จำลองลากการ์ดไปวางท้ายสุด
   w.layoutDash(dash);
   ok(dash.querySelector('.dash-edit-row').previousElementSibling.dataset.dw === 'rooms', 'ลากการ์ดไปท้ายสุด → ยังอยู่เหนือปุ่มแก้ไข');
-  ok(ids(dash).join() === 'hero,timetable,notes,weather,docs,compare,grades,charts,rooms', 'ปุ่มแก้ไขไม่ถูกนับเป็นการ์ด (ไม่มี data-dw)', ids(dash));
+  ok(ids(dash).join() === 'hero,timetable,notes,weather,docs,compare,grades,charts,pick,timer,rooms', 'ปุ่มแก้ไขไม่ถูกนับเป็นการ์ด (ไม่มี data-dw)', ids(dash));
 
   console.log('มุมมองย่อ');
   dash = fresh(); edit();
@@ -425,13 +425,14 @@ async function editUxTests() {
 
   console.log('ลากแบบมือถือ (การ์ดลอย · ลากทั้งตัวการ์ด)');
   dash = fresh(); edit();
-  ok(!dash.querySelector('[data-dw-act="up"], [data-dw-act="down"]') && dash.querySelectorAll('.dw-chip [data-dw-act="hide"]').length === 8, 'ไม่มีปุ่ม ↑ ↓ บนการ์ดแล้ว เหลือปุ่ม − อย่างเดียว');
+  const fixtureSaved = JSON.stringify(stored());
+  ok(!dash.querySelector('[data-dw-act="up"], [data-dw-act="down"]') && dash.querySelectorAll('.dw-chip [data-dw-act="hide"]').length === 10, 'ไม่มีปุ่ม ↑ ↓ บนการ์ดแล้ว เหลือปุ่ม − อย่างเดียว');
   const grip = id => q(id).querySelector('[data-dw-grip]');
   const shield = id => q(id).querySelector('[data-dw-shield]');
   ptr(grip('notes'), 'pointerdown', { x: 40, y: 200 });
   ok(!!w.document.querySelector('.dw-ghost') && q('notes').classList.contains('is-dragging'), 'กดที่จับ → มีการ์ดลอย + การ์ดจริงกลายเป็นช่องว่าง');
   ptr(w.document.body, 'pointerup');
-  ok(!w.document.querySelector('.dw-ghost') && !q('notes').classList.contains('is-dragging') && stored() === null, 'ปล่อยโดยไม่ขยับ → เก็บการ์ดลอย · ไม่เปลี่ยนลำดับ · ไม่บันทึกอะไร');
+  ok(!w.document.querySelector('.dw-ghost') && !q('notes').classList.contains('is-dragging') && JSON.stringify(stored()) === fixtureSaved, 'ปล่อยโดยไม่ขยับ → เก็บการ์ดลอย · ไม่เปลี่ยนลำดับ · ไม่บันทึกอะไร');
   ptr(shield('notes'), 'pointerdown', { x: 40, y: 200, kind: 'mouse' });
   ok(!!w.document.querySelector('.dw-ghost'), 'เมาส์กดที่ตัวการ์ด → ลากได้ทันที');
   ptr(w.document.body, 'pointerup');
@@ -544,7 +545,73 @@ async function editUxTests() {
   ok(/\.dash\.is-editing\.is-compact\s*>\s*\[data-dw\]/.test(css) && /\.dw-add\b/.test(css) && /pointer:\s*coarse/.test(css), 'มีสไตล์มุมมองย่อ · แผงเพิ่ม widget · กันเลือกข้อความบนจอสัมผัส');
 }
 
-newWidgetTests().then(editUxTests).then(() => {
+// ---------- widget สุ่มเรียกชื่อ · จับเวลา (ใช้ ToolsState/ตรรกะชุดเดียวกับ js/tools.js) ----------
+async function pickTimerTests() {
+  const sleep = ms => new Promise(r => setTimeout(r, ms));
+  const toolsSrc = fs.readFileSync(path.join(root, 'js', 'tools.js'), 'utf8');
+  w.escapeHtml = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  w.showToast = m => w.__toasts.push(m); w.__toasts = [];
+  w.islandTimer = () => {}; w.islandTimerDone = () => {};
+  w.loadModule = async () => {};   // tools.js ถูกโหลดเข้า window ด้านล่างแล้ว
+  w.loadCoursesWithGrades = async () => ({ courses: [{ id: 'c1', level: 'ม.1', name: 'คณิต' }], sectionCards: [{ courseId: 'c1', sectionId: 's1', room: '1' }] });
+  const kids = ['กอ ก', 'ขอ ข', 'คอ ค'];
+  w.sectionRef = () => ({ collection: () => ({ orderBy: () => ({ get: async () => ({ docs: kids.map(n => ({ data: () => ({ no: 1, firstName: n.split(' ')[0], lastName: n.split(' ')[1] }) })) }) }) }) });
+  w.eval(toolsSrc + '\nwindow.ToolsState = ToolsState;');
+
+  console.log('widget สุ่มเรียกชื่อ · จับเวลา');
+  ok(/pick/.test(w.__dw.DASH_WIDGETS.map(x => x.id).join()) && w.__dw.DASH_WIDGETS.filter(x => ['pick', 'timer'].includes(x.id)).every(x => x.defaultOn === false && x.movable && x.cat === 'teach' && x.desc), 'สุ่มเรียกชื่อ + จับเวลา: ปิดไว้ก่อน · อยู่หมวกการสอน · มีคำอธิบาย');
+  ok(w.__dw.DASH_WIDGETS.slice(0, 9).map(x => x.id).join() === 'hero,timetable,notes,weather,docs,rooms,compare,grades,charts', 'ลำดับ widget เดิมไม่ขยับ (ของใหม่ต่อท้าย)');
+
+  w.localStorage.clear(); w.setWidgetVisible('pick', true); w.setWidgetVisible('timer', true);
+  const view = w.document.getElementById('view');
+  view.innerHTML = `<div class="dash">${w.buildDashWithWidgets([], null, [{ id: 'c1', name: 'x' }], 10, 50)}</div>`;
+  const dash = view.querySelector('.dash');
+  w.initWidgetSystem();
+  await sleep(40);
+  const pk = dash.querySelector(':scope > [data-dw="pick"]'), tm = dash.querySelector(':scope > [data-dw="timer"]');
+  ok(!!pk && !!tm && pk.classList.contains('pkw') || !!pk?.matches('.card.pkw'), 'เปิดแล้วเห็นการ์ดสุ่มเรียกชื่อ + จับเวลาบนหน้าแรก');
+
+  // --- สุ่มเรียกชื่อ
+  const pq = k => pk.querySelector(`[data-pkw="${k}"]`);
+  const sel = pq('room');
+  ok(sel.options.length === 2 && /ม\.1 คณิต · ห้อง 1/.test(sel.options[1].textContent) && !pq('go').disabled, 'เลือกห้องได้ (ดึงรายการห้องชุดเดียวกับหน้าเครื่องมือ)');
+  pq('go').click(); await sleep(30);
+  ok(w.__toasts.includes('ใส่รายชื่อก่อน') && pq('out').textContent === '—', 'ยังไม่เลือกห้อง → เตือน ไม่สุ่ม');
+  sel.value = 'c1|s1'; sel.dispatchEvent(new w.Event('change')); await sleep(30);
+  ok(w.ToolsState.names === 'กอ ก\nขอ ข\nคอ ค' && /0 จาก 3 คน/.test(pq('left').textContent), 'เลือกห้อง → โหลดรายชื่อเข้า ToolsState (ใช้ร่วมกับหน้าเครื่องมือ)');
+  const got = [];
+  for (let i = 0; i < 3; i++) { pq('go').click(); await sleep(900); got.push(pq('out').textContent); }
+  ok(new Set(got).size === 3 && got.every(n => kids.includes(n)) && /3 จาก 3 คน/.test(pq('left').textContent), 'ไม่สุ่มซ้ำ: 3 ครั้ง ได้ครบ 3 คนไม่ซ้ำ', got);
+  w.__toasts = [];
+  pq('go').click(); await sleep(30);
+  ok(w.__toasts.some(m => /สุ่มครบทุกคนแล้ว/.test(m)), 'สุ่มครบแล้ว → แจ้งให้ล้างประวัติ');
+  pq('reset').click();
+  ok(w.ToolsState.picked.length === 0 && pq('out').textContent === '—' && /0 จาก 3 คน/.test(pq('left').textContent), 'ล้างประวัติ → เริ่มใหม่');
+  pq('go').click(); pq('go').click(); await sleep(900);
+  ok(w.ToolsState.picked.length === 1, 'กดซ้ำระหว่างกำลังสุ่ม → นับครั้งเดียว');
+
+  // --- จับเวลา
+  const tq = k => tm.querySelector(`[data-tmw="${k}"]`);
+  ok(tq('state').textContent === 'พร้อมเริ่ม' && tq('toggle').textContent === 'เริ่ม' && tm.querySelectorAll('[data-tmw-min]').length === 3 && [...tm.querySelectorAll('[data-tmw-min]')].map(b => b.dataset.tmwMin).join() === '1,3,5', 'จับเวลา: มีปุ่มลัด 1 · 3 · 5 นาที');
+  tm.querySelector('[data-tmw-min="3"]').click();
+  ok(w.ToolsState.timerId && tq('out').textContent === '03:00' && tm.dataset.state === 'run' && tm.querySelector('[data-tmw-min="3"]').getAttribute('aria-pressed') === 'true', 'กดปุ่มลัด 3 นาที → ตั้งเวลา + เริ่มนับทันที');
+  w.ToolsState.timerEndAt -= 5000; w.toolsTimerTick();   // เดินไป 5 วินาที
+  tq('toggle').click();
+  ok(!w.ToolsState.timerId && tm.dataset.state === 'pause' && tq('out').textContent === '02:55' && tq('toggle').textContent === 'เริ่มต่อ', 'กดอีกครั้ง → หยุดชั่วคราว (ปุ่มกลายเป็น เริ่มต่อ)');
+  tq('toggle').click();
+  ok(!!w.ToolsState.timerId && tm.dataset.state === 'run', 'เริ่มต่อได้');
+  tq('reset').click();
+  ok(!w.ToolsState.timerId && tm.dataset.state === 'idle' && tq('out').textContent === '03:00' && Number(tq('bar').value) === 100, 'รีเซ็ต → กลับเป็น 03:00 เต็มหลอด');
+  w.ToolsState.timerLeft = 1; w.ToolsState.timerEndAt = Date.now() + 200; w.toolsTimerStart(); await sleep(1500);
+  ok(tm.dataset.state === 'done' && tq('out').textContent === '00:00' && tq('toggle').textContent === 'เริ่มใหม่', 'หมดเวลา → สถานะ หมดเวลา · ปุ่ม เริ่มใหม่');
+  w.toolsTimerStop();
+
+  console.log('สไตล์ widget (css/style.css)');
+  ok(/\.pkw\b/.test(css) && /\.tmw\b/.test(css) && /\.dwp-pick\b/.test(css) && /\.dwp-tm\b/.test(css), 'มีสไตล์การ์ด + ภาพตัวอย่างย่อในแผงเพิ่ม widget');
+  ok(w.__dw.DASH_WIDGETS.every(x => !x.movable || /dwp-/.test(css.slice(0, css.length)) ) && /pick:\s+'<span class="dwp dwp-pick"/.test(src) && /timer:\s+'<span class="dwp dwp-tm"/.test(src), 'ทุก widget ที่นำออกได้ มีภาพตัวอย่างย่อ');
+}
+
+newWidgetTests().then(editUxTests).then(pickTimerTests).then(() => {
 console.log('กฎโปรเจกต์');
 ok(!/createElement\(['"]style['"]\)|<style|\.style\./.test(src), 'ไม่มี CSS ใน JS (ไม่สร้าง <style> / ไม่ตั้ง el.style)');
 ok(!/injectWidgetStyles/.test(src), 'ลบ injectWidgetStyles แล้ว');
