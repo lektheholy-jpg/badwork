@@ -156,6 +156,42 @@ const DEFAULT_GRADE_SCALE = [
 // รายการคะแนนที่ครูติ๊ก "ไม่นับรวมคะแนน" (เช่น แบบทดสอบก่อนเรียน): กรอก/แสดง/ส่งออกคอลัมน์ได้ตามปกติ แต่ไม่รวมในคะแนนเก็บ คะแนนรวม คะแนนเต็มรวม และเกรด
 const isCounted = a => !(a && a.noCount === true);
 
+// ---------- ก่อน/หลังกลางภาค ของคะแนนเก็บ (อ่านจาก "หมวดหมู่" ในหน้าโครงสร้างคะแนน) ----------
+// ชื่อหมวดหมู่เป็นข้อความที่ครูตั้งเอง จึงต้อง "ระบุ" ก่อนว่าหมวดไหนอยู่ก่อน/หลังสอบกลางภาค ตามลำดับนี้
+//   1) group.phase = 'before' | 'after' (ถ้ามี) ชนะทุกอย่าง — เผื่อให้ครูกำหนดเองในหน้าโครงสร้างภายหลัง
+//   2) ชื่อมี "ก่อน…กลาง" หรือ "หลัง…กลาง" (เช่น ก่อนกลางภาค · หลังสอบกลางภาค) ต้องมีคำว่า "กลาง" เพื่อไม่สับสนกับ "ก่อนเรียน/หลังเรียน"
+//      ชื่อที่มีทั้งสองแบบ (เช่น "ก่อนและหลังกลางภาค") ถือว่าระบุไม่ได้
+//   3) มีหมวดแค่ 2 หมวด และระบุได้หมวดเดียว → อีกหมวดเป็นด้านตรงข้าม
+//   ที่เหลือไม่ระบุ — ไม่เดาจากลำดับ เพราะหมวดอย่าง "งานเดี่ยว/งานกลุ่ม" ไม่ได้แปลว่าก่อน/หลัง
+// คืน Map(groupId → 'before' | 'after') เฉพาะหมวดที่ระบุได้
+function resolveGroupPhases(groups) {
+  const list = (Array.isArray(groups) ? groups : []).filter(g => g && g.id);
+  const phase = new Map();
+  list.forEach(g => {
+    if (g.phase === 'before' || g.phase === 'after') { phase.set(g.id, g.phase); return; }
+    const name = String(g.name || '').replace(/\s+/g, '');
+    const isBefore = /ก่อน.*กลาง/.test(name), isAfter = /หลัง.*กลาง/.test(name);
+    if (isBefore !== isAfter) phase.set(g.id, isBefore ? 'before' : 'after');
+  });
+  if (list.length === 2 && phase.size === 1) {
+    const known = [...phase.values()][0];
+    const other = list.find(g => !phase.has(g.id));
+    phase.set(other.id, known === 'before' ? 'after' : 'before');
+  }
+  return phase;
+}
+
+// แบ่งรายการคะแนนเก็บเป็นก่อน/หลังกลางภาค จากฟิลด์ _phase (ประกอบตอนโหลดข้อมูลรายงาน ไม่ได้บันทึกลงฐานข้อมูล)
+// คืน { before, after } เมื่อ "ทุกรายการที่นับคะแนน" ระบุได้ และมีทั้งสองฝั่ง · ไม่งั้นคืน null (ผู้เรียกกลับไปใช้วิธีเดิม)
+// รายการที่ติ๊ก "ไม่นับรวมคะแนน" ไม่นำมาพิจารณา
+function splitCollectByPhase(items) {
+  const list = (items || []).filter(a => a && isCounted(a));
+  const before = list.filter(a => a._phase === 'before');
+  const after = list.filter(a => a._phase === 'after');
+  if (!before.length || !after.length || before.length + after.length !== list.length) return null;
+  return { before, after };
+}
+
 function roundScore(v) {
   const n = Number(v);
   return Number.isFinite(n) ? Number(n.toFixed(6)) : 0;

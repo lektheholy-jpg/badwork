@@ -9,15 +9,20 @@ async function loadRoomReportData(course, section) {
   const uid = AppState.user.uid;
   const courseBase = db.collection('users').doc(uid).collection('courses').doc(course.id);
   const secBase = sectionRef(uid, course.id, section.id);
-  const [studentsSnap, assessSnap, scoresSnap, gradingDoc] = await Promise.all([
+  const [studentsSnap, assessSnap, scoresSnap, gradingDoc, structDoc] = await Promise.all([
     secBase.collection('students').orderBy('no', 'asc').get(),
     courseBase.collection('assessments').orderBy('order', 'asc').get(),
     secBase.collection('scores').get(),
     courseBase.collection('settings').doc('grading').get(),
+    // หมวดหมู่ใช้แค่ช่วยแบ่งก่อน/หลังกลางภาค — อ่านพลาดต้องไม่ทำให้รายงานทั้งหน้าล้ม (ตกกลับไปใช้วิธีแบ่งเดิม)
+    courseBase.collection('settings').doc('structure').get().catch(() => null),
   ]);
   const students = studentsSnap.docs.map(d => ({ id: d.id, ...d.data() }));
   students.sort((a, b) => (Number(a.no) || 0) - (Number(b.no) || 0));
   const assessments = assessSnap.docs.map(d => ({ id: d.id, ...d.data() }));
+  // _phase = ก่อน/หลังกลางภาคของคะแนนเก็บ (ได้จากหมวดหมู่ · ใช้ในหน่วยความจำเท่านั้น ไม่เขียนกลับฐานข้อมูล)
+  const phases = resolveGroupPhases(structDoc && structDoc.exists ? structDoc.data().groups : []);
+  assessments.forEach(a => { if (a.category === 'collect') a._phase = phases.get(a.groupId) || null; });
   const scores = {};
   scoresSnap.docs.forEach(d => { scores[d.id] = d.data(); });
   const gradeScale = gradingDoc.exists ? gradingDoc.data().scale : DEFAULT_GRADE_SCALE;
@@ -364,7 +369,9 @@ function nsAllocate(total, ideal, caps) {
   return f;
 }
 
-// opts: { mode: 'order' | 'equal', splitN: จำนวนรายการคะแนนเก็บแรกที่นับเป็น "ก่อนกลางภาค", decimals: bool }
+// opts: { mode: 'groups' | 'order' | 'equal', splitN: จำนวนรายการคะแนนเก็บแรกที่นับเป็น "ก่อนกลางภาค" (เฉพาะ order), decimals: bool }
+//   groups = แบ่งตามหมวดหมู่ก่อน/หลังกลางภาคในโครงสร้างคะแนน (ใช้ a._phase) · ระบุไม่ได้ครบ → ทำงานเหมือน equal
+//   order  = แบ่งตามลำดับรายการ (รายการที่ 1..splitN = ก่อนกลางภาค) · equal = ใช้ % คะแนนเก็บเท่ากันทั้งสองช่วง
 function computeNextSchoolRows(students, scores, assessments, gradeScale, opts) {
   const k = opts.decimals ? 10 : 1; // ทำงานเป็น "หน่วย" จำนวนเต็ม (1 หรือ 0.1 คะแนน) เพื่อกันเลขทศนิยมเพี้ยน
   const isMid = a => a.category === 'midterm';
@@ -374,10 +381,11 @@ function computeNextSchoolRows(students, scores, assessments, gradeScale, opts) 
   const finalItems = assessments.filter(isFinal);
   const maxTotal = assessments.filter(isCounted).reduce((s, a) => s + (Number(a.max) || 0), 0) || 100;
 
-  const useSplit = opts.mode === 'order' && collectItems.length >= 2;
+  const phaseSplit = opts.mode === 'groups' ? splitCollectByPhase(collectItems) : null;
+  const useSplit = !phaseSplit && opts.mode === 'order' && collectItems.length >= 2;
   const n = Math.min(Math.max(1, Number(opts.splitN) || 1), Math.max(1, collectItems.length - 1));
-  const beforeItems = useSplit ? collectItems.slice(0, n) : collectItems;
-  const afterItems = useSplit ? collectItems.slice(n) : collectItems;
+  const beforeItems = phaseSplit ? phaseSplit.before : useSplit ? collectItems.slice(0, n) : collectItems;
+  const afterItems = phaseSplit ? phaseSplit.after : useSplit ? collectItems.slice(n) : collectItems;
 
   const ratioOf = (items, sc) => {
     const mx = items.reduce((s, a) => s + (Number(a.max) || 0), 0);
@@ -413,10 +421,27 @@ function computeNextSchoolRows(students, scores, assessments, gradeScale, opts) 
   });
 }
 
+// คำอธิบายใต้ตัวเลือก "แบ่งคะแนนเก็บเป็นก่อน/หลังกลางภาค" (ใช้ร่วมหน้าต่าง SGS และหน้าต่างฟอร์ม Next School)
+function nsSplitHintText(opts, collectItems) {
+  const names = (arr) => arr.map(a => a.name).join(', ') || '-';
+  if (opts.mode === 'groups') {
+    const sp = splitCollectByPhase(collectItems);
+    return sp
+      ? `ก่อนกลางภาค: ${names(sp.before)}  |  หลังกลางภาค: ${names(sp.after)}  (ตามหมวดหมู่ในโครงสร้างคะแนน)`
+      : 'ระบุก่อน/หลังกลางภาคจากหมวดหมู่ไม่ครบ — เลือกวิธีแบ่งอื่น';
+  }
+  if (opts.mode === 'order') {
+    const n = Math.min(Math.max(1, opts.splitN), Math.max(1, collectItems.length - 1));
+    return `ก่อนกลางภาค: ${names(collectItems.slice(0, n))}  |  หลังกลางภาค: ${names(collectItems.slice(n))}`;
+  }
+  return 'คะแนนเก็บทั้งหมดถูกคิดเป็น % แล้วนำไปคูณ 30 ทั้งช่วงก่อนและหลังกลางภาค';
+}
+
 function openNextSchoolModal(course, section, students, assessments, scores, gradeScale) {
   const collectItems = assessments.filter(a => isCounted(a) && a.category !== 'midterm' && a.category !== 'final');
   const canSplit = collectItems.length >= 2;
-  const opts = { mode: canSplit ? 'order' : 'equal', splitN: Math.max(1, Math.ceil(collectItems.length / 2)), decimals: false };
+  const canGroups = !!splitCollectByPhase(collectItems);
+  const opts = { mode: canGroups ? 'groups' : canSplit ? 'order' : 'equal', splitN: Math.max(1, Math.ceil(collectItems.length / 2)), decimals: false };
   const maxTotal = assessments.filter(isCounted).reduce((s, a) => s + (Number(a.max) || 0), 0) || 100;
 
   openModal(`
@@ -426,6 +451,7 @@ function openNextSchoolModal(course, section, students, assessments, scores, gra
       <div class="field">
         <label>แบ่งคะแนนเก็บเป็นก่อน/หลังกลางภาค</label>
         <select id="ns-mode">
+          <option value="groups" ${canGroups ? '' : 'disabled'}>ตามหมวดหมู่ก่อน/หลังกลางภาค (จากโครงสร้างคะแนน)</option>
           <option value="order" ${canSplit ? '' : 'disabled'}>ตามลำดับรายการคะแนนเก็บ</option>
           <option value="equal">ใช้ % คะแนนเก็บเท่ากันทั้งสองช่วง</option>
         </select>
@@ -457,10 +483,7 @@ function openNextSchoolModal(course, section, students, assessments, scores, gra
 
   function redrawSgsPreview() {
     document.getElementById('ns-n-field').classList.toggle('hidden', opts.mode !== 'order');
-    const n = Math.min(Math.max(1, opts.splitN), Math.max(1, collectItems.length - 1));
-    document.getElementById('ns-split-hint').textContent = opts.mode === 'order'
-      ? `ก่อนกลางภาค: ${collectItems.slice(0, n).map(a => a.name).join(', ') || '-'}  |  หลังกลางภาค: ${collectItems.slice(n).map(a => a.name).join(', ') || '-'}`
-      : 'คะแนนเก็บทั้งหมดถูกคิดเป็น % แล้วนำไปคูณ 30 ทั้งช่วงก่อนและหลังกลางภาค';
+    document.getElementById('ns-split-hint').textContent = nsSplitHintText(opts, collectItems);
 
     rows = computeNextSchoolRows(students, scores, assessments, gradeScale, opts);
     const okCount = rows.filter(r => r.ok).length;
@@ -574,7 +597,8 @@ function fillNsFormValues(parts, cols, k) {
 function openNextSchoolFormModal(course, section, students, assessments, scores, gradeScale) {
   const collectItems = assessments.filter(a => isCounted(a) && a.category !== 'midterm' && a.category !== 'final');
   const canSplit = collectItems.length >= 2;
-  const opts = { mode: canSplit ? 'order' : 'equal', splitN: Math.max(1, Math.ceil(collectItems.length / 2)), decimals: false };
+  const canGroups = !!splitCollectByPhase(collectItems);
+  const opts = { mode: canGroups ? 'groups' : canSplit ? 'order' : 'equal', splitN: Math.max(1, Math.ceil(collectItems.length / 2)), decimals: false };
 
   openModal(`
     <h2>แปลงคะแนน Next School</h2>
@@ -587,6 +611,7 @@ function openNextSchoolFormModal(course, section, students, assessments, scores,
       <div class="field">
         <label>แบ่งคะแนนเก็บเป็นก่อน/หลังกลางภาค</label>
         <select id="nsf-mode">
+          <option value="groups" ${canGroups ? '' : 'disabled'}>ตามหมวดหมู่ก่อน/หลังกลางภาค (จากโครงสร้างคะแนน)</option>
           <option value="order" ${canSplit ? '' : 'disabled'}>ตามลำดับรายการคะแนนเก็บ</option>
           <option value="equal">ใช้ % คะแนนเก็บเท่ากันทั้งสองช่วง</option>
         </select>
@@ -602,6 +627,7 @@ function openNextSchoolFormModal(course, section, students, assessments, scores,
         <option value="0">จำนวนเต็ม</option>
         <option value="1">ทศนิยม 1 ตำแหน่ง</option>
       </select>
+      <div class="field-hint" id="nsf-split-hint"></div>
     </div>
     <div id="nsf-body"></div>
     <div class="modal-actions">
@@ -626,6 +652,7 @@ function openNextSchoolFormModal(course, section, students, assessments, scores,
 
   function redrawFormPreview() {
     document.getElementById('nsf-n-field').classList.toggle('hidden', opts.mode !== 'order');
+    document.getElementById('nsf-split-hint').textContent = nsSplitHintText(opts, collectItems);
     const bodyEl = document.getElementById('nsf-body');
     const confirmBtn = document.getElementById('nsf-confirm');
     if (!aoa) return;
